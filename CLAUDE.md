@@ -25,6 +25,8 @@ one, but never import from or edit nexum from this project.
 - **All user-facing text goes in all 10 locales** (web/src/i18n/locales/
   en de nl fr es pt zh ko ja ru). `yarn test` in web/ fails on a missing key.
   EVE game data (ship, module, skill names) stays English and is not translated.
+  Translations are written and reviewed by Claude only; the owner has decided
+  they will not be checked by native speakers. Not a known gap: don't list it.
 - Don't change CSS sizes the owner has set.
 - Security matters: this will run live with real EVE tokens. Treat auth,
   sessions, cookies, SSRF, ReDoS and access control as security-sensitive.
