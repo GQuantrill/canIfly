@@ -9,7 +9,7 @@ vi.mock('../config.js', async (importActual) => {
 });
 
 import { authRouter } from './auth.js';
-import { isLoginPermitted } from '../services/access.js';
+import { chooseAccount, isLoginPermitted } from '../services/access.js';
 
 function makeApp(session: Record<string, unknown>) {
   const app = express();
@@ -68,5 +68,16 @@ describe('isLoginPermitted', () => {
     expect(isLoginPermitted(pilot)).toBe(true);
     expect(isLoginPermitted({ ...pilot, allianceId: null })).toBe(false);
     expect(isLoginPermitted({ characterId: 1, corpId: null, allianceId: null })).toBe(true);
+  });
+});
+
+describe('chooseAccount', () => {
+  it('adds to the asking account, keeps an owner\'s account, and detaches a sold character', () => {
+    expect(chooseAccount(7, { account_id: 3, owner_hash: 'a' }, 'b')).toBe(7);
+    expect(chooseAccount(null, undefined, 'a')).toBe('new');
+    expect(chooseAccount(null, { account_id: 3, owner_hash: 'a' }, 'a')).toBe(3);
+    expect(chooseAccount(null, { account_id: 3, owner_hash: null }, 'a')).toBe(3); // signed in before hashes were kept
+    expect(chooseAccount(null, { account_id: 3, owner_hash: 'a' }, null)).toBe(3);
+    expect(chooseAccount(null, { account_id: 3, owner_hash: 'a' }, 'b')).toBe('new'); // changed hands
   });
 });

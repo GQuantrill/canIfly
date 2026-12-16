@@ -7,7 +7,7 @@ import { verifyEveAccessToken } from '../utils/eveJwt.js';
 import { esiFetch, ESI_BASE, EsiBackoffError } from '../utils/esi.js';
 import { LOGIN_SCOPES, scopesFromAccessToken } from '../utils/scopes.js';
 import { createLogger } from '../utils/logger.js';
-import { accountContext, isLoginPermitted, MAX_CHARACTERS, type AccountContext } from '../services/access.js';
+import { accountContext, chooseAccount, isLoginPermitted, MAX_CHARACTERS, type AccountContext } from '../services/access.js';
 
 const log = createLogger('auth');
 
@@ -95,7 +95,7 @@ authRouter.get('/callback', async (req: Request, res: Response) => {
     const tokens = await tokenRes.json() as { access_token: string; refresh_token: string; expires_in: number };
 
     // Who the token names, once CCP's signature, issuer, audience and expiry check out.
-    let claims: { sub: string; name: string };
+    let claims: { sub: string; name: string; owner?: unknown };
     try { claims = await verifyEveAccessToken(tokens.access_token, config.eve.clientId); }
     catch (err) {
       log.error('SSO token failed verification:', err);
@@ -121,22 +121,22 @@ authRouter.get('/callback', async (req: Request, res: Response) => {
     }
 
     const isAdminChar = config.adminCharId != null && characterId === config.adminCharId;
-    const { rows: [existing] } = await db.query<{ account_id: number; blocked: boolean }>(
-      `SELECT account_id, blocked FROM users WHERE character_id = $1`, [characterId]);
+    const owner = typeof claims.owner === 'string' && claims.owner ? claims.owner : null;
+    const { rows: [existing] } = await db.query<{ account_id: number; blocked: boolean; owner_hash: string | null }>(
+      `SELECT account_id, blocked, owner_hash FROM users WHERE character_id = $1`, [characterId]);
     if (adding !== null) {
       if (existing?.blocked && !isAdminChar) { fail('blocked'); return; }
       const { rows: [n] } = await db.query<{ n: number }>(
         `SELECT count(*)::int AS n FROM users WHERE account_id = $1 AND character_id <> $2`, [adding, characterId]);
       if (n.n >= MAX_CHARACTERS) { fail('too_many_characters'); return; }
     }
-    // The SSO login proves the character is the player's: adding it moves it
-    // to this account. Otherwise it keeps its account, or gets a new one.
-    const accountId = adding ?? existing?.account_id
-      ?? (await db.query<{ id: number }>(`INSERT INTO accounts DEFAULT VALUES RETURNING id`)).rows[0].id;
+    const choice = chooseAccount(adding, existing, owner);
+    const accountId = choice !== 'new' ? choice
+      : (await db.query<{ id: number }>(`INSERT INTO accounts DEFAULT VALUES RETURNING id`)).rows[0].id;
     const { rows } = await db.query<{ id: number; blocked: boolean }>(
       `INSERT INTO users (character_id, character_name, corp_id, alliance_id, access_token, refresh_token,
-                          token_expires_at, esi_scopes, site_admin, last_login_at, affiliation_checked_at, account_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW(), NOW(), $10)
+                          token_expires_at, esi_scopes, site_admin, last_login_at, affiliation_checked_at, account_id, owner_hash)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW(), NOW(), $10, $11)
        ON CONFLICT (character_id) DO UPDATE SET
          character_name   = EXCLUDED.character_name,
          corp_id          = EXCLUDED.corp_id,
@@ -149,11 +149,12 @@ authRouter.get('/callback', async (req: Request, res: Response) => {
          last_login_at    = NOW(),
          affiliation_checked_at = NOW(),
          account_id       = EXCLUDED.account_id,
+         owner_hash       = COALESCE(EXCLUDED.owner_hash, users.owner_hash),
          updated_at       = NOW()
        RETURNING id, blocked`,
       [characterId, claims.name, pilot.corpId, pilot.allianceId,
        encryptToken(tokens.access_token), encryptToken(tokens.refresh_token),
-       new Date(Date.now() + tokens.expires_in * 1000), scopesFromAccessToken(tokens.access_token), isAdminChar, accountId],
+       new Date(Date.now() + tokens.expires_in * 1000), scopesFromAccessToken(tokens.access_token), isAdminChar, accountId, owner],
     );
     // A character moved here may leave an empty account behind.
     if (existing && existing.account_id !== accountId) {

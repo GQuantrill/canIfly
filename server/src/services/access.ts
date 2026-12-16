@@ -43,6 +43,21 @@ export function memberOrgs(p: Pilot): Org[] {
   return orgs;
 }
 
+/**
+ * Which account a character signing in belongs to. Adding: the account that
+ * asked (the SSO login proves the player controls it now). Otherwise the
+ * character keeps its account, unless EVE's owner hash shows it has changed
+ * hands since: then it must not see, or switch to, the old owner's other
+ * characters, and starts a new account. 'new' = create one.
+ */
+export function chooseAccount(adding: number | null, existing: { account_id: number; owner_hash: string | null } | undefined,
+  owner: string | null): number | 'new' {
+  if (adding !== null) return adding;
+  if (!existing) return 'new';
+  if (existing.owner_hash && owner && existing.owner_hash !== owner) return 'new';
+  return existing.account_id;
+}
+
 /** Most characters one account can hold. */
 export const MAX_CHARACTERS = 20;
 

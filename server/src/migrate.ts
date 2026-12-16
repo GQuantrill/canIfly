@@ -318,6 +318,9 @@ export const MIGRATIONS: { id: number; name: string; sql: string }[] = [
       CREATE TRIGGER users_default_account BEFORE INSERT ON users
         FOR EACH ROW EXECUTE FUNCTION users_default_account();
       CREATE INDEX idx_users_account ON users (account_id);
+      -- EVE SSO's owner hash: it changes when a character is sold or
+      -- transferred, and then the character must leave its old account.
+      ALTER TABLE users ADD COLUMN owner_hash TEXT;
       ALTER TABLE fits ADD COLUMN optional_eft TEXT NOT NULL DEFAULT '';
     `,
   },
