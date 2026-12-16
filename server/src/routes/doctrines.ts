@@ -11,6 +11,7 @@ import { EftError, MAX_EFT_CHARS } from '../services/fits/eft.js';
 import { FitError, resolveEft, resolveOptional, MAX_OPTIONAL_CHARS, type OptionalItems, type ResolvedFit } from '../services/fits/resolve.js';
 import { getPilotSkills, EsiError, type PilotSkills } from '../services/pilotSkills.js';
 import { checkFits, checkFitsFor, skillLabels, skillNames } from '../services/fitCheck.js';
+import { skillPlan, type Gap } from '../services/skillCheck.js';
 import { allSkillsAtFive, fitContents, fitStats, missingByType, type ModuleState, type StatsOptions } from '../services/fits/stats.js';
 import { orgNames } from '../services/orgNames.js';
 import { esiLimiter } from '../middleware/rateLimits.js';
@@ -649,13 +650,25 @@ doctrinesRouter.get('/fits/:fitId(\\d+)/check', esiLimiter, async (req, res) => 
   const pilot = await activeSkillsOr(res);
   if (!pilot) return;
   const ch = (await checkFits([f.fitId], pilot)).get(f.fitId)!;
-  const labels = await skillLabels([...ch.missingMin, ...ch.missingRecommended].map((g) => g.skillId));
-  const named = <T extends { skillId: number }>(gs: T[]) => gs.map((g) => ({
-    ...g, name: labels.get(g.skillId)?.name ?? `#${g.skillId}`, group: labels.get(g.skillId)?.group ?? '' }));
+  const gapIds = [...new Set([...ch.missingMin, ...ch.missingRecommended].map((g) => g.skillId))];
+  const [labels, { rows: pre }] = await Promise.all([
+    skillLabels(gapIds),
+    // Direct prerequisites of the gap skills, to order the skill plans.
+    db.query<{ type_id: number; skill_id: number; level: number }>(
+      `SELECT type_id, skill_id, level FROM sde_type_skills WHERE type_id = ANY($1::int[])`, [gapIds]),
+  ]);
+  const prereqs = new Map<number, { skillId: number; level: number }[]>();
+  for (const r of pre) prereqs.set(r.type_id, [...(prereqs.get(r.type_id) ?? []), { skillId: r.skill_id, level: r.level }]);
+  const nameOf = (id: number) => labels.get(id)?.name ?? `#${id}`;
+  const named = <T extends { skillId: number }>(gs: T[]) => gs.map((g) => ({ ...g, name: nameOf(g.skillId), group: labels.get(g.skillId)?.group ?? '' }));
+  // EVE's skill plan import: one "<Skill name> <level>" line per level.
+  const plan = (gs: Gap[]) => skillPlan(gs, prereqs).map((p) => ({ ...p, name: nameOf(p.skillId) }));
   res.json({
     ...ch,
     missingMin: named(ch.missingMin),
     missingRecommended: named(ch.missingRecommended),
+    planMin: plan(ch.missingMin),
+    planRecommended: plan(ch.missingRecommended),
     hasQueueScope: pilot.hasQueueScope,
     fetchedAt: new Date(pilot.fetchedAt).toISOString(),
   });

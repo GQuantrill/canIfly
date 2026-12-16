@@ -185,7 +185,8 @@
       "items": "物品",
       "fittingSummary": "{{dps}} DPS · {{ehp}} 有效 HP",
       "itemsSummary": "物品：{{count}}",
-      "eft": "EFT"
+      "eft": "EFT",
+      "missing": "缺少的技能"
     },
     "optional": {
       "title": "可选物品",
@@ -207,6 +208,12 @@
       "fighter": "铁骑舰载机",
       "implant": "植入体和增效剂",
       "cargo": "货柜"
+    },
+    "nothingMissing": "你已拥有此装配所需的全部技能，包括推荐等级。",
+    "plan": {
+      "copyMin": "复制技能计划（最低）",
+      "copyRecommended": "复制技能计划（推荐）",
+      "hint": "在 EVE 中从剪贴板导入为技能计划。每个等级一行，前置技能在前。"
     }
   },
   "apiErrors": {

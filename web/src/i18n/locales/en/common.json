@@ -185,7 +185,8 @@
       "items": "Items",
       "fittingSummary": "{{dps}} DPS · {{ehp}} EHP",
       "itemsSummary": "Items: {{count}}",
-      "eft": "EFT"
+      "eft": "EFT",
+      "missing": "Missing skills"
     },
     "optional": {
       "title": "Optional items",
@@ -207,6 +208,12 @@
       "fighter": "Fighters",
       "implant": "Implants and boosters",
       "cargo": "Cargo"
+    },
+    "nothingMissing": "You have every skill this fit needs, at the recommended levels too.",
+    "plan": {
+      "copyMin": "Copy skill plan (minimum)",
+      "copyRecommended": "Copy skill plan (recommended)",
+      "hint": "Paste it into EVE as a skill plan from the clipboard. Each level is a line, prerequisites first."
     }
   },
   "apiErrors": {

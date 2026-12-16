@@ -163,11 +163,19 @@ describe('grouped skills', () => {
       '/api/doctrines/1': { id: 1, orgKind: 'corp', orgId: 1, orgName: 'C', name: 'D', description: '', canManage: false, fits: [] },
       '/api/doctrines/fits/7/check': { status: 'missing', minTrainSeconds: 120, recommendedTrainSeconds: 120, minNeedsOmega: false, clone: 'omega',
         missingMin: [gap(1, 'Light Drone Operation', 'Drones'), gap(2, 'Drones', 'Drones'), gap(3, 'Gunnery', 'Gunnery')],
-        missingRecommended: [], hasQueueScope: true, fetchedAt: 'x', error: null, characters: [] },
+        missingRecommended: [], hasQueueScope: true, fetchedAt: 'x', error: null, characters: [],
+        planMin: [{ skillId: 2, level: 1, name: 'Drones' }, { skillId: 1, level: 1, name: 'Light Drone Operation' }, { skillId: 3, level: 1, name: 'Gunnery' }],
+        planRecommended: [{ skillId: 2, level: 1, name: 'Drones' }, { skillId: 1, level: 1, name: 'Light Drone Operation' }, { skillId: 3, level: 1, name: 'Gunnery' }] },
     });
     const { FitPage } = await import('./FitPage');
     render(<R initialEntries={['/fits/7']}><Routes><Route path="/fits/:fitId" element={<FitPage />} /></Routes></R>);
     const drones = await screen.findByRole('button', { name: /Drones/ });
+    // The skill plan, as EVE imports it; no second button when the recommended plan adds nothing.
+    const write = vi.fn(() => Promise.resolve());
+    Object.assign(navigator, { clipboard: { writeText: write } });
+    fireEvent.click(screen.getByRole('button', { name: 'Copy skill plan (minimum)' }));
+    expect(write).toHaveBeenCalledWith('Drones 1\nLight Drone Operation 1\nGunnery 1\n');
+    expect(screen.queryByRole('button', { name: 'Copy skill plan (recommended)' })).toBeNull();
     expect(screen.getByText('Light Drone Operation')).toBeTruthy();
     fireEvent.click(drones);
     expect(drones.getAttribute('aria-expanded')).toBe('false');
@@ -438,7 +446,7 @@ describe('optional items', () => {
         skills: [], updatedAt: 'x', optional: { eft: 'Warrior II x2\nNanofiber', items: [item(2488, 'Warrior II', 2), item(5, 'Nanofiber')] } },
       '/api/doctrines/1': { id: 1, orgKind: 'corp', orgId: 1, orgName: 'C', name: 'D', description: '', canManage: false, fits: [] },
       '/api/doctrines/fits/7/check': { status: 'can_fly', minTrainSeconds: 0, recommendedTrainSeconds: 0, minNeedsOmega: false, clone: 'omega',
-        missingMin: [], missingRecommended: [], hasQueueScope: true, fetchedAt: 'x', error: null, characters: [] },
+        missingMin: [], missingRecommended: [], planMin: [], planRecommended: [], hasQueueScope: true, fetchedAt: 'x', error: null, characters: [] },
       '/api/doctrines/fits/7/stats?skills=pilot': { skills: 'pilot', pilotAvailable: true, stats: null, missing: { 2488: [{ skillId: 3436, name: 'Drones', level: 1, have: 0 }] } },
     });
     const { FitPage } = await import('./FitPage');

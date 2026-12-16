@@ -117,9 +117,14 @@ export interface Gap {
 export interface FitCheck extends FitBadge {
   missingMin: Gap[];
   missingRecommended: Gap[];
+  /** The gaps as an EVE skill plan: a step per level, prerequisites first. */
+  planMin: PlanStep[];
+  planRecommended: PlanStep[];
   hasQueueScope: boolean;
   fetchedAt: string;
 }
+
+export interface PlanStep { skillId: number; level: number; name: string }
 
 /** One character's result: badge null with an error code when its skills couldn't be read. */
 export interface CharacterBadge { characterId: number; name: string; active: boolean; error: string | null; badge: FitBadge | null }

@@ -185,7 +185,8 @@
       "items": "Objetos",
       "fittingSummary": "{{dps}} DPS · {{ehp}} PV ef.",
       "itemsSummary": "Objetos: {{count}}",
-      "eft": "EFT"
+      "eft": "EFT",
+      "missing": "Habilidades que faltan"
     },
     "optional": {
       "title": "Objetos opcionales",
@@ -207,6 +208,12 @@
       "fighter": "Cazas",
       "implant": "Implantes y potenciadores",
       "cargo": "Carga"
+    },
+    "nothingMissing": "Tienes todas las habilidades de este fit, también en los niveles recomendados.",
+    "plan": {
+      "copyMin": "Copiar plan (mínimo)",
+      "copyRecommended": "Copiar plan (recomendado)",
+      "hint": "Pégalo en EVE como plan de habilidades desde el portapapeles. Un nivel por línea, requisitos primero."
     }
   },
   "apiErrors": {

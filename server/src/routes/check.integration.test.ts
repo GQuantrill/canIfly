@@ -289,6 +289,13 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
     expect(r.body.status).toBe('missing');
     expect(r.body.missingMin.map((g: { name: string }) => g.name).sort()).toEqual(
       ['Gunnery', 'Minmatar Frigate', 'Small Projectile Turret', 'Spaceship Command']);
+    // The skill plan: a line per level, each skill after its prerequisites.
+    const lines: string[] = r.body.planMin.map((p: { name: string; level: number }) => `${p.name} ${p.level}`);
+    expect(lines.indexOf('Spaceship Command 1')).toBeLessThan(lines.indexOf('Minmatar Frigate 1'));
+    expect(lines.indexOf('Gunnery 1')).toBeLessThan(lines.indexOf('Small Projectile Turret 1'));
+    expect(lines).toContain('Small Projectile Turret 2');
+    expect(lines.indexOf('Small Projectile Turret 1')).toBeLessThan(lines.indexOf('Small Projectile Turret 2'));
+    expect(r.body.planRecommended.length).toBeGreaterThanOrEqual(lines.length);
     expect(r.body.hasQueueScope).toBe(false);
     expect(calls.some((u) => u.includes('skillqueue'))).toBe(false);
   });

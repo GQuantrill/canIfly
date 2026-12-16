@@ -185,7 +185,8 @@
       "items": "Objets",
       "fittingSummary": "{{dps}} DPS · {{ehp}} PV eff.",
       "itemsSummary": "Objets : {{count}}",
-      "eft": "EFT"
+      "eft": "EFT",
+      "missing": "Compétences manquantes"
     },
     "optional": {
       "title": "Objets optionnels",
@@ -207,6 +208,12 @@
       "fighter": "Chasseurs",
       "implant": "Implants et boosters",
       "cargo": "Soute"
+    },
+    "nothingMissing": "Vous avez toutes les compétences de ce fit, aussi aux niveaux recommandés.",
+    "plan": {
+      "copyMin": "Copier le plan (minimum)",
+      "copyRecommended": "Copier le plan (recommandé)",
+      "hint": "Collez-le dans EVE comme plan de compétences depuis le presse-papiers. Un niveau par ligne, prérequis d'abord."
     }
   },
   "apiErrors": {

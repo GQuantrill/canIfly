@@ -185,7 +185,8 @@
       "items": "アイテム",
       "fittingSummary": "{{dps}} DPS · {{ehp}} 有効 HP",
       "itemsSummary": "アイテム: {{count}}",
-      "eft": "EFT"
+      "eft": "EFT",
+      "missing": "不足スキル"
     },
     "optional": {
       "title": "任意アイテム",
@@ -207,6 +208,12 @@
       "fighter": "艦載戦闘機",
       "implant": "インプラントとブースター",
       "cargo": "カーゴ"
+    },
+    "nothingMissing": "このフィットに必要なスキルは推奨レベルまですべて習得済みです。",
+    "plan": {
+      "copyMin": "スキルプランをコピー（最低）",
+      "copyRecommended": "スキルプランをコピー（推奨）",
+      "hint": "EVE でクリップボードからスキルプランとしてインポートしてください。レベルごとに 1 行、前提スキルが先です。"
     }
   },
   "apiErrors": {

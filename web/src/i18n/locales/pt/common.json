@@ -185,7 +185,8 @@
       "items": "Itens",
       "fittingSummary": "{{dps}} DPS · {{ehp}} PV ef.",
       "itemsSummary": "Itens: {{count}}",
-      "eft": "EFT"
+      "eft": "EFT",
+      "missing": "Habilidades em falta"
     },
     "optional": {
       "title": "Itens opcionais",
@@ -207,6 +208,12 @@
       "fighter": "Caças",
       "implant": "Implantes e boosters",
       "cargo": "Carga"
+    },
+    "nothingMissing": "Você tem todas as habilidades deste fit, também nos níveis recomendados.",
+    "plan": {
+      "copyMin": "Copiar plano (mínimo)",
+      "copyRecommended": "Copiar plano (recomendado)",
+      "hint": "Cole no EVE como plano de habilidades da área de transferência. Um nível por linha, pré-requisitos primeiro."
     }
   },
   "apiErrors": {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { checkFit, detectClone, spForLevel, spPerMinute, type Attributes, type PilotSkill, type SkillInfo } from './skillCheck.js';
+import { checkFit, detectClone, skillPlan, spForLevel, spPerMinute, type Attributes, type Gap, type PilotSkill, type SkillInfo } from './skillCheck.js';
 
 const attrs: Attributes = { charisma: 17, intelligence: 20, memory: 20, perception: 27, willpower: 21 };
 const PER = 167, WIL = 168;
@@ -86,5 +86,25 @@ describe('alpha clones', () => {
     const omega = checkFit([{ skillId: 1, min: 4, recommended: null }], new Map(), info, attrs, [], { alphaCaps: caps, clone: 'omega' });
     expect(omega.minNeedsOmega).toBe(false);
     expect(omega.missingMin[0].needsOmega).toBe(false);
+  });
+});
+
+describe('skillPlan', () => {
+  const gap = (skillId: number, have: number, need: number, trainSeconds = 0): Gap =>
+    ({ skillId, have, need, injected: have > 0, trainSeconds, queuedFinish: null, needsOmega: false });
+  const plan = (gaps: Gap[], prereqs: [number, [number, number][]][] = []) =>
+    skillPlan(gaps, new Map(prereqs.map(([s, ps]) => [s, ps.map(([skillId, level]) => ({ skillId, level }))])))
+      .map((p) => `${p.skillId}:${p.level}`);
+
+  it('lists every level from the one trained to the one needed', () => {
+    expect(plan([gap(1, 2, 5)])).toEqual(['1:3', '1:4', '1:5']);
+  });
+  it('puts prerequisites first, at the level they are needed', () => {
+    // 20 (Medium Drone Operation) needs 10 (Drones) at 2; the pilot has Drones 1, and the fit wants Drones 5.
+    expect(plan([gap(20, 0, 2, 1), gap(10, 1, 5, 99)], [[20, [[10, 2]]]])).toEqual(['10:2', '20:1', '20:2', '10:3', '10:4', '10:5']);
+  });
+  it('takes prerequisites that are not gaps as trained, and survives a loop in the data', () => {
+    expect(plan([gap(1, 0, 1)], [[1, [[99, 5]]]])).toEqual(['1:1']);
+    expect(plan([gap(1, 0, 1), gap(2, 0, 1)], [[1, [[2, 1]]], [2, [[1, 1]]]])).toHaveLength(2);
   });
 });

@@ -185,7 +185,8 @@
       "items": "Gegenstände",
       "fittingSummary": "{{dps}} DPS · {{ehp}} EHP",
       "itemsSummary": "Gegenstände: {{count}}",
-      "eft": "EFT"
+      "eft": "EFT",
+      "missing": "Fehlende Skills"
     },
     "optional": {
       "title": "Optionale Gegenstände",
@@ -207,6 +208,12 @@
       "fighter": "Jäger",
       "implant": "Implantate und Booster",
       "cargo": "Fracht"
+    },
+    "nothingMissing": "Du hast alle Skills für diesen Fit, auch auf den empfohlenen Stufen.",
+    "plan": {
+      "copyMin": "Skillplan kopieren (Minimum)",
+      "copyRecommended": "Skillplan kopieren (empfohlen)",
+      "hint": "In EVE als Skillplan aus der Zwischenablage einfügen. Jede Stufe ist eine Zeile, Voraussetzungen zuerst."
     }
   },
   "apiErrors": {

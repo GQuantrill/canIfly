@@ -185,7 +185,8 @@
       "items": "Items",
       "fittingSummary": "{{dps}} DPS · {{ehp}} EHP",
       "itemsSummary": "Items: {{count}}",
-      "eft": "EFT"
+      "eft": "EFT",
+      "missing": "Ontbrekende skills"
     },
     "optional": {
       "title": "Optionele items",
@@ -207,6 +208,12 @@
       "fighter": "Fighters",
       "implant": "Implantaten en boosters",
       "cargo": "Vracht"
+    },
+    "nothingMissing": "Je hebt alle skills voor deze fit, ook op de aanbevolen niveaus.",
+    "plan": {
+      "copyMin": "Skillplan kopiëren (minimum)",
+      "copyRecommended": "Skillplan kopiëren (aanbevolen)",
+      "hint": "Plak het in EVE als skillplan vanaf het klembord. Elk niveau is een regel, vereisten eerst."
     }
   },
   "apiErrors": {

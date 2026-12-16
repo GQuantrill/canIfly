@@ -185,7 +185,8 @@
       "items": "아이템",
       "fittingSummary": "{{dps}} DPS · {{ehp}} 유효 HP",
       "itemsSummary": "아이템: {{count}}",
-      "eft": "EFT"
+      "eft": "EFT",
+      "missing": "부족한 스킬"
     },
     "optional": {
       "title": "선택 아이템",
@@ -207,6 +208,12 @@
       "fighter": "전투기",
       "implant": "임플란트 및 부스터",
       "cargo": "화물"
+    },
+    "nothingMissing": "이 피팅에 필요한 모든 스킬을 권장 레벨까지 갖추었습니다.",
+    "plan": {
+      "copyMin": "스킬 플랜 복사 (최소)",
+      "copyRecommended": "스킬 플랜 복사 (권장)",
+      "hint": "EVE에서 클립보드의 스킬 플랜으로 가져오세요. 레벨마다 한 줄이며 선행 스킬이 먼저입니다."
     }
   },
   "apiErrors": {

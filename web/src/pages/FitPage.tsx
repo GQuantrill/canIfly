@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../api/client';
 import { nextState, defaultState, statsQuery, readFitParams, writeFitParams, validStates } from '../lib/fitting';
 import type { CheckResponse } from '../api/types';
-import type { FitCheck, FitDetail, Gap, SkillLevel, FitStatsResponse, BoostChoice, FitLayout, ModuleState, UnknownLine } from '../api/types';
+import type { FitCheck, FitDetail, Gap, PlanStep, SkillLevel, FitStatsResponse, BoostChoice, FitLayout, ModuleState, UnknownLine } from '../api/types';
 import { groupSkills, useCollapsed } from '../lib/skills';
 import { groupItems } from '../lib/items';
 import { useApi, errorCode, type ApiState } from '../lib/useApi';
@@ -70,11 +70,24 @@ function PilotStatus({ check }: { check: ApiState<FitCheck> }) {
           <GapTable gaps={beyondMin} alpha={c.clone === 'alpha'} />
         </>
       )}
+      {c.status === 'can_fly' && <p className="muted">{t('fit.nothingMissing')}</p>}
+      {c.planRecommended.length > 0 && (
+        <>
+          <div className="row">
+            {c.planMin.length > 0 && <CopyButton text={planText(c.planMin)} label={t('fit.plan.copyMin')} />}
+            {c.planRecommended.length > c.planMin.length && <CopyButton text={planText(c.planRecommended)} label={t('fit.plan.copyRecommended')} />}
+          </div>
+          <p className="muted small">{t('fit.plan.hint')}</p>
+        </>
+      )}
       {!c.hasQueueScope && <p className="muted small">{t('fit.noQueueScope')}</p>}
       <p className="muted small">{t(c.clone === 'alpha' ? 'fit.alphaNote' : 'fit.omegaNote')}</p>
     </section>
   );
 }
+
+/** A skill plan as EVE imports it from the clipboard: one "<Skill name> <level>" per line. */
+const planText = (steps: PlanStep[]) => `${steps.map((s) => `${s.name} ${s.level}`).join('\n')}\n`;
 
 type Draft = Record<number, { min: number; recommended: number | null }>;
 
@@ -374,12 +387,18 @@ export function FitPage() {
       </div>
       </Panel>
 
+      <Panel id="missing" title={t('fit.section.missing')}
+        summary={check.data && (check.data.status === 'missing'
+          ? <span className="group-short">{formatDuration(t, check.data.minTrainSeconds)}</span>
+          : t(`status.${check.data.status}`))}>
+        <PilotStatus check={check} />
+      </Panel>
+
       <Panel id="skills" title={t('fit.section.skills')}
         summary={check.data && f.skills.length > 0 && t('fit.trainedOf', {
           trained: f.skills.filter((s) => !check.data!.missingMin.some((g) => g.skillId === s.skillId)).length,
           total: f.skills.length,
         })}>
-        <PilotStatus check={check} />
         <h4>{t('fit.skills')}</h4>
         {f.skills.length === 0 && !canManage ? <p className="muted">{t('fit.noSkills')}</p>
           : <SkillTable key={f.updatedAt} fit={f} canManage={canManage} onSaved={refresh}
