@@ -141,7 +141,10 @@
     "noSkills": "Este fit não exige habilidades.",
     "items": "Itens",
     "alphaNote": "Você parece ser um clone alfa: os tempos de treino estão na velocidade alfa (metade do Omega), e habilidades marcadas como Omega não podem ser usadas acima do limite alfa.",
-    "otherSkills": "Outras"
+    "otherSkills": "Outras",
+    "role": "Função",
+    "roleOptional": "Função (opcional), ex.: DPS, Logi",
+    "noRole": "Sem função"
   },
   "apiErrors": {
     "scope_missing": "O canIfly não tem permissão para ler suas habilidades. Saia e entre novamente para concedê-la.",
@@ -181,6 +184,7 @@
     "fit_levels": "alterou níveis de habilidade em {{fit}}",
     "fit_recompute": "atualizou os níveis necessários de {{fit}} após uma atualização dos dados do jogo",
     "renamed": "antes {{before}}",
-    "eftReplaced": "nova versão colada"
+    "eftReplaced": "nova versão colada",
+    "roleChanged": "função {{before}} → {{after}}"
   }
 }

@@ -141,7 +141,10 @@
     "noSkills": "Deze fit heeft geen skills nodig.",
     "items": "Items",
     "alphaNote": "Je lijkt een alpha-kloon te zijn: trainingstijden gelden voor alpha-snelheid (half zo snel als Omega), en skills gemarkeerd met Omega zijn boven de alpha-limiet niet bruikbaar.",
-    "otherSkills": "Overig"
+    "otherSkills": "Overig",
+    "role": "Rol",
+    "roleOptional": "Rol (optioneel), bijv. DPS, Logi",
+    "noRole": "Geen rol"
   },
   "apiErrors": {
     "scope_missing": "canIfly heeft geen toestemming om je skills te lezen. Log uit en weer in om die te geven.",
@@ -181,6 +184,7 @@
     "fit_levels": "heeft skillniveaus in {{fit}} gewijzigd",
     "fit_recompute": "heeft na een update van de speldata de benodigde niveaus in {{fit}} bijgewerkt",
     "renamed": "was {{before}}",
-    "eftReplaced": "nieuwe versie geplakt"
+    "eftReplaced": "nieuwe versie geplakt",
+    "roleChanged": "rol {{before}} → {{after}}"
   }
 }

@@ -5,7 +5,7 @@ export type FitStatus = 'can_fly' | 'min_only' | 'missing';
 
 export interface OrgInfo { kind: OrgKind; id: number; name: string | null; canManage: boolean }
 
-export interface FitSummary { id: number; name: string; shipTypeId: number; shipName: string }
+export interface FitSummary { id: number; name: string; role: string | null; shipTypeId: number; shipName: string }
 
 export interface DoctrineSummary {
   id: number;
@@ -35,6 +35,8 @@ export interface FitDetail {
   ship: { typeId: number; name: string };
   eft: string;
   items: FitItem[];
+  /** The fit's role in its doctrine (DPS, Logi...), null if none. */
+  role: string | null;
   skills: SkillLevel[];
   updatedAt: string;
 }
@@ -47,6 +49,8 @@ export interface DoctrineDetail {
   description: string;
   canManage: boolean;
   fits: FitDetail[];
+  /** Roles used in the org's doctrines (managers only; else empty). */
+  roleSuggestions: string[];
 }
 
 export type CloneState = 'alpha' | 'omega' | 'unknown';
@@ -92,7 +96,7 @@ export interface HistoryEntry {
   id: number;
   fitId: number | null;
   action: 'doctrine.create' | 'doctrine.update' | 'doctrine.delete' | 'fit.create' | 'fit.update' | 'fit.delete' | 'fit.levels' | 'fit.recompute';
-  detail: { name?: string; nameBefore?: string; fit?: string; ship?: string; eftReplaced?: boolean; descriptionChanged?: boolean; changes?: LevelChange[] };
+  detail: { name?: string; nameBefore?: string; role?: string | null; roleBefore?: string | null; fit?: string; ship?: string; eftReplaced?: boolean; descriptionChanged?: boolean; changes?: LevelChange[] };
   at: string;
   characterId: number | null;
   characterName: string | null;

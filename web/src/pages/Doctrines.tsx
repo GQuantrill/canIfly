@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import type { DoctrineSummary, FitBadge, OrgInfo } from '../api/types';
 import { useApi, errorCode } from '../lib/useApi';
-import { orgLabel, typeIcon } from '../lib/format';
-import { StatusBadge } from '../components/StatusBadge';
+import { orgLabel } from '../lib/format';
+import { FitList } from '../components/FitList';
 import { ApiMessage } from '../components/ApiMessage';
 
 interface ListResponse { orgs: OrgInfo[]; doctrines: DoctrineSummary[] }
@@ -65,18 +65,7 @@ export function Doctrines() {
                 </div>
                 {d.description && <p className="muted small pre">{d.description}</p>}
                 {d.fits.length > 0 && (
-                  <ul className="fit-list">
-                    {d.fits.map((f) => (
-                      <li key={f.id}>
-                        <img className="type-icon" alt="" src={typeIcon(f.shipTypeId)} />
-                        <Link to={`/fits/${f.id}`}>{f.name}</Link>
-                        <span className="muted small">{f.shipName}</span>
-                        <span className="spacer" />
-                        {check.loading ? <span className="muted small">{t('status.checking')}</span>
-                          : !check.error && <StatusBadge badge={check.data?.fits[f.id]} />}
-                      </li>
-                    ))}
-                  </ul>
+                  <FitList fits={d.fits} badges={check.data?.fits} checking={check.loading} showBadges={!check.error} />
                 )}
               </div>
             ))}

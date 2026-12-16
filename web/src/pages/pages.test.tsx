@@ -155,3 +155,43 @@ describe('folded groups', () => {
     expect([b.isOpen('Gunnery'), b.isOpen('Drones')]).toEqual([false, true]);
   });
 });
+
+describe('doctrine roles', () => {
+  it('lists fits under role headings, unassigned last', async () => {
+    const fit = (id: number, name: string, role: string | null) => ({ id, name, role, shipTypeId: 587, shipName: 'Rifter' });
+    mockApi({
+      '/api/doctrines': {
+        orgs: [{ kind: 'corp', id: 1, name: 'C', canManage: false }],
+        doctrines: [{ id: 1, orgKind: 'corp', orgId: 1, name: 'NANI', description: '',
+          fits: [fit(1, 'Naga', 'DPS'), fit(2, 'Basilisk', 'Logi'), fit(3, 'Spare', null)] }],
+      },
+      '/api/doctrines/check': { fits: {}, fetchedAt: 'x' },
+    });
+    render(<MemoryRouter><Doctrines /></MemoryRouter>);
+    await screen.findByText('Naga');
+    expect(screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)).toEqual(['DPS', 'Logi', 'No role']);
+  });
+
+  it('has no role headings when no fit has a role', async () => {
+    mockApi({
+      '/api/doctrines': {
+        orgs: [{ kind: 'corp', id: 1, name: 'C', canManage: false }],
+        doctrines: [{ id: 1, orgKind: 'corp', orgId: 1, name: 'D', description: '',
+          fits: [{ id: 1, name: 'F', role: null, shipTypeId: 587, shipName: 'Rifter' }] }],
+      },
+      '/api/doctrines/check': { fits: {}, fetchedAt: 'x' },
+    });
+    render(<MemoryRouter><Doctrines /></MemoryRouter>);
+    await screen.findByText('F');
+    expect(screen.queryAllByRole('heading', { level: 4 })).toHaveLength(0);
+  });
+
+  it('sends the role typed when adding a fit', async () => {
+    const onSubmit = vi.fn().mockResolvedValue({});
+    render(<EftForm submitLabel="Add fit" withName roleSuggestions={['DPS', 'Logi']} onSubmit={onSubmit} />);
+    fireEvent.change(screen.getByLabelText('Fit (EFT)'), { target: { value: '[Rifter, x]' } });
+    fireEvent.change(screen.getByLabelText('Role'), { target: { value: ' Logi ' } });
+    fireEvent.click(screen.getByText('Add fit'));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ eft: '[Rifter, x]', role: 'Logi' }));
+  });
+});

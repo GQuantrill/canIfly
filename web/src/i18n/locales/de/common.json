@@ -141,7 +141,10 @@
     "noSkills": "Dieses Fitting braucht keine Skills.",
     "items": "Gegenstände",
     "alphaNote": "Du scheinst ein Alpha-Klon zu sein: Trainingszeiten gelten für Alpha-Geschwindigkeit (halb so schnell wie Omega), und mit Omega markierte Skills sind über dem Alpha-Limit nicht nutzbar.",
-    "otherSkills": "Sonstige"
+    "otherSkills": "Sonstige",
+    "role": "Rolle",
+    "roleOptional": "Rolle (optional), z. B. DPS, Logi",
+    "noRole": "Ohne Rolle"
   },
   "apiErrors": {
     "scope_missing": "canIfly darf deine Skills nicht lesen. Melde dich ab und wieder an, um es zu erlauben.",
@@ -181,6 +184,7 @@
     "fit_levels": "hat Skillstufen in {{fit}} geändert",
     "fit_recompute": "hat nach einem Spieldaten-Update die benötigten Stufen in {{fit}} angepasst",
     "renamed": "vorher {{before}}",
-    "eftReplaced": "neue Version eingefügt"
+    "eftReplaced": "neue Version eingefügt",
+    "roleChanged": "Rolle {{before}} → {{after}}"
   }
 }

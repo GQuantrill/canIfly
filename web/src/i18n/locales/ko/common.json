@@ -141,7 +141,10 @@
     "noSkills": "이 피팅은 스킬이 필요 없습니다.",
     "items": "아이템",
     "alphaNote": "알파 클론으로 보입니다. 훈련 시간은 알파 속도(오메가의 절반) 기준이며, 오메가로 표시된 스킬은 알파 한도를 넘어 사용할 수 없습니다.",
-    "otherSkills": "기타"
+    "otherSkills": "기타",
+    "role": "역할",
+    "roleOptional": "역할 (선택), 예: DPS, Logi",
+    "noRole": "역할 없음"
   },
   "apiErrors": {
     "scope_missing": "canIfly에 스킬 읽기 권한이 없습니다. 로그아웃 후 다시 로그인해 권한을 허용하세요.",
@@ -181,6 +184,7 @@
     "fit_levels": "{{fit}}의 스킬 레벨 변경",
     "fit_recompute": "게임 데이터 업데이트 후 {{fit}}의 필요 레벨 갱신",
     "renamed": "이전: {{before}}",
-    "eftReplaced": "새 버전 붙여넣음"
+    "eftReplaced": "새 버전 붙여넣음",
+    "roleChanged": "역할 {{before}} → {{after}}"
   }
 }

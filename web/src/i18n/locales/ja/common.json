@@ -141,7 +141,10 @@
     "noSkills": "このフィッティングにスキルは不要です。",
     "items": "アイテム",
     "alphaNote": "アルファクローンのようです。トレーニング時間はアルファの速度（オメガの半分）で、オメガと表示されたスキルはアルファの上限を超えて使えません。",
-    "otherSkills": "その他"
+    "otherSkills": "その他",
+    "role": "役割",
+    "roleOptional": "役割（任意）、例: DPS、Logi",
+    "noRole": "役割なし"
   },
   "apiErrors": {
     "scope_missing": "canIfly にスキルを読む権限がありません。ログアウトして再度ログインし、許可してください。",
@@ -181,6 +184,7 @@
     "fit_levels": "{{fit}} のスキルレベルを変更",
     "fit_recompute": "ゲームデータの更新後に {{fit}} の必要レベルを更新",
     "renamed": "以前: {{before}}",
-    "eftReplaced": "新しいバージョンを貼り付け"
+    "eftReplaced": "新しいバージョンを貼り付け",
+    "roleChanged": "役割 {{before}} → {{after}}"
   }
 }

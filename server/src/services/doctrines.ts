@@ -104,6 +104,8 @@ export interface FitDetail {
   ship: { typeId: number; name: string };
   eft: string;
   items: FitItem[];
+  /** The fit's role in its doctrine (DPS, Logi...), null if none set. */
+  role: string | null;
   /** group: the skill's SDE group (Drones, Gunnery...), '' if unknown. */
   skills: (LevelRow & { name: string; group: string })[];
   updatedAt: string;
@@ -112,9 +114,9 @@ export interface FitDetail {
 export async function getFitDetail(fitId: number): Promise<FitDetail | null> {
   const { rows } = await db.query<{
     id: number; doctrine_id: number; name: string; ship_type_id: number; ship_name: string | null;
-    eft_text: string; items: FitItem[]; updated_at: string;
+    eft_text: string; items: FitItem[]; role: string | null; updated_at: string;
   }>(
-    `SELECT f.id, f.doctrine_id, f.name, f.ship_type_id, t.name AS ship_name, f.eft_text, f.items, f.updated_at
+    `SELECT f.id, f.doctrine_id, f.name, f.ship_type_id, t.name AS ship_name, f.eft_text, f.items, f.role, f.updated_at
        FROM fits f LEFT JOIN sde_types t ON t.id = f.ship_type_id WHERE f.id = $1`, [fitId]);
   const f = rows[0];
   if (!f) return null;
@@ -128,7 +130,7 @@ export async function getFitDetail(fitId: number): Promise<FitDetail | null> {
   return {
     id: f.id, doctrineId: f.doctrine_id, name: f.name,
     ship: { typeId: f.ship_type_id, name: f.ship_name ?? `#${f.ship_type_id}` },
-    eft: f.eft_text, items: f.items, skills, updatedAt: f.updated_at,
+    eft: f.eft_text, items: f.items, role: f.role, skills, updatedAt: f.updated_at,
   };
 }
 

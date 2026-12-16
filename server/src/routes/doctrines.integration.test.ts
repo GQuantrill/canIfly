@@ -86,7 +86,7 @@ describe.skipIf(!dbReady)('doctrine routes (integration)', () => {
 
     const list = await as(member).get('/api/doctrines');
     expect(list.body.doctrines.map((d: { name: string }) => d.name)).toEqual(['Alliance Rifters', 'Corp Rifters']);
-    expect(list.body.doctrines[1].fits).toEqual([{ id: expect.any(Number), name: 'Fleet Rifter', shipTypeId: 587, shipName: 'Rifter' }]);
+    expect(list.body.doctrines[1].fits).toEqual([{ id: expect.any(Number), name: 'Fleet Rifter', role: null, shipTypeId: 587, shipName: 'Rifter' }]);
     expect(list.body.orgs.every((o: { canManage: boolean }) => !o.canManage)).toBe(true);
     expect(list.body.orgs.map((o: { name: string }) => o.name).sort()).toEqual([`Org ${CORP}`, `Org ${ALLIANCE}`]);
 
@@ -302,5 +302,55 @@ describe.skipIf(!dbReady)('affiliation re-check (integration)', () => {
     const res = await request(makeApp()).get('/api/doctrines');
     expect(res.status).toBe(200);
     expect(res.body.orgs[0]).toMatchObject({ kind: 'corp', id: CORP });
+  });
+});
+
+describe.skipIf(!dbReady)('fit roles (integration)', () => {
+  beforeEach(() => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('[]', { status: 200 }));
+  });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('sets, groups, suggests, clears and records roles', async () => {
+    await truncateAll();
+    await seedMiniSde();
+    const mgr = await seedUser({ characterId: 8001, corpId: CORP });
+    const member = await seedUser({ characterId: 8002, corpId: CORP });
+    await db.query(`INSERT INTO org_managers VALUES ('corp', $1, 8001)`, [CORP]);
+    const app = makeApp();
+    sessionUserId = mgr;
+    const a = (await request(app).post('/api/doctrines').send({ orgKind: 'corp', orgId: CORP, name: 'NANI' })).body.id;
+    const b = (await request(app).post('/api/doctrines').send({ orgKind: 'corp', orgId: CORP, name: 'Other' })).body.id;
+    const dps = await request(app).post(`/api/doctrines/${a}/fits`).send({ eft: RIFTER, name: 'Z DPS', role: '  DPS ' });
+    expect(dps.status).toBe(201);
+    expect(dps.body.role).toBe('DPS');
+    await request(app).post(`/api/doctrines/${a}/fits`).send({ eft: RIFTER, name: 'A Logi', role: 'Logi' });
+    await request(app).post(`/api/doctrines/${a}/fits`).send({ eft: RIFTER, name: 'No role' });
+    await request(app).post(`/api/doctrines/${b}/fits`).send({ eft: RIFTER, name: 'Elsewhere', role: 'E-War' });
+
+    // Grouped by role (A-Z), fits without a role last.
+    const d = await request(app).get(`/api/doctrines/${a}`);
+    expect(d.body.fits.map((f: { name: string; role: string | null }) => [f.role, f.name])).toEqual(
+      [['DPS', 'Z DPS'], ['Logi', 'A Logi'], [null, 'No role']]);
+    expect(d.body.roleSuggestions).toEqual(['DPS', 'E-War', 'Logi']);
+    const list = await request(app).get('/api/doctrines');
+    expect(list.body.doctrines.find((x: { id: number }) => x.id === a).fits.map((f: { role: string | null }) => f.role)).toEqual(['DPS', 'Logi', null]);
+
+    // Change, then clear; both in the history.
+    const fitId = dps.body.id;
+    expect((await request(app).put(`/api/doctrines/fits/${fitId}`).send({ role: 'Anchor' })).body.role).toBe('Anchor');
+    expect((await request(app).put(`/api/doctrines/fits/${fitId}`).send({ role: '' })).body.role).toBeNull();
+    const h = await request(app).get(`/api/doctrines/${a}/history`);
+    expect(h.body.entries.slice(0, 2).map((e: { detail: object }) => e.detail)).toEqual([
+      expect.objectContaining({ roleBefore: 'Anchor', role: null }),
+      expect.objectContaining({ roleBefore: 'DPS', role: 'Anchor' }),
+    ]);
+
+    // Bad input, and members can't set roles or see suggestions.
+    expect((await request(app).put(`/api/doctrines/fits/${fitId}`).send({ role: 'x'.repeat(51) })).status).toBe(400);
+    expect((await request(app).put(`/api/doctrines/fits/${fitId}`).send({ role: 5 })).status).toBe(400);
+    sessionUserId = member;
+    expect((await request(app).put(`/api/doctrines/fits/${fitId}`).send({ role: 'DPS' })).status).toBe(403);
+    expect((await request(app).get(`/api/doctrines/${a}`)).body.roleSuggestions).toEqual([]);
   });
 });

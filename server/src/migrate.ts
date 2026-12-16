@@ -180,6 +180,16 @@ export const MIGRATIONS: { id: number; name: string; sql: string }[] = [
       ALTER TABLE users ADD COLUMN affiliation_checked_at TIMESTAMPTZ;
     `,
   },
+  {
+    id: 5,
+    name: 'fit roles',
+    // A fit's role within its doctrine (DPS, Logi, E-War...): free text the
+    // org's managers choose; NULL = no role.
+    sql: `
+      ALTER TABLE fits ADD COLUMN role TEXT
+        CHECK (role IS NULL OR char_length(role) BETWEEN 1 AND 50);
+    `,
+  },
 ];
 
 const LOCK_KEY = 0x63_61_6e_31; // "can1"

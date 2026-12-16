@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../api/client';
 import type { DoctrineDetail, FitBadge, FitDetail, UnknownLine } from '../api/types';
 import { useApi, errorCode } from '../lib/useApi';
-import { orgLabel, typeIcon } from '../lib/format';
-import { StatusBadge } from '../components/StatusBadge';
+import { orgLabel } from '../lib/format';
+import { FitList } from '../components/FitList';
 import { ApiMessage } from '../components/ApiMessage';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { History } from '../components/History';
@@ -13,14 +13,17 @@ import { History } from '../components/History';
 interface CheckResponse { fits: Record<string, FitBadge> }
 
 /** Paste EFT; shows unrecognised lines and lets the manager save anyway. */
-export function EftForm({ submitLabel, onSubmit, withName = false }: {
+export function EftForm({ submitLabel, onSubmit, withName = false, roleSuggestions }: {
   submitLabel: string;
+  /** Also ask for a name and a role (adding a fit; not when replacing one). */
   withName?: boolean;
-  onSubmit: (body: { eft: string; name?: string; acceptUnknown?: boolean }) => Promise<unknown>;
+  roleSuggestions?: string[];
+  onSubmit: (body: { eft: string; name?: string; role?: string; acceptUnknown?: boolean }) => Promise<unknown>;
 }) {
   const { t } = useTranslation();
   const [eft, setEft] = useState('');
   const [name, setName] = useState('');
+  const [role, setRole] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [unknown, setUnknown] = useState<UnknownLine[] | null>(null);
@@ -28,8 +31,13 @@ export function EftForm({ submitLabel, onSubmit, withName = false }: {
   const send = (acceptUnknown: boolean) => {
     setBusy(true);
     setError(null);
-    onSubmit({ eft, ...(withName && name.trim() ? { name: name.trim() } : {}), ...(acceptUnknown ? { acceptUnknown } : {}) })
-      .then(() => { setEft(''); setName(''); setUnknown(null); setBusy(false); })
+    onSubmit({
+      eft,
+      ...(withName && name.trim() ? { name: name.trim() } : {}),
+      ...(withName && role.trim() ? { role: role.trim() } : {}),
+      ...(acceptUnknown ? { acceptUnknown } : {}),
+    })
+      .then(() => { setEft(''); setName(''); setRole(''); setUnknown(null); setBusy(false); })
       .catch((err) => {
         setBusy(false);
         if (err instanceof ApiError && err.code === 'unknown_lines') {
@@ -49,6 +57,7 @@ export function EftForm({ submitLabel, onSubmit, withName = false }: {
         <input className="input" maxLength={100} placeholder={t('fit.nameOptional')} aria-label={t('fit.nameOptional')}
           value={name} onChange={(e) => setName(e.target.value)} />
       )}
+      {withName && <RoleInput value={role} onChange={setRole} suggestions={roleSuggestions ?? []} />}
       <ApiMessage code={error} />
       {unknown && (
         <div className="warn-box">
@@ -62,6 +71,18 @@ export function EftForm({ submitLabel, onSubmit, withName = false }: {
         <button className="btn" disabled={busy || !eft.trim()}>{submitLabel}</button>
       </div>
     </form>
+  );
+}
+
+/** Free-text role, suggesting the roles the org already uses. */
+export function RoleInput({ value, onChange, suggestions }: { value: string; onChange: (v: string) => void; suggestions: string[] }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <input className="input" maxLength={50} list="role-suggestions" placeholder={t('fit.roleOptional')} aria-label={t('fit.role')}
+        value={value} onChange={(e) => onChange(e.target.value)} />
+      <datalist id="role-suggestions">{suggestions.map((r) => <option key={r} value={r} />)}</datalist>
+    </>
   );
 }
 
@@ -131,23 +152,13 @@ export function DoctrinePage() {
 
       <h3>{t('doctrine.fits')}</h3>
       {d.fits.length === 0 && <p className="muted">{t('doctrine.noFits')}</p>}
-      <ul className="fit-list">
-        {d.fits.map((f) => (
-          <li key={f.id}>
-            <img className="type-icon" alt="" src={typeIcon(f.ship.typeId)} />
-            <Link to={`/fits/${f.id}`}>{f.name}</Link>
-            <span className="muted small">{f.ship.name}</span>
-            <span className="spacer" />
-            {check.loading ? <span className="muted small">{t('status.checking')}</span>
-              : !check.error && <StatusBadge badge={check.data?.fits[f.id]} />}
-          </li>
-        ))}
-      </ul>
+      <FitList fits={d.fits.map((f) => ({ id: f.id, name: f.name, role: f.role, shipTypeId: f.ship.typeId, shipName: f.ship.name }))}
+        badges={check.data?.fits} checking={check.loading} showBadges={!check.error} />
 
       {d.canManage && (
         <>
           <h3>{t('doctrine.addFit')}</h3>
-          <EftForm submitLabel={t('doctrine.addFitButton')} withName onSubmit={addFit} />
+          <EftForm submitLabel={t('doctrine.addFitButton')} withName roleSuggestions={d.roleSuggestions} onSubmit={addFit} />
           <h3>{t('history.title')}</h3>
           <History key={d.fits.map((f) => f.updatedAt).join()} doctrineId={d.id} />
         </>

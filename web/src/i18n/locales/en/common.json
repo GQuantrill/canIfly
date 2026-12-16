@@ -141,7 +141,10 @@
     "noSkills": "This fit needs no skills.",
     "items": "Items",
     "alphaNote": "You look like an alpha clone: training times are at alpha speed (half of Omega), and skills marked Omega can't be used above the alpha limit.",
-    "otherSkills": "Other"
+    "otherSkills": "Other",
+    "role": "Role",
+    "roleOptional": "Role (optional), e.g. DPS, Logi",
+    "noRole": "No role"
   },
   "apiErrors": {
     "scope_missing": "canIfly doesn't have permission to read your skills. Log out and log in again to grant it.",
@@ -181,6 +184,7 @@
     "fit_levels": "changed skill levels in {{fit}}",
     "fit_recompute": "updated required levels in {{fit}} after a game data update",
     "renamed": "was {{before}}",
-    "eftReplaced": "new version pasted"
+    "eftReplaced": "new version pasted",
+    "roleChanged": "role {{before}} → {{after}}"
   }
 }

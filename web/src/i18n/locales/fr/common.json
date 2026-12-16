@@ -141,7 +141,10 @@
     "noSkills": "Ce fitting ne demande aucune compétence.",
     "items": "Objets",
     "alphaNote": "Vous semblez être un clone alpha : les temps d'entraînement sont à la vitesse alpha (moitié de l'Omega), et les compétences marquées Omega ne sont pas utilisables au-delà de la limite alpha.",
-    "otherSkills": "Autres"
+    "otherSkills": "Autres",
+    "role": "Rôle",
+    "roleOptional": "Rôle (facultatif), p. ex. DPS, Logi",
+    "noRole": "Sans rôle"
   },
   "apiErrors": {
     "scope_missing": "canIfly n'a pas l'autorisation de lire vos compétences. Déconnectez-vous puis reconnectez-vous pour l'accorder.",
@@ -181,6 +184,7 @@
     "fit_levels": "a modifié les niveaux de compétence de {{fit}}",
     "fit_recompute": "a mis à jour les niveaux requis de {{fit}} après une mise à jour des données du jeu",
     "renamed": "auparavant {{before}}",
-    "eftReplaced": "nouvelle version collée"
+    "eftReplaced": "nouvelle version collée",
+    "roleChanged": "rôle {{before}} → {{after}}"
   }
 }

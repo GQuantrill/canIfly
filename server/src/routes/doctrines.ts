@@ -71,6 +71,20 @@ function cleanDescription(v: unknown): string | null {
   return typeof v === 'string' && v.length <= MAX_DESCRIPTION ? v.trim() : null;
 }
 
+const MAX_ROLE = 50;
+
+/** A fit role: undefined = not given, null = none (empty clears it). */
+function cleanRole(v: unknown): string | null | undefined {
+  if (v === undefined) return undefined;
+  if (v === null) return null;
+  if (typeof v !== 'string') throw new BadInput();
+  const s = v.trim();
+  if (s.length > MAX_ROLE) throw new BadInput();
+  return s || null;
+}
+
+class BadInput extends Error {}
+
 const isUniqueViolation = (err: unknown) => (err as { code?: string }).code === '23505';
 
 // Resolve pasted EFT, answering the error itself. Unknown lines are refused
@@ -109,8 +123,8 @@ doctrinesRouter.get('/', async (_req, res) => {
   const ids = c.member.map((o) => o.id);
   const { rows } = await db.query(
     `SELECT d.id, d.org_kind AS "orgKind", d.org_id::float8 AS "orgId", d.name, d.description, d.updated_at AS "updatedAt",
-            COALESCE(json_agg(json_build_object('id', f.id, 'name', f.name, 'shipTypeId', f.ship_type_id,
-                     'shipName', COALESCE(t.name, '#' || f.ship_type_id)) ORDER BY f.name)
+            COALESCE(json_agg(json_build_object('id', f.id, 'name', f.name, 'role', f.role, 'shipTypeId', f.ship_type_id,
+                     'shipName', COALESCE(t.name, '#' || f.ship_type_id)) ORDER BY f.role NULLS LAST, f.name)
                      FILTER (WHERE f.id IS NOT NULL), '[]') AS fits
        FROM doctrines d
        JOIN unnest($1::text[], $2::bigint[]) AS o(kind, id) ON o.kind = d.org_kind AND o.id = d.org_id
@@ -148,17 +162,28 @@ doctrinesRouter.post('/', async (req, res) => {
   }
 });
 
-// GET /api/doctrines/:id -> doctrine + fits (with skills)
+/** Roles already used in an org's doctrines, to keep managers' names consistent. */
+async function orgRoles(kind: string, id: number): Promise<string[]> {
+  const { rows } = await db.query<{ role: string }>(
+    `SELECT DISTINCT f.role FROM fits f JOIN doctrines d ON d.id = f.doctrine_id
+      WHERE d.org_kind = $1 AND d.org_id = $2 AND f.role IS NOT NULL ORDER BY f.role LIMIT 200`, [kind, id]);
+  return rows.map((r) => r.role);
+}
+
+// GET /api/doctrines/:id -> doctrine + fits (with skills); managers also get
+// roleSuggestions (roles used elsewhere in the org)
 doctrinesRouter.get('/:id(\\d+)', async (req, res) => {
   const c = ctxOf(res);
   const id = idParam(req.params.id);
   const d = id && await getDoctrine(id);
   if (!d || !canRead(c, d)) { res.status(404).json({ error: 'not_found' }); return; }
-  const { rows } = await db.query<{ id: number }>(`SELECT id FROM fits WHERE doctrine_id = $1 ORDER BY name`, [d.id]);
+  const { rows } = await db.query<{ id: number }>(
+    `SELECT id FROM fits WHERE doctrine_id = $1 ORDER BY role NULLS LAST, name`, [d.id]);
   const fits = [];
   for (const r of rows) fits.push(await getFitDetail(r.id));
   const orgName = (await orgNames([d.orgId])).get(d.orgId) ?? null;
-  res.json({ ...d, orgName, canManage: canWrite(c, d), fits });
+  const canManage = canWrite(c, d);
+  res.json({ ...d, orgName, canManage, fits, roleSuggestions: canManage ? await orgRoles(d.orgKind, d.orgId) : [] });
 });
 
 // PATCH /api/doctrines/:id { name?, description? }
@@ -217,7 +242,7 @@ doctrinesRouter.get('/:id(\\d+)/history', async (req, res) => {
 
 // ---- Fits -------------------------------------------------------------------
 
-// POST /api/doctrines/:id/fits { eft, name?, acceptUnknown? }
+// POST /api/doctrines/:id/fits { eft, name?, role?, acceptUnknown? }
 doctrinesRouter.post('/:id(\\d+)/fits', async (req, res) => {
   const c = ctxOf(res);
   const id = idParam(req.params.id);
@@ -225,6 +250,8 @@ doctrinesRouter.post('/:id(\\d+)/fits', async (req, res) => {
   if (!d || !canRead(c, d)) { res.status(404).json({ error: 'not_found' }); return; }
   if (!canWrite(c, d)) { res.status(403).json({ error: 'not_manager' }); return; }
   const givenName = req.body?.name === undefined ? undefined : cleanName(req.body.name);
+  let role: string | null | undefined;
+  try { role = cleanRole(req.body?.role); } catch { res.status(400).json({ error: 'bad_request' }); return; }
   if (givenName === null) { res.status(400).json({ error: 'bad_request' }); return; }
   const r = await resolveForSave(res, req.body?.eft, req.body?.acceptUnknown);
   if (!r) return;
@@ -236,14 +263,14 @@ doctrinesRouter.post('/:id(\\d+)/fits', async (req, res) => {
     const { rows: cnt } = await tx.query<{ n: number }>(`SELECT count(*)::int AS n FROM fits WHERE doctrine_id = $1`, [d.id]);
     if (cnt[0].n >= MAX_FITS_PER_DOCTRINE) return null;
     const { rows } = await tx.query<{ id: number }>(
-      `INSERT INTO fits (doctrine_id, name, ship_type_id, eft_text, items, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-      [d.id, name, r.ship.typeId, req.body.eft, JSON.stringify(r.items), c.userId]);
+      `INSERT INTO fits (doctrine_id, name, ship_type_id, eft_text, items, role, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+      [d.id, name, r.ship.typeId, req.body.eft, JSON.stringify(r.items), role ?? null, c.userId]);
     await writeLevels(tx, rows[0].id, mergeSkillLevels([], computedLevels(r)));
     await tx.query(`UPDATE doctrines SET updated_at = NOW() WHERE id = $1`, [d.id]);
     await recordHistory(tx, {
       orgKind: d.orgKind, orgId: d.orgId, doctrineId: d.id, fitId: rows[0].id, userId: c.userId,
-      action: 'fit.create', detail: { name, ship: r.ship.name },
+      action: 'fit.create', detail: { name, ship: r.ship.name, ...(role ? { role } : {}) },
     });
     return rows[0].id;
   });
@@ -271,13 +298,15 @@ doctrinesRouter.get('/fits/:fitId(\\d+)', async (req, res) => {
   res.json(await getFitDetail(f.fitId));
 });
 
-// PUT /api/doctrines/fits/:fitId { name?, eft?, acceptUnknown? }
+// PUT /api/doctrines/fits/:fitId { name?, role?, eft?, acceptUnknown? }  (role null or '' clears it)
 // A new EFT re-computes the required levels and keeps manager-raised minimums
 // and recommendations (mergeSkillLevels).
 doctrinesRouter.put('/fits/:fitId(\\d+)', async (req, res) => {
   const f = await fitForWrite(req, res);
   if (!f) return;
   const name = req.body?.name === undefined ? undefined : cleanName(req.body.name);
+  let role: string | null | undefined;
+  try { role = cleanRole(req.body?.role); } catch { res.status(400).json({ error: 'bad_request' }); return; }
   if (name === null) { res.status(400).json({ error: 'bad_request' }); return; }
   let r: ResolvedFit | null = null;
   if (req.body?.eft !== undefined) {
@@ -285,11 +314,16 @@ doctrinesRouter.put('/fits/:fitId(\\d+)', async (req, res) => {
     if (!r) return;
   }
   await withTx(async (tx) => {
-    const { rows: cur } = await tx.query<{ name: string }>(`SELECT name FROM fits WHERE id = $1 FOR UPDATE`, [f.fitId]);
+    const { rows: cur } = await tx.query<{ name: string; role: string | null }>(
+      `SELECT name, role FROM fits WHERE id = $1 FOR UPDATE`, [f.fitId]);
     const detail: Record<string, unknown> = {};
     if (name !== undefined && name !== cur[0].name) {
       await tx.query(`UPDATE fits SET name = $2, updated_at = NOW() WHERE id = $1`, [f.fitId, name]);
       Object.assign(detail, { nameBefore: cur[0].name, name });
+    }
+    if (role !== undefined && role !== cur[0].role) {
+      await tx.query(`UPDATE fits SET role = $2, updated_at = NOW() WHERE id = $1`, [f.fitId, role]);
+      Object.assign(detail, { roleBefore: cur[0].role, role });
     }
     if (r) {
       await tx.query(

@@ -114,3 +114,4 @@ h3 { margin-top: 28px; }
 .skill-group th { padding-top: 12px; }
 .skill-group-toggle { background: none; border: 0; padding: 0; color: var(--text-bright); font: inherit; font-weight: 600; cursor: pointer; }
 .skill-group-toggle:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+.role-head { margin: 10px 0 2px; color: var(--text-subtle); font-weight: 600; }

@@ -141,7 +141,10 @@
     "noSkills": "此装配不需要技能。",
     "items": "物品",
     "alphaNote": "你似乎是阿尔法克隆：训练时间按阿尔法速度（欧米伽的一半）计算，标记为欧米伽的技能超出阿尔法上限的部分无法使用。",
-    "otherSkills": "其他"
+    "otherSkills": "其他",
+    "role": "职能",
+    "roleOptional": "职能（可选），如 DPS、Logi",
+    "noRole": "无职能"
   },
   "apiErrors": {
     "scope_missing": "canIfly 没有读取你技能的权限。请退出后重新登录以授权。",
@@ -181,6 +184,7 @@
     "fit_levels": "修改了 {{fit}} 的技能等级",
     "fit_recompute": "在游戏数据更新后调整了 {{fit}} 的所需等级",
     "renamed": "原为 {{before}}",
-    "eftReplaced": "粘贴了新版本"
+    "eftReplaced": "粘贴了新版本",
+    "roleChanged": "职能 {{before}} → {{after}}"
   }
 }

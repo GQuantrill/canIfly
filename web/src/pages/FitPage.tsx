@@ -10,7 +10,7 @@ import { StatusBadge } from '../components/StatusBadge';
 import { ApiMessage } from '../components/ApiMessage';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { SkillGroupHeader } from '../components/SkillGroup';
-import { EftForm } from './DoctrinePage';
+import { EftForm, RoleInput } from './DoctrinePage';
 
 function GapTable({ gaps, alpha }: { gaps: Gap[]; alpha: boolean }) {
   const { t, i18n } = useTranslation();
@@ -191,6 +191,7 @@ export function FitPage() {
   const doctrine = useApi<DoctrineDetail>(fit.data ? `/api/doctrines/${fit.data.doctrineId}` : null);
   const [mode, setMode] = useState<'view' | 'rename' | 'replace'>('view');
   const [name, setName] = useState('');
+  const [role, setRole] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [checkKey, setCheckKey] = useState(0);
 
@@ -203,7 +204,7 @@ export function FitPage() {
 
   const rename = (e: React.FormEvent) => {
     e.preventDefault();
-    api(`/api/doctrines/fits/${f.id}`, { method: 'PUT', body: JSON.stringify({ name }) })
+    api(`/api/doctrines/fits/${f.id}`, { method: 'PUT', body: JSON.stringify({ name, role: role.trim() }) })
       .then(() => { setMode('view'); refresh(); })
       .catch((err) => setError(errorCode(err)));
   };
@@ -222,14 +223,15 @@ export function FitPage() {
           {mode === 'rename' ? (
             <form className="row" onSubmit={rename}>
               <input className="input" maxLength={100} aria-label={t('fit.name')} value={name} onChange={(e) => setName(e.target.value)} />
+              <RoleInput value={role} onChange={setRole} suggestions={doctrine.data?.roleSuggestions ?? []} />
               <button className="btn" disabled={!name.trim()}>{t('common.save')}</button>
               <button type="button" className="btn" onClick={() => setMode('view')}>{t('common.cancel')}</button>
             </form>
           ) : <h2>{f.name}</h2>}
-          <p className="muted">{f.ship.name}</p>
+          <p className="muted">{f.ship.name}{f.role && <> &middot; {f.role}</>}</p>
           {canManage && mode === 'view' && (
             <div className="row">
-              <button className="btn" onClick={() => { setName(f.name); setMode('rename'); }}>{t('fit.rename')}</button>
+              <button className="btn" onClick={() => { setName(f.name); setRole(f.role ?? ''); setMode('rename'); }}>{t('common.edit')}</button>
               <button className="btn" onClick={() => setMode('replace')}>{t('fit.replace')}</button>
               <ConfirmButton label={t('fit.delete')} confirmLabel={t('fit.confirmDelete')} onConfirm={remove} />
             </div>

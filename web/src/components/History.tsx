@@ -36,6 +36,9 @@ export function History({ doctrineId }: { doctrineId: number }) {
               name: e.detail.name ?? '', before: e.detail.nameBefore ?? '', fit: e.detail.fit ?? '', ship: e.detail.ship ?? '',
             })}
             {e.detail.nameBefore && <span className="muted small"> ({t('history.renamed', { before: e.detail.nameBefore })})</span>}
+            {e.detail.role !== undefined && e.detail.roleBefore !== undefined && (
+              <span className="muted small"> ({t('history.roleChanged', { before: e.detail.roleBefore ?? t('fit.noRole'), after: e.detail.role ?? t('fit.noRole') })})</span>
+            )}
             {e.detail.eftReplaced && <span className="muted small"> ({t('history.eftReplaced')})</span>}
             {e.detail.changes && e.detail.changes.length > 0 && <Changes changes={e.detail.changes} names={h.data!.skillNames} />}
           </li>
