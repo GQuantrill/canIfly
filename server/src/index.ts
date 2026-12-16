@@ -16,6 +16,7 @@ import { authLimiter, appLimiter, publicLimiter } from './middleware/rateLimits.
 import { originGuard } from './middleware/originGuard.js';
 import { slowRequests } from './middleware/slowRequests.js';
 import { createLogger } from './utils/logger.js';
+import { startSdeAutoUpdate } from './services/sde/update.js';
 
 const log = createLogger('http');
 const PgStore = connectPgSimple(session);
@@ -69,6 +70,9 @@ export function createApp(): express.Express {
 // Not started when imported by a test.
 if (!process.env.VITEST) {
   migrate()
-    .then(() => createApp().listen(PORT, () => log.info(`canIfly server on http://localhost:${PORT}`)))
+    .then(() => {
+      createApp().listen(PORT, () => log.info(`canIfly server on http://localhost:${PORT}`));
+      startSdeAutoUpdate();
+    })
     .catch((err) => { console.error('Migration failed:', err); process.exit(1); });
 }

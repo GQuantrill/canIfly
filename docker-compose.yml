@@ -14,17 +14,19 @@ services:
       timeout: 5s
       retries: 5
 
-  server:
+  # One-shot job: runs migrations and imports CCP's SDE (static game data),
+  # then exits. On later `up`s it is one HEAD request to CCP and an exit when
+  # the build hasn't changed. The server waits for it, then re-checks daily
+  # (SDE_AUTO_UPDATE / SDE_CHECK_UTC). FORCE_SDE_IMPORT=1 re-imports anyway.
+  importer:
     build:
       context: ./server
       dockerfile: Dockerfile
-    restart: unless-stopped
-    # The .env file is optional: values can also come from the environment of
-    # whatever runs `docker compose`.
-    env_file:
+    command: ["node", "dist/scripts/sde-import.js"]
+    env_file: &optional_env
       - path: .env
         required: false
-    environment:
+    environment: &server_env
       # Fixed for the compose network: the server reaches Postgres by service name.
       - PG_HOST=postgres
       - PG_PORT=5432
@@ -46,11 +48,36 @@ services:
       - ADMIN_CHAR_ID
       - ACCESS_CORP_IDS
       - ACCESS_ALLIANCE_IDS
-    ports:
-      - "${PORT:-3002}:${PORT:-3002}"
+      - SDE_AUTO_UPDATE
+      - SDE_CHECK_UTC
+      - FORCE_SDE_IMPORT
+    volumes:
+      # Download scratch space for the SDE zip (deleted after each import).
+      - sde_cache:/app/.sde-cache
     depends_on:
       postgres:
         condition: service_healthy
+
+  server:
+    # Same image as the importer.
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    # The .env file is optional: values can also come from the environment of
+    # whatever runs `docker compose`.
+    env_file: *optional_env
+    environment: *server_env
+    ports:
+      - "${PORT:-3002}:${PORT:-3002}"
+    volumes:
+      # The daily SDE check downloads here, not into the container layer.
+      - sde_cache:/app/.sde-cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+      importer:
+        condition: service_completed_successfully
 
   web:
     build:
@@ -67,3 +94,4 @@ services:
 
 volumes:
   postgres_data:
+  sde_cache:

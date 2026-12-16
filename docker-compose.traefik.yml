@@ -12,6 +12,10 @@ services:
     networks:
       - internal
 
+  importer:
+    networks:
+      - internal
+
   server:
     ports: !reset []
     networks:

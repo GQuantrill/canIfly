@@ -13,7 +13,8 @@
     "build": "tsc",
     "test": "vitest run",
     "test:watch": "vitest",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "sde:import": "tsx src/scripts/sde-import.ts"
   },
   "dependencies": {
     "connect-pg-simple": "^10.0.0",
@@ -24,7 +25,8 @@
     "express-rate-limit": "^8.5.1",
     "express-session": "^1.19.0",
     "helmet": "^8.2.0",
-    "pg": "^8.11.5"
+    "pg": "^8.11.5",
+    "unzipper": "^0.12.5"
   },
   "devDependencies": {
     "@types/connect-pg-simple": "^7.0.3",
@@ -34,6 +36,7 @@
     "@types/node": "^20.14.0",
     "@types/pg": "^8.11.6",
     "@types/supertest": "^7.2.1",
+    "@types/unzipper": "^0.10.11",
     "supertest": "^7.2.2",
     "tsx": "^4.15.6",
     "typescript": "^5.4.5",

@@ -50,6 +50,10 @@ server/   Express 4 + pg, TypeScript (NodeNext ESM, .js import suffixes)
   src/routes/auth.ts    EVE SSO login/callback/logout/me
   src/routes/admin.ts   site admin: users (siteAdmin/blocked), org managers
   src/services/access.ts  login gate, managedOrgs(), memberOrgs()
+  src/services/sde/     SDE: parse (pure JSONL parsers), importer (one-transaction
+                        replace), zip (download/stream), update (lock, version
+                        check, daily schedule), requirements (recursive skills)
+  src/scripts/sde-import.ts  one-shot import CLI (`importer` compose service)
   src/utils/            eveJwt (SSO token verification), eveToken (refresh +
                         scope check), tokenCrypto (AES-GCM at rest), esi (UA), logger
   src/test/             integration harness (throwaway Postgres in Docker)
@@ -59,7 +63,7 @@ web/      React 19 + Vite + react-router + i18next
 docker-compose*.yml, build-traefik.sh   same deploy shape as nexum
 ```
 
-Dev ports are one above nexum's so both run at once: web 5175, server 3002.
+Dev ports: web 5176 (strictPort), server 3002, clear of nexum (5174/3001).
 
 ## Running locally
 
@@ -69,8 +73,9 @@ docker run -d --name canifly-pg -e POSTGRES_USER=canifly \
   -p 5433:5432 postgres:16
 cd server && cp ../.env.example .env   # set PG_PORT=5433, PG_PASSWORD,
                                        # NODE_ENV=development, EVE_* (dev app),
-                                       # FRONTEND_URL=http://localhost:5175,
-                                       # EVE_CALLBACK_URL=http://localhost:5175/auth/callback
+                                       # FRONTEND_URL=http://localhost:5176,
+                                       # EVE_CALLBACK_URL=http://localhost:5176/auth/callback
+yarn sde:import          # optional: the server also imports ~60s after boot
 yarn dev
 cd web && yarn dev
 ```
@@ -94,16 +99,18 @@ none is reachable (CANIFLY_TEST_DB=skip to skip the DB suites). Server gate is
 
 ## What to build next (the actual product)
 
-1. **SDE import** (static game data). Needed tables: types (id, name, group,
-   published), groups/categories, and type dogma attributes. Required skills
-   are dogma attributes on each type: requiredSkill1..6 (attr 182, 183, 184,
-   1285, 1289, 1290) with levels requiredSkill1Level..6Level (277, 278, 279,
-   1286, 1287, 1288). Skills have prerequisites of their own (same attributes),
-   so resolve recursively. Training time uses skillTimeConstant (275, the rank)
-   and primary/secondary attributes (180/181). CCP's SDE is the authority (not
-   third-party sites). nexum's server/scripts/setup-db.ts and
-   services/sdeUpdate.ts show the download + import + daily auto-update
-   pattern; reuse that shape (one-shot `importer` compose service + daily check).
+1. **SDE import: DONE.** Migration 2 tables: sde_categories, sde_groups,
+   sde_types (English names, lower(name) index), sde_type_skills (DIRECT
+   requirements only, from requiredSkill1..6 attrs 182/183/184/1285/1289/1290,
+   levels 277/278/279/1286/1287/1288), sde_skills (rank = attr 275, primary/
+   secondary attribute ids 180/181 -> 164 cha..168 wil), sde_meta
+   ('sde_version' = CCP build). Only these are kept, not all dogma.
+   resolveRequiredSkills(typeIds) walks prerequisites (recursive CTE).
+   Import replaces every row in one transaction (DELETE, not TRUNCATE, so
+   readers aren't blocked) and refuses an SDE with < 10k types. An advisory
+   lock allows one import at a time. Docker: `importer` service runs first,
+   the server checks daily at SDE_CHECK_UTC (default 11:30) and ~60s after
+   boot; SDE_AUTO_UPDATE=0 turns that off. `yarn sde:import [zip]` locally.
 2. **Fit parsing**: accept EFT text (in-game "Copy to clipboard" format:
    `[Ship, Fit name]`, then modules, empty lines between racks, `Item xN` for
    cargo/drones). Resolve names to type ids against the SDE; report unknown lines

@@ -29,7 +29,10 @@ export function ensureIntegrationDb(): Promise<boolean> {
 }
 
 // Add each new table here, or rows leak between test cases.
-const TABLES = ['org_managers', 'sessions', 'users'];
+const TABLES = [
+  'org_managers', 'sessions', 'users',
+  'sde_categories', 'sde_groups', 'sde_types', 'sde_type_skills', 'sde_skills', 'sde_meta',
+];
 
 export async function truncateAll(): Promise<void> {
   await db.query(`TRUNCATE ${TABLES.join(', ')} RESTART IDENTITY CASCADE`);
