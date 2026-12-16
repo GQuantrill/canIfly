@@ -30,7 +30,7 @@ export function ensureIntegrationDb(): Promise<boolean> {
 
 // Add each new table here, or rows leak between test cases.
 const TABLES = [
-  'org_managers', 'sessions', 'users',
+  'fit_skill_levels', 'fits', 'doctrines', 'org_managers', 'sessions', 'users',
   'sde_categories', 'sde_groups', 'sde_types', 'sde_type_skills', 'sde_skills', 'sde_meta',
 ];
 
@@ -56,3 +56,23 @@ export async function seedUser(u: SeedUser): Promise<number> {
   );
   return rows[0].id;
 }
+
+// Ship 587 needs Minmatar Frigate (3329) 1 -> Spaceship Command (3327) 1.
+// The gun 2873 needs Small Projectile Turret (3301) 2 -> Gunnery (3300) 1.
+// The drone 2488 needs Drones (3436) 1. The cargo junk needs nothing counted.
+// Cybernetics (3411) is a skill nothing requires (for hand-added levels).
+export async function seedMiniSde(): Promise<void> {
+  await db.query(`INSERT INTO sde_categories VALUES (4,'Material',true),(6,'Ship',true),(7,'Module',true),(8,'Charge',true),(16,'Skill',true),(18,'Drone',true)`);
+  await db.query(`INSERT INTO sde_groups VALUES (25,6,'Frigate',true),(55,7,'Projectile Weapon',true),(83,8,'Projectile Ammo',true),
+    (257,16,'Spaceship Command',true),(255,16,'Gunnery',true),(273,16,'Drones',true),(100,18,'Combat Drone',true),(23,4,'Livestock',true),(60,7,'Damage Control',true)`);
+  await db.query(`INSERT INTO sde_types (id, group_id, name, published) VALUES
+    (587,25,'Rifter',true),(2873,55,'200mm AutoCannon II',true),(12608,83,'Hail S',true),(2488,100,'Warrior II',true),
+    (2046,60,'Damage Control II',true),(17765,23,'Exotic Dancers, Male',true),
+    (3329,257,'Minmatar Frigate',true),(3327,257,'Spaceship Command',true),(3301,255,'Small Projectile Turret',true),
+    (3300,255,'Gunnery',true),(3436,273,'Drones',true),(999001,25,'Rifter',false),
+    (3411,257,'Cybernetics',true)`);
+  await db.query(`INSERT INTO sde_skills VALUES (3329,2,167,168),(3327,1,167,168),(3301,1,167,168),(3300,1,167,168),(3436,1,166,167),(3411,3,165,166)`);
+  await db.query(`INSERT INTO sde_type_skills VALUES (587,3329,1),(3329,3327,1),(2873,3301,2),(3301,3300,1),(2488,3436,1),(17765,3300,5)`);
+  await db.query(`INSERT INTO sde_meta (key, value) VALUES ('sde_version', '1')`);
+}
+

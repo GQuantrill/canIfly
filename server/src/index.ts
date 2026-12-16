@@ -13,6 +13,7 @@ import { migrate } from './migrate.js';
 import { authRouter } from './routes/auth.js';
 import { adminRouter } from './routes/admin.js';
 import { fitsRouter } from './routes/fits.js';
+import { doctrinesRouter } from './routes/doctrines.js';
 import { authLimiter, appLimiter, publicLimiter } from './middleware/rateLimits.js';
 import { originGuard } from './middleware/originGuard.js';
 import { slowRequests } from './middleware/slowRequests.js';
@@ -54,6 +55,7 @@ export function createApp(): express.Express {
   app.use('/auth', appLimiter, authRouter);
   app.use('/api/admin', appLimiter, adminRouter);
   app.use('/api/fits', appLimiter, fitsRouter);
+  app.use('/api/doctrines', appLimiter, doctrinesRouter);
 
   app.get('/health', publicLimiter, (_req, res) => res.json({ ok: true }));
 

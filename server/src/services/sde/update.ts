@@ -4,6 +4,7 @@ import { config } from '../../config.js';
 import { createLogger } from '../../utils/logger.js';
 import { importSde, MIN_TYPES } from './importer.js';
 import { downloadSde, fetchLatestBuild, openSdeZip } from './zip.js';
+import { recomputeAllFits } from '../doctrines.js';
 
 const log = createLogger('sde');
 
@@ -72,6 +73,9 @@ export async function runSdeUpdate(opts: SdeUpdateOptions = {}): Promise<SdeUpda
         `${r.categories} categories, ${r.typeSkills} skill requirements, ${r.skills} skills` +
         (r.badLines ? `, ${r.badLines} unreadable lines skipped` : ''),
       );
+      // CCP may have changed what items require; bring stored fits in line.
+      const changed = await recomputeAllFits();
+      if (changed) log.info(`re-computed skill levels for ${changed} fit(s)`);
     } finally {
       // The zip is only needed for the import; the next update downloads afresh.
       if (downloaded) await rm(zipPath, { force: true }).catch(() => {});
