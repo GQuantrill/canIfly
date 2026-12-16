@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { db } from '../db.js';
 import { config } from '../config.js';
 import { requireSiteAdmin } from '../middleware/requireAuth.js';
+import { getInstalledSde, getSdeCheckState, triggerSdeCheck } from '../services/sde/update.js';
 
 // Site admin: users, and who manages each corp's or alliance's doctrines.
 // Org managers manage their own org's doctrines from the doctrine routes
@@ -81,4 +82,25 @@ adminRouter.delete('/org-managers/:orgKind/:orgId/:characterId', async (req, res
   await db.query(`DELETE FROM org_managers WHERE org_kind = $1 AND org_id = $2 AND character_id = $3`,
     [orgKind, orgId, characterId]);
   res.json({ ok: true });
+});
+
+// GET /api/admin/sde -> installed build, this server's last check, schedule
+adminRouter.get('/sde', async (_req, res) => {
+  const installed = await getInstalledSde();
+  const { lastCheck, running } = getSdeCheckState();
+  const { hour, minute } = config.sdeCheckUtc;
+  res.json({
+    version: installed.version,
+    importedAt: installed.updatedAt,
+    lastCheck,
+    running,
+    autoUpdate: config.sdeAutoUpdate,
+    checkUtc: `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
+  });
+});
+
+// POST /api/admin/sde/check -> 202 (runs in the background; poll GET /sde)
+adminRouter.post('/sde/check', (_req, res) => {
+  if (!triggerSdeCheck()) { res.status(409).json({ error: 'already_running' }); return; }
+  res.status(202).json({ ok: true });
 });

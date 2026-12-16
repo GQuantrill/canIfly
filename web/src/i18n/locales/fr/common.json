@@ -49,14 +49,35 @@
     "kindCorp": "Corporation",
     "kindAlliance": "Alliance",
     "none": "Aucun pour l'instant.",
-    "saveFailed": "Impossible d'enregistrer cette modification."
+    "saveFailed": "Impossible d'enregistrer cette modification.",
+    "sde": "Données du jeu (SDE)",
+    "sdeBuild": "Build installé",
+    "sdeNone": "aucun",
+    "sdeImported": "Importé",
+    "sdeLastCheck": "Dernière vérification",
+    "sdeRunning": "vérification en cours...",
+    "sdeNotYet": "pas depuis le démarrage du serveur",
+    "sdeSchedule": "Planification",
+    "sdeDaily": "tous les jours à {{time}} UTC",
+    "sdeOff": "vérification quotidienne désactivée",
+    "sdeCheckNow": "Vérifier maintenant",
+    "refresh": "Actualiser",
+    "sdeResult": {
+      "updated": "nouveau build importé",
+      "unchanged": "déjà à jour",
+      "unreachable": "CCP injoignable",
+      "locked": "un autre import était en cours",
+      "error": "échec (voir le journal du serveur)"
+    }
   },
   "status": {
     "can_fly": "Pilotable",
     "min_only": "Compétences minimales",
     "missing": "Pas encore pilotable",
     "unknown": "Inconnu",
-    "checking": "Vérification de vos compétences..."
+    "checking": "Vérification de vos compétences...",
+    "needsOmega": "Omega requis",
+    "omega": "Omega"
   },
   "time": {
     "none": "aucun",
@@ -118,7 +139,8 @@
     "yourSkills": "Vos compétences",
     "skills": "Compétences pour ce fitting",
     "noSkills": "Ce fitting ne demande aucune compétence.",
-    "items": "Objets"
+    "items": "Objets",
+    "alphaNote": "Vous semblez être un clone alpha : les temps d'entraînement sont à la vitesse alpha (moitié de l'Omega), et les compétences marquées Omega ne sont pas utilisables au-delà de la limite alpha."
   },
   "apiErrors": {
     "scope_missing": "canIfly n'a pas l'autorisation de lire vos compétences. Déconnectez-vous puis reconnectez-vous pour l'accorder.",
@@ -141,6 +163,23 @@
     "recommended_below_min": "Un niveau recommandé ne peut pas être inférieur au minimum.",
     "unknown_skill": "Ce n'est pas une compétence.",
     "network": "Impossible de joindre canIfly. Vérifiez votre connexion.",
-    "generic": "Une erreur s'est produite. Réessayez."
+    "generic": "Une erreur s'est produite. Réessayez.",
+    "already_running": "Une vérification est déjà en cours."
+  },
+  "history": {
+    "title": "Historique",
+    "empty": "Aucune modification pour l'instant.",
+    "levelsKey": "Les niveaux sont affichés sous la forme minimum / recommandé.",
+    "system": "canIfly",
+    "doctrine_create": "a créé la doctrine {{name}}",
+    "doctrine_update": "a modifié la doctrine",
+    "doctrine_delete": "a supprimé la doctrine {{name}}",
+    "fit_create": "a ajouté le fitting {{name}} ({{ship}})",
+    "fit_update": "a modifié le fitting {{fit}}",
+    "fit_delete": "a supprimé le fitting {{fit}}",
+    "fit_levels": "a modifié les niveaux de compétence de {{fit}}",
+    "fit_recompute": "a mis à jour les niveaux requis de {{fit}} après une mise à jour des données du jeu",
+    "renamed": "auparavant {{before}}",
+    "eftReplaced": "nouvelle version collée"
   }
 }

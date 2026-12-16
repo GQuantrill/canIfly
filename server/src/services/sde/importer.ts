@@ -1,6 +1,6 @@
 import type { PoolClient } from 'pg';
 import {
-  parseCategory, parseGroup, parseType, parseTypeDogma, parseSdeInfo, SKILL_CATEGORY_ID,
+  parseCategory, parseGroup, parseType, parseTypeDogma, parseSdeInfo, parseCloneGrade, SKILL_CATEGORY_ID,
   type CategoryRow, type GroupRow, type TypeRow, type SkillReq,
 } from './parse.js';
 
@@ -17,8 +17,14 @@ export interface ImportResult {
   types: number;
   typeSkills: number;
   skills: number;
+  alphaCaps: number;
   badLines: number;
 }
+
+// Bump when the importer starts storing something new: installs whose stored
+// format differs re-import on their next check even if CCP's build is the
+// same. 2 = alpha clone caps.
+export const IMPORT_FORMAT = '2';
 
 // A real SDE has ~50k types. Far fewer means a truncated or wrong file, and
 // importing it would wipe good data, so refuse. Tests pass a lower floor.
@@ -31,6 +37,7 @@ interface Parsed {
   types: TypeRow[];
   typeSkills: { typeId: number; req: SkillReq }[];
   skills: { typeId: number; rank: number; primary: number | null; secondary: number | null }[];
+  alphaCaps: Map<number, number>;
   badLines: number;
 }
 
@@ -75,7 +82,13 @@ export async function parseSde(source: SdeSource, minTypes = MIN_TYPES): Promise
     }
   }
 
-  return { build, categories, groups, types, typeSkills, skills, badLines };
+  // Alpha clone caps: the highest level any alpha grade allows per skill.
+  const alphaCaps = new Map<number, number>();
+  for (const g of await collect(source.lines('cloneGrades.jsonl'), parseCloneGrade, bad)) {
+    for (const { skillId, level } of g) alphaCaps.set(skillId, Math.max(alphaCaps.get(skillId) ?? 0, level));
+  }
+
+  return { build, categories, groups, types, typeSkills, skills, alphaCaps, badLines };
 }
 
 async function insertBatched(client: PoolClient, table: string, cols: string[], rows: unknown[][], batch = 1000): Promise<void> {
@@ -93,7 +106,7 @@ async function insertBatched(client: PoolClient, table: string, cols: string[], 
 export async function writeSde(client: PoolClient, p: Parsed): Promise<void> {
   await client.query('BEGIN');
   try {
-    for (const t of ['sde_type_skills', 'sde_skills', 'sde_types', 'sde_groups', 'sde_categories']) {
+    for (const t of ['sde_alpha_caps', 'sde_type_skills', 'sde_skills', 'sde_types', 'sde_groups', 'sde_categories']) {
       await client.query(`DELETE FROM ${t}`);
     }
     await insertBatched(client, 'sde_categories', ['id', 'name', 'published'],
@@ -106,10 +119,11 @@ export async function writeSde(client: PoolClient, p: Parsed): Promise<void> {
       p.typeSkills.map((s) => [s.typeId, s.req.skillId, s.req.level]));
     await insertBatched(client, 'sde_skills', ['type_id', 'rank', 'primary_attribute', 'secondary_attribute'],
       p.skills.map((s) => [s.typeId, s.rank, s.primary, s.secondary]));
+    await insertBatched(client, 'sde_alpha_caps', ['skill_id', 'level'], [...p.alphaCaps]);
     await client.query(
-      `INSERT INTO sde_meta (key, value, updated_at) VALUES ('sde_version', $1, NOW())
+      `INSERT INTO sde_meta (key, value, updated_at) VALUES ('sde_version', $1, NOW()), ('import_format', $2, NOW())
          ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
-      [p.build],
+      [p.build, IMPORT_FORMAT],
     );
     await client.query('COMMIT');
   } catch (err) {
@@ -128,6 +142,7 @@ export async function importSde(client: PoolClient, source: SdeSource, minTypes 
     types: p.types.length,
     typeSkills: p.typeSkills.length,
     skills: p.skills.length,
+    alphaCaps: p.alphaCaps.size,
     badLines: p.badLines,
   };
 }

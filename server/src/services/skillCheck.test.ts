@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { checkFit, spForLevel, spPerMinute, type Attributes, type PilotSkill, type SkillInfo } from './skillCheck.js';
+import { checkFit, detectClone, spForLevel, spPerMinute, type Attributes, type PilotSkill, type SkillInfo } from './skillCheck.js';
 
 const attrs: Attributes = { charisma: 17, intelligence: 20, memory: 20, perception: 27, willpower: 21 };
 const PER = 167, WIL = 168;
@@ -63,5 +63,28 @@ describe('checkFit', () => {
   it('handles a recommendation-only skill and no requirements at all', () => {
     expect(checkFit([{ skillId: 1, min: 0, recommended: 2 }], new Map(), info, attrs).status).toBe('min_only');
     expect(checkFit([], new Map(), info, attrs).status).toBe('can_fly');
+  });
+});
+
+describe('alpha clones', () => {
+  const info = new Map<number, SkillInfo>([[1, { rank: 1, primary: PER, secondary: WIL }]]);
+  const caps = new Map([[1, 4]]);
+
+  it('detects the clone state from ESI levels', () => {
+    expect(detectClone(new Map([[1, { active: 4, trained: 5, sp: 256000 }]]), caps)).toBe('alpha');
+    expect(detectClone(new Map([[1, { active: 5, trained: 5, sp: 256000 }]]), caps)).toBe('omega');
+    expect(detectClone(new Map([[9, { active: 1, trained: 1, sp: 250 }]]), caps)).toBe('omega'); // no alpha cap at all
+    expect(detectClone(new Map([[1, { active: 3, trained: 3, sp: 8000 }]]), caps)).toBe('unknown');
+  });
+
+  it('trains at half speed and flags levels above the alpha cap', () => {
+    const r = checkFit([{ skillId: 1, min: 5, recommended: null }], new Map([[1, { active: 3, trained: 3, sp: 8000 }]]),
+      info, attrs, [], { alphaCaps: caps, clone: 'alpha' });
+    expect(r.minNeedsOmega).toBe(true);
+    expect(r.clone).toBe('alpha');
+    expect(r.missingMin[0]).toMatchObject({ needsOmega: true, trainSeconds: Math.ceil(((256000 - 8000) / 18.75) * 60) });
+    const omega = checkFit([{ skillId: 1, min: 4, recommended: null }], new Map(), info, attrs, [], { alphaCaps: caps, clone: 'omega' });
+    expect(omega.minNeedsOmega).toBe(false);
+    expect(omega.missingMin[0].needsOmega).toBe(false);
   });
 });

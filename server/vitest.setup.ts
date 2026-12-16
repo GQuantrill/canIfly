@@ -9,6 +9,10 @@ import { config as loadDotenv } from 'dotenv';
 
 loadDotenv({ quiet: true });
 
+// A local .env may restrict logins to one corp or move the SDE schedule;
+// tests assume the defaults (open site, daily check at 11:30).
+for (const k of ['ACCESS_CORP_IDS', 'ACCESS_ALLIANCE_IDS', 'SDE_AUTO_UPDATE', 'SDE_CHECK_UTC']) delete process.env[k];
+
 // Relax the prod-only guards in config.ts (SESSION_SECRET etc.) for tests.
 process.env.NODE_ENV = 'development';
 

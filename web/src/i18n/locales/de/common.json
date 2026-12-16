@@ -49,14 +49,35 @@
     "kindCorp": "Corporation",
     "kindAlliance": "Allianz",
     "none": "Noch keine.",
-    "saveFailed": "Die Änderung konnte nicht gespeichert werden."
+    "saveFailed": "Die Änderung konnte nicht gespeichert werden.",
+    "sde": "Spieldaten (SDE)",
+    "sdeBuild": "Installierter Build",
+    "sdeNone": "keiner",
+    "sdeImported": "Importiert",
+    "sdeLastCheck": "Letzte Prüfung",
+    "sdeRunning": "wird gerade geprüft...",
+    "sdeNotYet": "seit dem Serverstart noch nicht",
+    "sdeSchedule": "Zeitplan",
+    "sdeDaily": "täglich um {{time}} UTC",
+    "sdeOff": "tägliche Prüfung ausgeschaltet",
+    "sdeCheckNow": "Jetzt prüfen",
+    "refresh": "Aktualisieren",
+    "sdeResult": {
+      "updated": "neuer Build importiert",
+      "unchanged": "bereits aktuell",
+      "unreachable": "CCP nicht erreichbar",
+      "locked": "ein anderer Import lief",
+      "error": "fehlgeschlagen (siehe Serverlog)"
+    }
   },
   "status": {
     "can_fly": "Fliegbar",
     "min_only": "Mindestskills",
     "missing": "Noch nicht fliegbar",
     "unknown": "Unbekannt",
-    "checking": "Deine Skills werden geprüft..."
+    "checking": "Deine Skills werden geprüft...",
+    "needsOmega": "Braucht Omega",
+    "omega": "Omega"
   },
   "time": {
     "none": "keine",
@@ -118,7 +139,8 @@
     "yourSkills": "Deine Skills",
     "skills": "Skills für dieses Fitting",
     "noSkills": "Dieses Fitting braucht keine Skills.",
-    "items": "Gegenstände"
+    "items": "Gegenstände",
+    "alphaNote": "Du scheinst ein Alpha-Klon zu sein: Trainingszeiten gelten für Alpha-Geschwindigkeit (halb so schnell wie Omega), und mit Omega markierte Skills sind über dem Alpha-Limit nicht nutzbar."
   },
   "apiErrors": {
     "scope_missing": "canIfly darf deine Skills nicht lesen. Melde dich ab und wieder an, um es zu erlauben.",
@@ -141,6 +163,23 @@
     "recommended_below_min": "Eine Empfehlung kann nicht unter dem Minimum liegen.",
     "unknown_skill": "Das ist kein Skill.",
     "network": "canIfly ist nicht erreichbar. Prüfe deine Verbindung.",
-    "generic": "Etwas ist schiefgegangen. Bitte versuche es erneut."
+    "generic": "Etwas ist schiefgegangen. Bitte versuche es erneut.",
+    "already_running": "Es läuft bereits eine Prüfung."
+  },
+  "history": {
+    "title": "Verlauf",
+    "empty": "Noch keine Änderungen.",
+    "levelsKey": "Skillstufen werden als Minimum / Empfehlung angezeigt.",
+    "system": "canIfly",
+    "doctrine_create": "hat die Doktrin {{name}} erstellt",
+    "doctrine_update": "hat die Doktrin bearbeitet",
+    "doctrine_delete": "hat die Doktrin {{name}} gelöscht",
+    "fit_create": "hat das Fitting {{name}} ({{ship}}) hinzugefügt",
+    "fit_update": "hat das Fitting {{fit}} geändert",
+    "fit_delete": "hat das Fitting {{fit}} gelöscht",
+    "fit_levels": "hat Skillstufen in {{fit}} geändert",
+    "fit_recompute": "hat nach einem Spieldaten-Update die benötigten Stufen in {{fit}} angepasst",
+    "renamed": "vorher {{before}}",
+    "eftReplaced": "neue Version eingefügt"
   }
 }

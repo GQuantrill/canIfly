@@ -44,6 +44,10 @@ function fakeSde(build: number, extra: { types?: string[] } = {}): SdeSource {
       j({ _key: 12, dogmaAttributes: [{ attributeID: 275, value: 1 }, { attributeID: 180, value: 167 }, { attributeID: 181, value: 168 }] }),
       j({ _key: 999, dogmaAttributes: req([[11, 5]]) }), // type not in types.jsonl: ignored
     ],
+    'cloneGrades.jsonl': [
+      j({ _key: 1, name: 'Alpha Caldari', skills: [{ typeID: 11, level: 4 }, { typeID: 12, level: 2 }] }),
+      j({ _key: 2, name: 'Alpha Minmatar', skills: [{ typeID: 11, level: 3 }, { typeID: 10, level: 5 }] }),
+    ],
   };
   return {
     async *lines(file) {
@@ -63,7 +67,9 @@ describe.skipIf(!dbReady)('SDE import (integration)', () => {
 
   it('imports types, requirements, skills and the build number', async () => {
     const r = await withClient((c) => importSde(c, fakeSde(111), 1));
-    expect(r).toMatchObject({ build: '111', types: 5, groups: 3, categories: 2, typeSkills: 4, skills: 3, badLines: 1 });
+    expect(r).toMatchObject({ build: '111', types: 5, groups: 3, categories: 2, typeSkills: 4, skills: 3, alphaCaps: 3, badLines: 1 });
+    const { rows: caps } = await db.query(`SELECT skill_id, level FROM sde_alpha_caps ORDER BY skill_id`);
+    expect(caps).toEqual([{ skill_id: 10, level: 5 }, { skill_id: 11, level: 4 }, { skill_id: 12, level: 2 }]);
 
     const { rows: t } = await db.query(`SELECT id, name, published, meta_group_id FROM sde_types WHERE lower(name) = 'test frigate'`);
     expect(t).toEqual([{ id: 500, name: 'Test Frigate', published: true, meta_group_id: 1 }]);

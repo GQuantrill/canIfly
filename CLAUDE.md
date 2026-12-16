@@ -103,6 +103,13 @@ none is reachable (CANIFLY_TEST_DB=skip to skip the DB suites). Server gate is
   manager per org in the Admin page.
 - A pilot sees the doctrines of their current corp and alliance (memberOrgs).
 
+- Corp/alliance are re-checked with ESI's public /characters/affiliation/
+  when older than 30 min (services/affiliation.ts), in /auth/me and every
+  /api/doctrines request; a pilot who leaves a single-org install's allowed
+  corp is signed out. ESI failure keeps the stored values.
+- doctrine_history records every doctrine/fit/level change (user_id NULL =
+  SDE recompute). Managers see it on the doctrine page (GET /:id/history).
+
 ## What to build next (the actual product)
 
 1. **SDE import: DONE.** Migration 2 tables: sde_categories, sde_groups,
@@ -117,13 +124,18 @@ none is reachable (CANIFLY_TEST_DB=skip to skip the DB suites). Server gate is
    lock allows one import at a time. Docker: `importer` service runs first,
    the server checks daily at SDE_CHECK_UTC (default 11:30) and ~60s after
    boot; SDE_AUTO_UPDATE=0 turns that off. `yarn sde:import [zip]` locally.
+   sde_alpha_caps (migration 4, from cloneGrades.jsonl) = alpha clone skill
+   caps. IMPORT_FORMAT in importer.ts: bump it when the importer stores
+   something new, and every install re-imports on its next check even if
+   CCP's build is unchanged. Admin page shows build/last check + Check now.
 2. **Fit parsing: DONE.** services/fits/eft.ts parses EFT text (no regex on
    input; caps 20k chars, 500 lines, 400 chars/line; skips empty slots and
    pyfa mutation blocks; /OFFLINE; xN). resolve.ts matches names to the SDE
    (case-insensitive, published wins), splits "Module, Charge" only when the
    whole name is unknown, reports unknown items/charges by line, and computes
-   minimum skills from categories ship/module/charge/drone/subsystem/fighter
-   (cargo junk, implants, boosters don't count). POST /api/fits/parse {eft}
+   minimum skills from categories ship/module/charge/drone/implant (incl.
+   boosters)/subsystem/fighter (SKILL_CATEGORIES; cargo junk doesn't count;
+   recomputeAllFits re-derives from category, not the stored flag). POST /api/fits/parse {eft}
    (signed in) returns { ship, fitName, items, unknown, skills }.
 3. **Doctrines schema + API: DONE.** Migration 3: doctrines (org_kind,
    org_id, name unique per org case-insensitive, description), fits
@@ -157,8 +169,10 @@ none is reachable (CANIFLY_TEST_DB=skip to skip the DB suites). Server gate is
    /api/doctrines/check (badges for every visible fit; no ESI call when there
    are none) and GET /api/doctrines/fits/:fitId/check (named gaps), both on
    esiLimiter. Errors: 409 scope_missing / relogin_needed (TokenInvalidError),
-   503 esi_busy, 502 esi_unavailable. Not modelled: alpha training speed,
-   implants/boosters on attributes beyond what ESI reports.
+   503 esi_busy, 502 esi_unavailable. Alpha clones: detectClone() (any
+   active < trained = alpha; any skill used above its alpha cap = omega;
+   else unknown, timed as omega); alphas train at half speed; gaps and fits
+   flag levels above the alpha cap (needsOmega / minNeedsOmega).
 6. **Pilot UI: DONE** (Doctrines.tsx list grouped by org with badges from
    /api/doctrines/check; FitPage shows status, missing skills with training
    time and queue finish, items, EFT copy). Org names via ESI

@@ -10,7 +10,7 @@ import { ApiMessage } from '../components/ApiMessage';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { EftForm } from './DoctrinePage';
 
-function GapTable({ gaps }: { gaps: Gap[] }) {
+function GapTable({ gaps, alpha }: { gaps: Gap[]; alpha: boolean }) {
   const { t, i18n } = useTranslation();
   return (
     <table className="table">
@@ -20,7 +20,10 @@ function GapTable({ gaps }: { gaps: Gap[] }) {
       <tbody>
         {gaps.map((g) => (
           <tr key={g.skillId}>
-            <td>{g.name}{!g.injected && <span className="muted small"> ({t('fit.notInjected')})</span>}</td>
+            <td>
+              {g.name}{!g.injected && <span className="muted small"> ({t('fit.notInjected')})</span>}
+              {alpha && g.needsOmega && <span className="badge badge-omega">{t('status.omega')}</span>}
+            </td>
             <td>{levelLabel(g.have)}</td>
             <td>{levelLabel(g.need)}</td>
             <td>{formatDuration(t, g.trainSeconds)}</td>
@@ -45,17 +48,17 @@ function PilotStatus({ fitId }: { fitId: number }) {
       {c.status === 'missing' && (
         <>
           <h4>{t('fit.missingMin', { time: formatDuration(t, c.minTrainSeconds) })}</h4>
-          <GapTable gaps={c.missingMin} />
+          <GapTable gaps={c.missingMin} alpha={c.clone === 'alpha'} />
         </>
       )}
       {beyondMin.length > 0 && (
         <>
           <h4>{t('fit.missingRecommended', { time: formatDuration(t, c.recommendedTrainSeconds) })}</h4>
-          <GapTable gaps={beyondMin} />
+          <GapTable gaps={beyondMin} alpha={c.clone === 'alpha'} />
         </>
       )}
       {!c.hasQueueScope && <p className="muted small">{t('fit.noQueueScope')}</p>}
-      <p className="muted small">{t('fit.omegaNote')}</p>
+      <p className="muted small">{t(c.clone === 'alpha' ? 'fit.alphaNote' : 'fit.omegaNote')}</p>
     </section>
   );
 }

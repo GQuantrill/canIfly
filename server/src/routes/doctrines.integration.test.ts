@@ -216,3 +216,89 @@ describe.skipIf(!dbReady)('recomputeAllFits (integration)', () => {
     expect(by['Spaceship Command']).toEqual([1, 3]);
   });
 });
+
+describe.skipIf(!dbReady)('doctrine history (integration)', () => {
+  beforeEach(() => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('[]', { status: 200 }));
+  });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('records who changed what, and shows it to managers only', async () => {
+    await truncateAll();
+    await seedMiniSde();
+    const mgr = await seedUser({ characterId: 4001, corpId: CORP, name: 'Boss' });
+    const member = await seedUser({ characterId: 4002, corpId: CORP });
+    await db.query(`INSERT INTO org_managers VALUES ('corp', $1, 4001)`, [CORP]);
+    const app = makeApp();
+    sessionUserId = mgr;
+    const doc = (await request(app).post('/api/doctrines').send({ orgKind: 'corp', orgId: CORP, name: 'R' })).body.id;
+    const fit = (await request(app).post(`/api/doctrines/${doc}/fits`).send({ eft: RIFTER })).body.id;
+    await request(app).put(`/api/doctrines/fits/${fit}/skills`).send({ skills: [{ skillId: 3301, min: 3, recommended: 4 }] });
+    // A no-op edit leaves no entry.
+    await request(app).put(`/api/doctrines/fits/${fit}/skills`).send({ skills: [{ skillId: 3301, min: 3, recommended: 4 }] });
+    await request(app).put(`/api/doctrines/fits/${fit}`).send({ name: 'Renamed' });
+    await request(app).patch(`/api/doctrines/${doc}`).send({ name: 'R2' });
+
+    const h = await request(app).get(`/api/doctrines/${doc}/history`);
+    expect(h.status).toBe(200);
+    expect(h.body.entries.map((e: { action: string }) => e.action)).toEqual(
+      ['doctrine.update', 'fit.update', 'fit.levels', 'fit.create', 'doctrine.create']);
+    const levels = h.body.entries[2];
+    expect(levels).toMatchObject({ characterName: 'Boss', fitId: fit,
+      detail: { changes: [{ skillId: 3301, before: { min: 2, recommended: null }, after: { min: 3, recommended: 4 } }] } });
+    expect(h.body.skillNames).toEqual({ 3301: 'Small Projectile Turret' });
+    expect(h.body.entries[1].detail).toMatchObject({ nameBefore: 'Fleet Rifter', name: 'Renamed' });
+
+    sessionUserId = member;
+    expect((await request(app).get(`/api/doctrines/${doc}/history`)).status).toBe(403);
+
+    sessionUserId = mgr;
+    await request(app).delete(`/api/doctrines/fits/${fit}`);
+    await request(app).delete(`/api/doctrines/${doc}`);
+    const { rows } = await db.query(`SELECT action FROM doctrine_history WHERE doctrine_id = $1 ORDER BY id DESC LIMIT 2`, [doc]);
+    expect(rows.map((r) => r.action)).toEqual(['doctrine.delete', 'fit.delete']);
+  });
+});
+
+describe.skipIf(!dbReady)('affiliation re-check (integration)', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('moves a pilot who changed corp once the stored value is stale', async () => {
+    await truncateAll();
+    const pilotId = await seedUser({ characterId: 5001, corpId: CORP });
+    const doc = await db.query<{ id: number }>(
+      `INSERT INTO doctrines (org_kind, org_id, name) VALUES ('corp', $1, 'Old corp doctrine') RETURNING id`, [CORP]);
+    const asked: string[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      asked.push(String(url));
+      if (String(url).endsWith('/characters/affiliation/')) {
+        expect(JSON.parse(String(init?.body))).toEqual([5001]);
+        return new Response(JSON.stringify([{ character_id: 5001, corporation_id: OTHER_CORP }]), { status: 200 });
+      }
+      return new Response('[]', { status: 200 });
+    });
+    const app = makeApp();
+    sessionUserId = pilotId;
+
+    // Fresh: no ESI call, still sees the old corp's doctrine.
+    expect((await request(app).get(`/api/doctrines/${doc.rows[0].id}`)).status).toBe(200);
+    expect(asked.filter((u) => u.includes('affiliation'))).toHaveLength(0);
+
+    // Stale: re-checked, now in another corp, the doctrine is gone.
+    await db.query(`UPDATE users SET affiliation_checked_at = NOW() - interval '1 hour' WHERE id = $1`, [pilotId]);
+    expect((await request(app).get(`/api/doctrines/${doc.rows[0].id}`)).status).toBe(404);
+    const { rows } = await db.query(`SELECT corp_id::float8 AS c, alliance_id FROM users WHERE id = $1`, [pilotId]);
+    expect(rows[0]).toEqual({ c: OTHER_CORP, alliance_id: null });
+  });
+
+  it('keeps the stored corp when ESI fails', async () => {
+    await truncateAll();
+    const pilotId = await seedUser({ characterId: 5002, corpId: CORP });
+    await db.query(`UPDATE users SET affiliation_checked_at = NULL WHERE id = $1`, [pilotId]);
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('{}', { status: 502 }));
+    sessionUserId = pilotId;
+    const res = await request(makeApp()).get('/api/doctrines');
+    expect(res.status).toBe(200);
+    expect(res.body.orgs[0]).toMatchObject({ kind: 'corp', id: CORP });
+  });
+});

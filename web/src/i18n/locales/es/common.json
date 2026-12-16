@@ -49,14 +49,35 @@
     "kindCorp": "Corporación",
     "kindAlliance": "Alianza",
     "none": "Ninguno todavía.",
-    "saveFailed": "No se pudo guardar ese cambio."
+    "saveFailed": "No se pudo guardar ese cambio.",
+    "sde": "Datos del juego (SDE)",
+    "sdeBuild": "Build instalado",
+    "sdeNone": "ninguno",
+    "sdeImported": "Importado",
+    "sdeLastCheck": "Última comprobación",
+    "sdeRunning": "comprobando ahora...",
+    "sdeNotYet": "no desde que arrancó el servidor",
+    "sdeSchedule": "Programación",
+    "sdeDaily": "a diario a las {{time}} UTC",
+    "sdeOff": "comprobación diaria desactivada",
+    "sdeCheckNow": "Comprobar ahora",
+    "refresh": "Actualizar",
+    "sdeResult": {
+      "updated": "nuevo build importado",
+      "unchanged": "ya estaba al día",
+      "unreachable": "no se pudo contactar con CCP",
+      "locked": "había otra importación en curso",
+      "error": "falló (mira el registro del servidor)"
+    }
   },
   "status": {
     "can_fly": "Puedes volarlo",
     "min_only": "Habilidades mínimas",
     "missing": "Aún no puedes volarlo",
     "unknown": "Desconocido",
-    "checking": "Comprobando tus habilidades..."
+    "checking": "Comprobando tus habilidades...",
+    "needsOmega": "Requiere Omega",
+    "omega": "Omega"
   },
   "time": {
     "none": "nada",
@@ -118,7 +139,8 @@
     "yourSkills": "Tus habilidades",
     "skills": "Habilidades para este fit",
     "noSkills": "Este fit no necesita habilidades.",
-    "items": "Objetos"
+    "items": "Objetos",
+    "alphaNote": "Pareces un clon alfa: los tiempos de entrenamiento son a velocidad alfa (la mitad que Omega), y las habilidades marcadas como Omega no se pueden usar por encima del límite alfa."
   },
   "apiErrors": {
     "scope_missing": "canIfly no tiene permiso para leer tus habilidades. Cierra sesión y vuelve a entrar para concederlo.",
@@ -141,6 +163,23 @@
     "recommended_below_min": "Un nivel recomendado no puede ser menor que el mínimo.",
     "unknown_skill": "Eso no es una habilidad.",
     "network": "No se pudo contactar con canIfly. Revisa tu conexión.",
-    "generic": "Algo salió mal. Inténtalo de nuevo."
+    "generic": "Algo salió mal. Inténtalo de nuevo.",
+    "already_running": "Ya hay una comprobación en curso."
+  },
+  "history": {
+    "title": "Historial",
+    "empty": "Aún no hay cambios.",
+    "levelsKey": "Los niveles se muestran como mínimo / recomendado.",
+    "system": "canIfly",
+    "doctrine_create": "creó la doctrina {{name}}",
+    "doctrine_update": "editó la doctrina",
+    "doctrine_delete": "eliminó la doctrina {{name}}",
+    "fit_create": "añadió el fit {{name}} ({{ship}})",
+    "fit_update": "cambió el fit {{fit}}",
+    "fit_delete": "eliminó el fit {{fit}}",
+    "fit_levels": "cambió niveles de habilidad en {{fit}}",
+    "fit_recompute": "actualizó los niveles necesarios de {{fit}} tras una actualización de los datos del juego",
+    "renamed": "antes {{before}}",
+    "eftReplaced": "nueva versión pegada"
   }
 }

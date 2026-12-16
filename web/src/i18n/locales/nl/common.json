@@ -49,14 +49,35 @@
     "kindCorp": "Corporation",
     "kindAlliance": "Alliance",
     "none": "Nog geen.",
-    "saveFailed": "Die wijziging kon niet worden opgeslagen."
+    "saveFailed": "Die wijziging kon niet worden opgeslagen.",
+    "sde": "Speldata (SDE)",
+    "sdeBuild": "Geïnstalleerde build",
+    "sdeNone": "geen",
+    "sdeImported": "Geïmporteerd",
+    "sdeLastCheck": "Laatste controle",
+    "sdeRunning": "wordt nu gecontroleerd...",
+    "sdeNotYet": "nog niet sinds de server startte",
+    "sdeSchedule": "Schema",
+    "sdeDaily": "dagelijks om {{time}} UTC",
+    "sdeOff": "dagelijkse controle uitgeschakeld",
+    "sdeCheckNow": "Nu controleren",
+    "refresh": "Vernieuwen",
+    "sdeResult": {
+      "updated": "nieuwe build geïmporteerd",
+      "unchanged": "al up-to-date",
+      "unreachable": "CCP was niet bereikbaar",
+      "locked": "er liep al een andere import",
+      "error": "mislukt (zie het serverlog)"
+    }
   },
   "status": {
     "can_fly": "Kan vliegen",
     "min_only": "Minimale skills",
     "missing": "Kan nog niet vliegen",
     "unknown": "Onbekend",
-    "checking": "Je skills worden gecontroleerd..."
+    "checking": "Je skills worden gecontroleerd...",
+    "needsOmega": "Omega nodig",
+    "omega": "Omega"
   },
   "time": {
     "none": "geen",
@@ -118,7 +139,8 @@
     "yourSkills": "Jouw skills",
     "skills": "Skills voor deze fit",
     "noSkills": "Deze fit heeft geen skills nodig.",
-    "items": "Items"
+    "items": "Items",
+    "alphaNote": "Je lijkt een alpha-kloon te zijn: trainingstijden gelden voor alpha-snelheid (half zo snel als Omega), en skills gemarkeerd met Omega zijn boven de alpha-limiet niet bruikbaar."
   },
   "apiErrors": {
     "scope_missing": "canIfly heeft geen toestemming om je skills te lezen. Log uit en weer in om die te geven.",
@@ -141,6 +163,23 @@
     "recommended_below_min": "Een aanbevolen niveau kan niet lager zijn dan het minimum.",
     "unknown_skill": "Dat is geen skill.",
     "network": "canIfly is niet bereikbaar. Controleer je verbinding.",
-    "generic": "Er ging iets mis. Probeer het opnieuw."
+    "generic": "Er ging iets mis. Probeer het opnieuw.",
+    "already_running": "Er loopt al een controle."
+  },
+  "history": {
+    "title": "Geschiedenis",
+    "empty": "Nog geen wijzigingen.",
+    "levelsKey": "Skillniveaus worden getoond als minimum / aanbevolen.",
+    "system": "canIfly",
+    "doctrine_create": "heeft de doctrine {{name}} aangemaakt",
+    "doctrine_update": "heeft de doctrine bewerkt",
+    "doctrine_delete": "heeft de doctrine {{name}} verwijderd",
+    "fit_create": "heeft de fit {{name}} ({{ship}}) toegevoegd",
+    "fit_update": "heeft de fit {{fit}} gewijzigd",
+    "fit_delete": "heeft de fit {{fit}} verwijderd",
+    "fit_levels": "heeft skillniveaus in {{fit}} gewijzigd",
+    "fit_recompute": "heeft na een update van de speldata de benodigde niveaus in {{fit}} bijgewerkt",
+    "renamed": "was {{before}}",
+    "eftReplaced": "nieuwe versie geplakt"
   }
 }

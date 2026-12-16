@@ -1,5 +1,5 @@
 import { db } from '../db.js';
-import { checkFit, type FitCheck, type Requirement, type SkillInfo } from './skillCheck.js';
+import { checkFit, detectClone, type FitCheck, type Requirement, type SkillInfo } from './skillCheck.js';
 import type { PilotSkills } from './pilotSkills.js';
 
 /** Evaluate stored fits for a pilot. Fits with no skill rows are can_fly. */
@@ -19,8 +19,12 @@ export async function checkFits(fitIds: number[], pilot: PilotSkills): Promise<M
     reqs.get(r.fit_id)!.push({ skillId: r.skill_id, min: r.min, recommended: r.recommended });
     if (r.rank !== null) info.set(r.skill_id, { rank: r.rank, primary: r.primary_attribute, secondary: r.secondary_attribute });
   }
+  const { rows: capRows } = await db.query<{ skill_id: number; level: number }>(`SELECT skill_id, level FROM sde_alpha_caps`);
+  // No caps imported (older SDE import): don't guess about alphas at all.
+  const alphaCaps = capRows.length > 0 ? new Map(capRows.map((r) => [r.skill_id, r.level])) : undefined;
+  const clone = alphaCaps ? detectClone(pilot.skills, alphaCaps) : 'unknown';
   for (const id of fitIds) {
-    out.set(id, checkFit(reqs.get(id) ?? [], pilot.skills, info, pilot.attributes, pilot.queue));
+    out.set(id, checkFit(reqs.get(id) ?? [], pilot.skills, info, pilot.attributes, pilot.queue, { alphaCaps, clone }));
   }
   return out;
 }

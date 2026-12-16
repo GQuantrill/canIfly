@@ -9,9 +9,12 @@ export function StatusBadge({ badge, detail = true }: { badge: FitBadge | undefi
   const time = badge.status === 'missing' ? badge.minTrainSeconds
     : badge.status === 'min_only' ? badge.recommendedTrainSeconds : 0;
   return (
-    <span className={`badge badge-${badge.status}`}>
-      {t(`status.${badge.status}`)}
-      {detail && time > 0 && <span className="badge-time"> · {formatDuration(t, time)}</span>}
-    </span>
+    <>
+      <span className={`badge badge-${badge.status}`}>
+        {t(`status.${badge.status}`)}
+        {detail && time > 0 && <span className="badge-time"> · {formatDuration(t, time)}</span>}
+      </span>
+      {badge.clone === 'alpha' && badge.minNeedsOmega && <span className="badge badge-omega">{t('status.needsOmega')}</span>}
+    </>
   );
 }

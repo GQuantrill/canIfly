@@ -5,6 +5,7 @@ import { config } from '../config.js';
 import { encryptToken } from '../utils/tokenCrypto.js';
 import { verifyEveAccessToken } from '../utils/eveJwt.js';
 import { esiFetch, ESI_BASE, EsiBackoffError } from '../utils/esi.js';
+import { AFFILIATION_MAX_AGE_MS, refreshAffiliationIfStale } from '../services/affiliation.js';
 import { LOGIN_SCOPES, scopesFromAccessToken } from '../utils/scopes.js';
 import { createLogger } from '../utils/logger.js';
 import { isLoginPermitted, managedOrgs } from '../services/access.js';
@@ -93,8 +94,8 @@ authRouter.get('/callback', async (req: Request, res: Response) => {
     const isAdminChar = config.adminCharId != null && characterId === config.adminCharId;
     const { rows } = await db.query<{ id: number; blocked: boolean }>(
       `INSERT INTO users (character_id, character_name, corp_id, alliance_id, access_token, refresh_token,
-                          token_expires_at, esi_scopes, site_admin, last_login_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW())
+                          token_expires_at, esi_scopes, site_admin, last_login_at, affiliation_checked_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW(), NOW())
        ON CONFLICT (character_id) DO UPDATE SET
          character_name   = EXCLUDED.character_name,
          corp_id          = EXCLUDED.corp_id,
@@ -105,6 +106,7 @@ authRouter.get('/callback', async (req: Request, res: Response) => {
          esi_scopes       = COALESCE(EXCLUDED.esi_scopes, users.esi_scopes),
          site_admin       = users.site_admin OR EXCLUDED.site_admin,
          last_login_at    = NOW(),
+         affiliation_checked_at = NOW(),
          updated_at       = NOW()
        RETURNING id, blocked`,
       [characterId, claims.name, pilot.corpId, pilot.allianceId,
@@ -146,11 +148,22 @@ authRouter.get('/me', async (req, res) => {
   if (!req.session.userId) { res.json({ user: null }); return; }
   const { rows } = await db.query<{
     character_id: string; character_name: string; corp_id: string | null; alliance_id: string | null;
-    site_admin: boolean; blocked: boolean; esi_scopes: string[] | null;
+    site_admin: boolean; blocked: boolean; esi_scopes: string[] | null; affiliation_checked_at: Date | null;
   }>(
-    `SELECT character_id, character_name, corp_id, alliance_id, site_admin, blocked, esi_scopes
+    `SELECT character_id, character_name, corp_id, alliance_id, site_admin, blocked, esi_scopes, affiliation_checked_at
        FROM users WHERE id = $1`, [req.session.userId]);
-  const u = rows[0];
+  let u = rows[0];
+  if (u) {
+    // Keep corp/alliance current (they decide access); re-read if refreshed.
+    const before = u.affiliation_checked_at;
+    await refreshAffiliationIfStale(req.session.userId, Number(u.character_id), before);
+    if (!before || Date.now() - before.getTime() >= AFFILIATION_MAX_AGE_MS) {
+      const again = await db.query<typeof u>(
+        `SELECT character_id, character_name, corp_id, alliance_id, site_admin, blocked, esi_scopes, affiliation_checked_at
+           FROM users WHERE id = $1`, [req.session.userId]);
+      u = again.rows[0] ?? u;
+    }
+  }
   if (!u || (u.blocked && Number(u.character_id) !== config.adminCharId)) {
     req.session.destroy(() => res.json({ user: null }));
     return;
@@ -160,6 +173,11 @@ authRouter.get('/me', async (req, res) => {
     corpId:      u.corp_id != null ? Number(u.corp_id) : null,
     allianceId:  u.alliance_id != null ? Number(u.alliance_id) : null,
   };
+  // Left the allowed corp/alliance of a single-org install: signed out.
+  if (!isLoginPermitted(pilot)) {
+    req.session.destroy(() => res.json({ user: null }));
+    return;
+  }
   res.json({
     user: {
       id:            req.session.userId,

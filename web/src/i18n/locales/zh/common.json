@@ -49,14 +49,35 @@
     "kindCorp": "军团",
     "kindAlliance": "联盟",
     "none": "暂无。",
-    "saveFailed": "无法保存该更改。"
+    "saveFailed": "无法保存该更改。",
+    "sde": "游戏数据 (SDE)",
+    "sdeBuild": "已安装版本",
+    "sdeNone": "无",
+    "sdeImported": "导入时间",
+    "sdeLastCheck": "上次检查",
+    "sdeRunning": "正在检查...",
+    "sdeNotYet": "自服务器启动以来尚未检查",
+    "sdeSchedule": "计划",
+    "sdeDaily": "每天 UTC {{time}}",
+    "sdeOff": "每日检查已关闭",
+    "sdeCheckNow": "立即检查",
+    "refresh": "刷新",
+    "sdeResult": {
+      "updated": "已导入新版本",
+      "unchanged": "已是最新",
+      "unreachable": "无法连接 CCP",
+      "locked": "另一个导入正在进行",
+      "error": "失败（请查看服务器日志）"
+    }
   },
   "status": {
     "can_fly": "可以驾驶",
     "min_only": "满足最低技能",
     "missing": "暂时无法驾驶",
     "unknown": "未知",
-    "checking": "正在检查你的技能..."
+    "checking": "正在检查你的技能...",
+    "needsOmega": "需要欧米伽",
+    "omega": "欧米伽"
   },
   "time": {
     "none": "无",
@@ -118,7 +139,8 @@
     "yourSkills": "你的技能",
     "skills": "此装配的技能",
     "noSkills": "此装配不需要技能。",
-    "items": "物品"
+    "items": "物品",
+    "alphaNote": "你似乎是阿尔法克隆：训练时间按阿尔法速度（欧米伽的一半）计算，标记为欧米伽的技能超出阿尔法上限的部分无法使用。"
   },
   "apiErrors": {
     "scope_missing": "canIfly 没有读取你技能的权限。请退出后重新登录以授权。",
@@ -141,6 +163,23 @@
     "recommended_below_min": "推荐等级不能低于最低等级。",
     "unknown_skill": "这不是技能。",
     "network": "无法连接 canIfly。请检查网络连接。",
-    "generic": "出了点问题。请重试。"
+    "generic": "出了点问题。请重试。",
+    "already_running": "已有检查正在进行。"
+  },
+  "history": {
+    "title": "历史记录",
+    "empty": "暂无更改。",
+    "levelsKey": "技能等级显示为 最低 / 推荐。",
+    "system": "canIfly",
+    "doctrine_create": "创建了学说 {{name}}",
+    "doctrine_update": "编辑了学说",
+    "doctrine_delete": "删除了学说 {{name}}",
+    "fit_create": "添加了装配 {{name}}（{{ship}}）",
+    "fit_update": "修改了装配 {{fit}}",
+    "fit_delete": "删除了装配 {{fit}}",
+    "fit_levels": "修改了 {{fit}} 的技能等级",
+    "fit_recompute": "在游戏数据更新后调整了 {{fit}} 的所需等级",
+    "renamed": "原为 {{before}}",
+    "eftReplaced": "粘贴了新版本"
   }
 }

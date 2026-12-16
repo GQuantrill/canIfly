@@ -5,7 +5,7 @@ const KNOWN = new Set([
   'scope_missing', 'relogin_needed', 'esi_busy', 'esi_unavailable', 'sde_missing',
   'empty', 'too_large', 'no_header', 'unknown_ship', 'not_a_ship', 'unknown_lines',
   'name_taken', 'too_many_doctrines', 'too_many_fits', 'not_manager', 'not_found',
-  'below_required', 'recommended_below_min', 'unknown_skill', 'network',
+  'below_required', 'recommended_below_min', 'unknown_skill', 'network', 'already_running',
 ]);
 
 export function ApiMessage({ code }: { code: string | null }) {

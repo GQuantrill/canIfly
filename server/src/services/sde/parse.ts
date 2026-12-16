@@ -129,3 +129,18 @@ export function parseSdeInfo(line: string): string | null {
   const o = parseObj(line);
   return o && o._key === 'sde' && posInt(o.buildNumber) ? String(o.buildNumber) : null;
 }
+
+// cloneGrades.jsonl: {"_key": 1, "name": "Alpha Caldari", "skills": [{"typeID": 3300, "level": 5}, ...]}
+export function parseCloneGrade(line: string): { skillId: number; level: number }[] | null {
+  const o = parseObj(line);
+  if (!o || !Array.isArray(o.skills)) return null;
+  const out: { skillId: number; level: number }[] = [];
+  for (const s of o.skills as unknown[]) {
+    if (!s || typeof s !== 'object') continue;
+    const skillId = posInt((s as Obj).typeID);
+    const level = (s as Obj).level;
+    if (skillId === null || typeof level !== 'number' || !Number.isInteger(level) || level < 0 || level > 5) continue;
+    out.push({ skillId, level });
+  }
+  return out;
+}

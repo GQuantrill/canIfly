@@ -49,14 +49,35 @@
     "kindCorp": "コーポレーション",
     "kindAlliance": "アライアンス",
     "none": "まだありません。",
-    "saveFailed": "この変更を保存できませんでした。"
+    "saveFailed": "この変更を保存できませんでした。",
+    "sde": "ゲームデータ (SDE)",
+    "sdeBuild": "インストール済みビルド",
+    "sdeNone": "なし",
+    "sdeImported": "インポート日時",
+    "sdeLastCheck": "最終確認",
+    "sdeRunning": "確認中...",
+    "sdeNotYet": "サーバー起動後まだ確認していません",
+    "sdeSchedule": "スケジュール",
+    "sdeDaily": "毎日 UTC {{time}}",
+    "sdeOff": "毎日の確認はオフ",
+    "sdeCheckNow": "今すぐ確認",
+    "refresh": "更新",
+    "sdeResult": {
+      "updated": "新しいビルドをインポート",
+      "unchanged": "既に最新",
+      "unreachable": "CCP に接続できません",
+      "locked": "別のインポートが実行中でした",
+      "error": "失敗（サーバーログを確認）"
+    }
   },
   "status": {
     "can_fly": "搭乗可能",
     "min_only": "最低スキルを満たす",
     "missing": "まだ搭乗できません",
     "unknown": "不明",
-    "checking": "スキルを確認しています..."
+    "checking": "スキルを確認しています...",
+    "needsOmega": "オメガが必要",
+    "omega": "オメガ"
   },
   "time": {
     "none": "なし",
@@ -118,7 +139,8 @@
     "yourSkills": "あなたのスキル",
     "skills": "このフィッティングのスキル",
     "noSkills": "このフィッティングにスキルは不要です。",
-    "items": "アイテム"
+    "items": "アイテム",
+    "alphaNote": "アルファクローンのようです。トレーニング時間はアルファの速度（オメガの半分）で、オメガと表示されたスキルはアルファの上限を超えて使えません。"
   },
   "apiErrors": {
     "scope_missing": "canIfly にスキルを読む権限がありません。ログアウトして再度ログインし、許可してください。",
@@ -141,6 +163,23 @@
     "recommended_below_min": "推奨レベルは最低レベルより下げられません。",
     "unknown_skill": "スキルではありません。",
     "network": "canIfly に接続できません。接続を確認してください。",
-    "generic": "問題が発生しました。もう一度お試しください。"
+    "generic": "問題が発生しました。もう一度お試しください。",
+    "already_running": "既に確認を実行中です。"
+  },
+  "history": {
+    "title": "履歴",
+    "empty": "まだ変更はありません。",
+    "levelsKey": "スキルレベルは 最低 / 推奨 で表示されます。",
+    "system": "canIfly",
+    "doctrine_create": "ドクトリン {{name}} を作成",
+    "doctrine_update": "ドクトリンを編集",
+    "doctrine_delete": "ドクトリン {{name}} を削除",
+    "fit_create": "フィッティング {{name}}（{{ship}}）を追加",
+    "fit_update": "フィッティング {{fit}} を変更",
+    "fit_delete": "フィッティング {{fit}} を削除",
+    "fit_levels": "{{fit}} のスキルレベルを変更",
+    "fit_recompute": "ゲームデータの更新後に {{fit}} の必要レベルを更新",
+    "renamed": "以前: {{before}}",
+    "eftReplaced": "新しいバージョンを貼り付け"
   }
 }
