@@ -85,3 +85,14 @@ describe.skipIf(!dbReady)('GET /api/fits/skills (integration)', () => {
       ['Cybernetics', 'Drones', 'Gunnery', 'Minmatar Frigate', 'Small Projectile Turret', 'Spaceship Command']);
   });
 });
+
+describe.skipIf(!dbReady)('implants (integration)', () => {
+  it('count towards the minimum skills', async () => {
+    await truncateAll();
+    await seedSde();
+    sessionUserId = 1;
+    const res = await request(makeApp()).post('/api/fits/parse').send({ eft: '[Rifter, x]\n\nTest Implant' });
+    expect(res.body.items).toEqual([expect.objectContaining({ name: 'Test Implant', countsForSkills: true })]);
+    expect(res.body.skills.map((s: { name: string }) => s.name)).toContain('Cybernetics');
+  });
+});

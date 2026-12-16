@@ -2,7 +2,7 @@ import { rm } from 'node:fs/promises';
 import { db } from '../../db.js';
 import { config } from '../../config.js';
 import { createLogger } from '../../utils/logger.js';
-import { importSde, MIN_TYPES } from './importer.js';
+import { importSde, IMPORT_FORMAT, MIN_TYPES } from './importer.js';
 import { downloadSde, fetchLatestBuild, openSdeZip } from './zip.js';
 import { recomputeAllFits } from '../doctrines.js';
 
@@ -56,11 +56,15 @@ export async function runSdeUpdate(opts: SdeUpdateOptions = {}): Promise<SdeUpda
         log.warn(`could not reach CCP for the latest SDE build; keeping ${stored ?? 'no data'}`);
         return 'unreachable';
       }
-      if (!opts.force && stored === latest) {
+      const { rows: fmt } = await client.query<{ value: string }>(`SELECT value FROM sde_meta WHERE key = 'import_format'`);
+      const formatCurrent = fmt[0]?.value === IMPORT_FORMAT;
+      if (!opts.force && stored === latest && formatCurrent) {
         log.info(`SDE up to date (build ${stored})`);
         return 'unchanged';
       }
-      log.info(`SDE build ${stored ?? 'none'} -> ${latest}; downloading`);
+      log.info(stored === latest
+        ? `SDE build ${latest} imported by an older canIfly; re-importing`
+        : `SDE build ${stored ?? 'none'} -> ${latest}; downloading`);
       zipPath = await downloadSde((m) => log.info(m));
       downloaded = true;
     }
@@ -70,7 +74,7 @@ export async function runSdeUpdate(opts: SdeUpdateOptions = {}): Promise<SdeUpda
       const r = await importSde(client, source, opts.minTypes ?? MIN_TYPES);
       log.info(
         `imported SDE build ${r.build}: ${r.types} types, ${r.groups} groups, ` +
-        `${r.categories} categories, ${r.typeSkills} skill requirements, ${r.skills} skills` +
+        `${r.categories} categories, ${r.typeSkills} skill requirements, ${r.skills} skills, ${r.alphaCaps} alpha caps` +
         (r.badLines ? `, ${r.badLines} unreadable lines skipped` : ''),
       );
       // CCP may have changed what items require; bring stored fits in line.
@@ -95,17 +99,32 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const BOOT_CHECK_DELAY_MS = 60 * 1000;
 
 let running = false;
+let lastCheck: { at: string; result: SdeUpdateResult | 'error' } | null = null;
 
-async function scheduledCheck(): Promise<void> {
+/** This process's most recent check, and whether one is running now. */
+export function getSdeCheckState(): { lastCheck: typeof lastCheck; running: boolean } {
+  return { lastCheck, running };
+}
+
+async function scheduledCheck(force = false): Promise<void> {
   if (running) return;
   running = true;
   try {
-    await runSdeUpdate();
+    const result = await runSdeUpdate({ force });
+    lastCheck = { at: new Date().toISOString(), result };
   } catch (err) {
+    lastCheck = { at: new Date().toISOString(), result: 'error' };
     log.error('SDE update failed:', err);
   } finally {
     running = false;
   }
+}
+
+/** Start a check now (admin button). False if one is already running. */
+export function triggerSdeCheck(): boolean {
+  if (running) return false;
+  void scheduledCheck();
+  return true;
 }
 
 function msUntilNextUtc(hour: number, minute: number, now = new Date()): number {

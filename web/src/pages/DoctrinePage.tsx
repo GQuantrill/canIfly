@@ -8,6 +8,7 @@ import { orgLabel, typeIcon } from '../lib/format';
 import { StatusBadge } from '../components/StatusBadge';
 import { ApiMessage } from '../components/ApiMessage';
 import { ConfirmButton } from '../components/ConfirmButton';
+import { History } from '../components/History';
 
 interface CheckResponse { fits: Record<string, FitBadge> }
 
@@ -147,6 +148,8 @@ export function DoctrinePage() {
         <>
           <h3>{t('doctrine.addFit')}</h3>
           <EftForm submitLabel={t('doctrine.addFitButton')} withName onSubmit={addFit} />
+          <h3>{t('history.title')}</h3>
+          <History key={d.fits.map((f) => f.updatedAt).join()} doctrineId={d.id} />
         </>
       )}
     </main>

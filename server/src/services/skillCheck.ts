@@ -2,8 +2,9 @@
 //
 // Skill points for a level are 250 * rank * sqrt(32)^(level-1), rounded up,
 // which for rank 1 gives the table below. A pilot trains (primary +
-// secondary / 2) SP per minute. Omega rate only: alpha clones train at half
-// speed and are capped by active_skill_level, which we report but don't model.
+// secondary / 2) SP per minute; an alpha clone at half that. An alpha can
+// only USE each skill up to its alpha cap (sde_alpha_caps): ESI reports that
+// as active_skill_level below trained_skill_level.
 
 const SP_RANK1 = [0, 250, 1415, 8000, 45255, 256000] as const;
 
@@ -31,6 +32,27 @@ export interface QueueEntry { skillId: number; level: number; finish: string | n
 
 export interface Requirement { skillId: number; min: number; recommended: number | null }
 
+export type CloneState = 'alpha' | 'omega' | 'unknown';
+
+/**
+ * ESI doesn't say which clone a pilot is in. Any skill held back (active <
+ * trained) means alpha; any skill USED above its alpha cap means omega;
+ * otherwise we can't tell (and time it as omega).
+ */
+export function detectClone(skills: Map<number, PilotSkill>, alphaCaps: Map<number, number>): CloneState {
+  let omega = false;
+  for (const [id, s] of skills) {
+    if (s.active < s.trained) return 'alpha';
+    if (s.active > (alphaCaps.get(id) ?? 0)) omega = true;
+  }
+  return omega ? 'omega' : 'unknown';
+}
+
+export interface CheckOptions {
+  alphaCaps?: Map<number, number>;
+  clone?: CloneState;
+}
+
 export interface Gap {
   skillId: number;
   have: number;            // active level (0 if not injected)
@@ -38,6 +60,7 @@ export interface Gap {
   injected: boolean;
   trainSeconds: number;    // from current SP to the needed level
   queuedFinish: string | null; // when the queue reaches `need`, if it does
+  needsOmega: boolean;     // `need` is above the alpha cap
 }
 
 export type FitStatus = 'can_fly' | 'min_only' | 'missing';
@@ -48,6 +71,9 @@ export interface FitCheck {
   missingRecommended: Gap[];
   minTrainSeconds: number;
   recommendedTrainSeconds: number;
+  /** The fit's minimum is beyond what any alpha clone can use. */
+  minNeedsOmega: boolean;
+  clone: CloneState;
 }
 
 /**
@@ -61,7 +87,11 @@ export function checkFit(
   info: Map<number, SkillInfo>,
   attrs: Attributes,
   queue: QueueEntry[] = [],
+  opts: CheckOptions = {},
 ): FitCheck {
+  const caps = opts.alphaCaps;
+  const clone = opts.clone ?? 'unknown';
+  const overCap = (skillId: number, level: number) => caps !== undefined && level > (caps.get(skillId) ?? 0);
   const gap = (skillId: number, need: number): Gap | null => {
     const p = pilot.get(skillId);
     const have = p?.active ?? 0;
@@ -69,12 +99,12 @@ export function checkFit(
     const i = info.get(skillId);
     let trainSeconds = 0;
     if (i) {
-      const rate = spPerMinute(attrs, i.primary, i.secondary);
+      const rate = spPerMinute(attrs, i.primary, i.secondary) * (clone === 'alpha' ? 0.5 : 1);
       const remaining = Math.max(0, spForLevel(i.rank, need) - (p?.sp ?? 0));
       trainSeconds = rate > 0 ? Math.ceil((remaining / rate) * 60) : 0;
     }
     const q = queue.find((e) => e.skillId === skillId && e.level >= need);
-    return { skillId, have, need, injected: p !== undefined, trainSeconds, queuedFinish: q?.finish ?? null };
+    return { skillId, have, need, injected: p !== undefined, trainSeconds, queuedFinish: q?.finish ?? null, needsOmega: overCap(skillId, need) };
   };
 
   const missingMin: Gap[] = [];
@@ -94,5 +124,7 @@ export function checkFit(
     missingRecommended,
     minTrainSeconds: sum(missingMin),
     recommendedTrainSeconds: sum(missingRecommended),
+    minNeedsOmega: reqs.some((r) => r.min > 0 && overCap(r.skillId, r.min)),
+    clone,
   };
 }

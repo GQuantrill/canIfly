@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
+import { useApi, errorCode } from '../lib/useApi';
+import { ApiMessage } from '../components/ApiMessage';
 
 interface AdminUser {
   id: number;
@@ -18,6 +20,48 @@ interface Manager {
   orgId: string;
   characterId: string;
   characterName: string | null;
+}
+
+interface SdeStatus {
+  version: string | null;
+  importedAt: string | null;
+  lastCheck: { at: string; result: 'updated' | 'unchanged' | 'unreachable' | 'locked' | 'error' } | null;
+  running: boolean;
+  autoUpdate: boolean;
+  checkUtc: string;
+}
+
+function SdePanel() {
+  const { t, i18n } = useTranslation();
+  const sde = useApi<SdeStatus>('/api/admin/sde');
+  const [error, setError] = useState<string | null>(null);
+  const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(i18n.resolvedLanguage) : '-');
+  const checkNow = () => {
+    setError(null);
+    api('/api/admin/sde/check', { method: 'POST' })
+      .then(() => setTimeout(sde.reload, 3000))
+      .catch((err) => setError(errorCode(err)));
+  };
+  if (sde.error) return <ApiMessage code={sde.error} />;
+  if (!sde.data) return <p className="muted">{t('app.loading')}</p>;
+  const s = sde.data;
+  return (
+    <>
+      <div className="kv">
+        <span className="muted">{t('admin.sdeBuild')}</span><span>{s.version ?? t('admin.sdeNone')}</span>
+        <span className="muted">{t('admin.sdeImported')}</span><span>{when(s.importedAt)}</span>
+        <span className="muted">{t('admin.sdeLastCheck')}</span>
+        <span>{s.running ? t('admin.sdeRunning') : s.lastCheck ? `${when(s.lastCheck.at)}: ${t(`admin.sdeResult.${s.lastCheck.result}`)}` : t('admin.sdeNotYet')}</span>
+        <span className="muted">{t('admin.sdeSchedule')}</span>
+        <span>{s.autoUpdate ? t('admin.sdeDaily', { time: s.checkUtc }) : t('admin.sdeOff')}</span>
+      </div>
+      <div className="row">
+        <button className="btn" disabled={s.running} onClick={checkNow}>{t('admin.sdeCheckNow')}</button>
+        <button className="btn" onClick={sde.reload}>{t('admin.refresh')}</button>
+      </div>
+      <ApiMessage code={error} />
+    </>
+  );
 }
 
 const fetchAll = () => Promise.all([
@@ -63,6 +107,9 @@ export function Admin() {
     <main className="page">
       <h2>{t('admin.title')}</h2>
       {error && <p className="error">{t('admin.saveFailed')}</p>}
+
+      <h3>{t('admin.sde')}</h3>
+      <SdePanel />
 
       <h3>{t('admin.managers')}</h3>
       <p className="muted small">{t('admin.managersHint')}</p>

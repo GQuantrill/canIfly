@@ -41,7 +41,16 @@ export interface DoctrineDetail {
   fits: FitDetail[];
 }
 
-export interface FitBadge { status: FitStatus; minTrainSeconds: number; recommendedTrainSeconds: number }
+export type CloneState = 'alpha' | 'omega' | 'unknown';
+
+export interface FitBadge {
+  status: FitStatus;
+  minTrainSeconds: number;
+  recommendedTrainSeconds: number;
+  /** The fit's minimum is above what an alpha clone can use. */
+  minNeedsOmega: boolean;
+  clone: CloneState;
+}
 
 export interface Gap {
   skillId: number;
@@ -51,6 +60,7 @@ export interface Gap {
   injected: boolean;
   trainSeconds: number;
   queuedFinish: string | null;
+  needsOmega: boolean;
 }
 
 export interface FitCheck extends FitBadge {
@@ -61,3 +71,19 @@ export interface FitCheck extends FitBadge {
 }
 
 export interface UnknownLine { lineNo: number; text: string; reason: string }
+
+export interface LevelChange {
+  skillId: number;
+  before: { min: number; recommended: number | null } | null;
+  after: { min: number; recommended: number | null } | null;
+}
+
+export interface HistoryEntry {
+  id: number;
+  fitId: number | null;
+  action: 'doctrine.create' | 'doctrine.update' | 'doctrine.delete' | 'fit.create' | 'fit.update' | 'fit.delete' | 'fit.levels' | 'fit.recompute';
+  detail: { name?: string; nameBefore?: string; fit?: string; ship?: string; eftReplaced?: boolean; descriptionChanged?: boolean; changes?: LevelChange[] };
+  at: string;
+  characterId: number | null;
+  characterName: string | null;
+}

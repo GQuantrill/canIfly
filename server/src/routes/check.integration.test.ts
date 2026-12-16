@@ -152,3 +152,32 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
     expect(calls).toHaveLength(0);
   });
 });
+
+describe.skipIf(!dbReady)('alpha clones (integration)', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+  it('reports alpha state and skills that need Omega', async () => {
+    await truncateAll();
+    clearPilotSkillsCache();
+    resetEsiBackoff();
+    await seedMiniSde();
+    await db.query(`INSERT INTO sde_alpha_caps VALUES (3301, 1), (3300, 5), (3329, 5), (3327, 5)`);
+    const m = await seedUser({ characterId: 6001, corpId: CORP });
+    const p = await seedUser({ characterId: 6002, corpId: CORP });
+    await db.query(`INSERT INTO org_managers VALUES ('corp', $1, 6001)`, [CORP]);
+    const app = makeApp();
+    sessionUserId = m;
+    const doc = (await request(app).post('/api/doctrines').send({ orgKind: 'corp', orgId: CORP, name: 'R' })).body.id;
+    const fit = (await request(app).post(`/api/doctrines/${doc}/fits`).send({ eft: RIFTER })).body.id;
+    await giveToken(p, [SCOPE.skills]);
+    esi = {
+      // Trained Small Projectile Turret 3 but can only use 1: an alpha.
+      '/characters/6002/skills/': { body: { skills: [{ skill_id: 3301, active_skill_level: 1, trained_skill_level: 3, skillpoints_in_skill: 8000 }] } },
+      '/characters/6002/attributes/': { body: { charisma: 17, intelligence: 20, memory: 20, perception: 27, willpower: 21 } },
+    };
+    mockEsi();
+    sessionUserId = p;
+    const r = await request(app).get(`/api/doctrines/fits/${fit}/check`);
+    expect(r.body).toMatchObject({ status: 'missing', clone: 'alpha', minNeedsOmega: true });
+    expect(r.body.missingMin.find((g: { skillId: number }) => g.skillId === 3301)).toMatchObject({ have: 1, need: 2, needsOmega: true, trainSeconds: 0 });
+  });
+});

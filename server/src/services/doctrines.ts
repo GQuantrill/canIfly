@@ -1,7 +1,7 @@
 import type { PoolClient } from 'pg';
 import { db } from '../db.js';
 import type { Org, OrgKind } from './access.js';
-import type { FitItem } from './fits/resolve.js';
+import { SKILL_CATEGORIES, type FitItem } from './fits/resolve.js';
 import { resolveRequiredSkills } from './sde/requirements.js';
 
 export const MAX_DOCTRINES_PER_ORG = 200;
@@ -135,22 +135,76 @@ export async function getFitDetail(fitId: number): Promise<FitDetail | null> {
  * transaction per fit. Returns how many fits changed.
  */
 export async function recomputeAllFits(): Promise<number> {
-  const { rows } = await db.query<{ id: number; ship_type_id: number; items: FitItem[] }>(
-    `SELECT id, ship_type_id, items FROM fits ORDER BY id`);
+  const { rows } = await db.query<{ id: number; name: string; ship_type_id: number; items: FitItem[]; doctrine_id: number; org_kind: string; org_id: string }>(
+    `SELECT f.id, f.name, f.ship_type_id, f.items, d.id AS doctrine_id, d.org_kind, d.org_id
+       FROM fits f JOIN doctrines d ON d.id = f.doctrine_id ORDER BY f.id`);
   let changed = 0;
   for (const f of rows) {
-    const typeIds = [f.ship_type_id, ...f.items.filter((i) => i.countsForSkills).map((i) => i.typeId)];
+    // By category, not the stored flag: the counted categories can change
+    // between releases (implants were added), and old fits must follow.
+    const counted = f.items.filter((i) => SKILL_CATEGORIES.has(i.categoryId));
+    const items = f.items.map((i) => ({ ...i, countsForSkills: SKILL_CATEGORIES.has(i.categoryId) }));
+    const typeIds = [f.ship_type_id, ...counted.map((i) => i.typeId)];
     const computed = await resolveRequiredSkills(typeIds);
     const did = await withTx(async (tx) => {
       await tx.query(`SELECT 1 FROM fits WHERE id = $1 FOR UPDATE`, [f.id]);
       const old = await readLevels(tx, f.id);
       const next = mergeSkillLevels(old, computed);
       const key = (r: LevelRow[]) => JSON.stringify([...r].sort((a, b) => a.skillId - b.skillId).map((x) => [x.skillId, x.required, x.min, x.recommended]));
-      if (key(old) === key(next)) return false;
+      const flagsChanged = items.some((i, n) => i.countsForSkills !== f.items[n].countsForSkills);
+      if (key(old) === key(next) && !flagsChanged) return false;
+      if (flagsChanged) await tx.query(`UPDATE fits SET items = $2 WHERE id = $1`, [f.id, JSON.stringify(items)]);
       await writeLevels(tx, f.id, next);
+      const changes = levelChanges(old, next);
+      if (changes.length > 0) {
+        await recordHistory(tx, {
+          orgKind: f.org_kind, orgId: Number(f.org_id), doctrineId: f.doctrine_id, fitId: f.id, userId: null,
+          action: 'fit.recompute', detail: { fit: f.name, changes },
+        });
+      }
       return true;
     });
     if (did) changed++;
   }
   return changed;
+}
+
+// ---- History -----------------------------------------------------------------
+
+export type HistoryAction =
+  | 'doctrine.create' | 'doctrine.update' | 'doctrine.delete'
+  | 'fit.create' | 'fit.update' | 'fit.delete' | 'fit.levels' | 'fit.recompute';
+
+export interface LevelChange {
+  skillId: number;
+  before: { min: number; recommended: number | null } | null;
+  after: { min: number; recommended: number | null } | null;
+}
+
+/** Skills whose min or recommended level differs between two snapshots. */
+export function levelChanges(before: LevelRow[], after: LevelRow[]): LevelChange[] {
+  const b = new Map(before.map((r) => [r.skillId, r]));
+  const a = new Map(after.map((r) => [r.skillId, r]));
+  const out: LevelChange[] = [];
+  for (const id of new Set([...b.keys(), ...a.keys()])) {
+    const x = b.get(id), y = a.get(id);
+    if (x && y && x.min === y.min && x.recommended === y.recommended) continue;
+    out.push({
+      skillId: id,
+      before: x ? { min: x.min, recommended: x.recommended } : null,
+      after: y ? { min: y.min, recommended: y.recommended } : null,
+    });
+  }
+  return out.sort((p, q) => p.skillId - q.skillId);
+}
+
+export async function recordHistory(
+  q: PoolClient | typeof db,
+  e: { orgKind: string; orgId: number; doctrineId: number; fitId?: number | null; userId: number | null; action: HistoryAction; detail?: object },
+): Promise<void> {
+  await q.query(
+    `INSERT INTO doctrine_history (org_kind, org_id, doctrine_id, fit_id, user_id, action, detail)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+    [e.orgKind, e.orgId, e.doctrineId, e.fitId ?? null, e.userId, e.action, JSON.stringify(e.detail ?? {})],
+  );
 }

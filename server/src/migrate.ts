@@ -149,6 +149,37 @@ export const MIGRATIONS: { id: number; name: string; sql: string }[] = [
       );
     `,
   },
+  {
+    id: 4,
+    name: 'alpha caps, doctrine history, affiliation check time',
+    sql: `
+      -- Highest level an alpha clone can use per skill (cloneGrades.jsonl;
+      -- the grades are identical, so the max over them). Filled by the importer.
+      CREATE TABLE sde_alpha_caps (
+        skill_id INTEGER  PRIMARY KEY,
+        level    SMALLINT NOT NULL CHECK (level BETWEEN 0 AND 5)
+      );
+
+      -- Who changed what in a doctrine. No foreign keys: history outlives the
+      -- doctrine or fit it describes. user_id NULL = the system (SDE update).
+      CREATE TABLE doctrine_history (
+        id          BIGSERIAL   PRIMARY KEY,
+        org_kind    TEXT        NOT NULL,
+        org_id      BIGINT      NOT NULL,
+        doctrine_id INTEGER     NOT NULL,
+        fit_id      INTEGER,
+        user_id     INTEGER     REFERENCES users(id) ON DELETE SET NULL,
+        action      TEXT        NOT NULL,
+        detail      JSONB       NOT NULL DEFAULT '{}',
+        created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX idx_doctrine_history_doctrine ON doctrine_history (doctrine_id, created_at DESC);
+
+      -- When corp/alliance were last confirmed with ESI (login, or the
+      -- periodic re-check in services/affiliation.ts).
+      ALTER TABLE users ADD COLUMN affiliation_checked_at TIMESTAMPTZ;
+    `,
+  },
 ];
 
 const LOCK_KEY = 0x63_61_6e_31; // "can1"

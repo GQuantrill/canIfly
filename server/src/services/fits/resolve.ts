@@ -4,9 +4,9 @@ import { parseEft, type EftParsed } from './eft.js';
 
 export const CATEGORY_SHIP = 6;
 // Categories whose skill requirements count towards a fit's minimum skills:
-// ship, module, charge, drone, subsystem, fighter. Cargo junk, implants and
-// boosters are listed but don't add requirements; managers can raise levels.
-export const SKILL_CATEGORIES = new Set([6, 7, 8, 18, 32, 87]);
+// ship, module, charge, drone, implant (implants and boosters), subsystem,
+// fighter. Anything else (cargo junk, commodities) is listed but adds none.
+export const SKILL_CATEGORIES = new Set([6, 7, 8, 18, 20, 32, 87]);
 
 export interface FitItem {
   typeId: number;

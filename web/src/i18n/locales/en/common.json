@@ -49,14 +49,35 @@
     "kindCorp": "Corporation",
     "kindAlliance": "Alliance",
     "none": "None yet.",
-    "saveFailed": "Couldn't save that change."
+    "saveFailed": "Couldn't save that change.",
+    "sde": "Game data (SDE)",
+    "sdeBuild": "Installed build",
+    "sdeNone": "none",
+    "sdeImported": "Imported",
+    "sdeLastCheck": "Last check",
+    "sdeRunning": "checking now...",
+    "sdeNotYet": "not since this server started",
+    "sdeSchedule": "Schedule",
+    "sdeDaily": "daily at {{time}} UTC",
+    "sdeOff": "daily check turned off",
+    "sdeCheckNow": "Check now",
+    "refresh": "Refresh",
+    "sdeResult": {
+      "updated": "new build imported",
+      "unchanged": "already up to date",
+      "unreachable": "CCP couldn't be reached",
+      "locked": "another import was running",
+      "error": "failed (see the server log)"
+    }
   },
   "status": {
     "can_fly": "Can fly",
     "min_only": "Minimum skills",
     "missing": "Can't fly yet",
     "unknown": "Unknown",
-    "checking": "Checking your skills..."
+    "checking": "Checking your skills...",
+    "needsOmega": "Needs Omega",
+    "omega": "Omega"
   },
   "time": {
     "none": "none",
@@ -118,7 +139,8 @@
     "yourSkills": "Your skills",
     "skills": "Skills for this fit",
     "noSkills": "This fit needs no skills.",
-    "items": "Items"
+    "items": "Items",
+    "alphaNote": "You look like an alpha clone: training times are at alpha speed (half of Omega), and skills marked Omega can't be used above the alpha limit."
   },
   "apiErrors": {
     "scope_missing": "canIfly doesn't have permission to read your skills. Log out and log in again to grant it.",
@@ -141,6 +163,23 @@
     "recommended_below_min": "A recommended level can't be lower than the minimum.",
     "unknown_skill": "That isn't a skill.",
     "network": "Couldn't reach canIfly. Check your connection.",
-    "generic": "Something went wrong. Please try again."
+    "generic": "Something went wrong. Please try again.",
+    "already_running": "A check is already running."
+  },
+  "history": {
+    "title": "History",
+    "empty": "No changes yet.",
+    "levelsKey": "Skill levels are shown as minimum / recommended.",
+    "system": "canIfly",
+    "doctrine_create": "created the doctrine {{name}}",
+    "doctrine_update": "edited the doctrine",
+    "doctrine_delete": "deleted the doctrine {{name}}",
+    "fit_create": "added the fit {{name}} ({{ship}})",
+    "fit_update": "changed the fit {{fit}}",
+    "fit_delete": "deleted the fit {{fit}}",
+    "fit_levels": "changed skill levels in {{fit}}",
+    "fit_recompute": "updated required levels in {{fit}} after a game data update",
+    "renamed": "was {{before}}",
+    "eftReplaced": "new version pasted"
   }
 }
