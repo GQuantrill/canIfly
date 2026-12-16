@@ -5,6 +5,8 @@
 // except propulsion modules (hand-coded below), anything targeting another
 // ship (they're read off the module, not applied), and heat damage.
 
+import { CATEGORY, REQUIRED_SKILL_ATTRS as SDE_REQUIRED_SKILL_ATTRS } from '../sde/parse.js';
+
 export interface AttrMeta { defaultValue: number; stackable: boolean; highIsGood: boolean }
 export interface Modifier {
   func: string;
@@ -81,11 +83,12 @@ export const A = {
   shieldBonus: 68, armorDamageAmount: 84, structureDamageAmount: 83,
 } as const;
 
-export const REQUIRED_SKILL_ATTRS = [182, 183, 184, 1285, 1289, 1290];
+const REQUIRED_SKILL_ATTRS = SDE_REQUIRED_SKILL_ATTRS.map(([skill]) => skill);
 
 // Items from these categories are never stacking penalized (ship, charge,
 // skill, implant, subsystem), nor is the character.
-const UNPENALIZED_CATEGORIES = new Set([6, 8, 16, 20, 32]);
+// Ship, charge, skill, implant, subsystem: their bonuses aren't stacking-penalized.
+const UNPENALIZED_CATEGORIES = new Set<number>([CATEGORY.ship, CATEGORY.charge, CATEGORY.skill, CATEGORY.implant, CATEGORY.subsystem]);
 const PENALTY_OPS = new Set([0, 1, 4, 5, 6]);
 const OP_ORDER = [-1, 0, 1, 2, 3, 4, 5, 6, 7];
 
@@ -103,6 +106,8 @@ export class Fit {
   private memo = new Map<Item, Map<number, number>>();
   private busy = new Set<string>();
   private built = false;
+  /** Items in each location, indexed once when evaluation starts (items are fixed from then on). */
+  private byLocation: Record<'ship' | 'char', Item[]> = { ship: [], char: [] };
   private buffs: { buff: Buff; value: number }[] = [];
 
   constructor(private data: DogmaData, charType: TypeData, shipType: TypeData) {
@@ -172,20 +177,20 @@ export class Fit {
       }
       case 'LocationModifier': {
         const loc = this.locationOf(src, m.domain);
-        return loc ? this.items.filter((i) => this.inLocation(i, loc)) : [];
+        return loc ? this.byLocation[loc] : [];
       }
       case 'LocationGroupModifier': {
         const loc = this.locationOf(src, m.domain);
-        return loc ? this.items.filter((i) => this.inLocation(i, loc) && i.type.groupId === m.groupID) : [];
+        return loc ? this.byLocation[loc].filter((i) => i.type.groupId === m.groupID) : [];
       }
       case 'LocationRequiredSkillModifier': {
         const loc = this.locationOf(src, m.domain);
         const skill = m.skillTypeID === -1 ? src.type.typeId : m.skillTypeID;
-        return loc && skill ? this.items.filter((i) => this.inLocation(i, loc) && this.requiresSkill(i, skill)) : [];
+        return loc && skill ? this.byLocation[loc].filter((i) => this.requiresSkill(i, skill)) : [];
       }
       case 'OwnerRequiredSkillModifier': {
         const skill = m.skillTypeID === -1 ? src.type.typeId : m.skillTypeID;
-        return skill ? this.items.filter((i) => this.inLocation(i, 'char') && this.requiresSkill(i, skill)) : [];
+        return skill ? this.byLocation.char.filter((i) => this.requiresSkill(i, skill)) : [];
       }
       default: return [];
     }
@@ -211,6 +216,7 @@ export class Fit {
   private build(): void {
     if (this.built) return;
     this.built = true;
+    this.byLocation = { ship: this.items.filter((i) => this.inLocation(i, 'ship')), char: this.items.filter((i) => this.inLocation(i, 'char')) };
     for (const src of this.items) {
       const penalizedSource = src.kind !== 'char' && !UNPENALIZED_CATEGORIES.has(src.type.categoryId);
       for (const eid of src.type.effects) {
@@ -243,7 +249,7 @@ export class Fit {
         penalized: PENALTY_OPS.has(buff.operation) && !this.meta(attr).stackable,
       });
       for (const a of buff.item) push(this.ship, a);
-      const onShip = this.items.filter((i) => this.inLocation(i, 'ship'));
+      const onShip = this.byLocation.ship;
       for (const a of buff.location) for (const t of onShip) push(t, a);
       for (const { attr, groupId } of buff.locationGroup) for (const t of onShip) if (t.type.groupId === groupId) push(t, attr);
       for (const { attr, skillId } of buff.locationSkill) for (const t of onShip) if (this.requiresSkill(t, skillId)) push(t, attr);

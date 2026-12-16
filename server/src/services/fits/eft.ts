@@ -39,7 +39,19 @@ export interface EftProblem {
   reason: 'too_long' | 'bad_header' | 'bad_quantity';
 }
 
-export type EmptySlotKind = 'high' | 'mid' | 'low' | 'rig' | 'subsystem';
+export type { SlotKind } from '../sde/parse.js';
+import type { SlotKind } from '../sde/parse.js';
+
+/** Copies of one fitted line that get a module each ("Module x3" fitted = 3); more is a paste error. */
+export const MAX_FITTED_COPIES = 20;
+
+/**
+ * The keys of a fitted line's modules, "<EFT line>.<copy>": the slot layout,
+ * the stats and the module states in the page address all name modules so.
+ */
+export function moduleKeys(line: Pick<EftLine, 'lineNo' | 'qty'>): string[] {
+  return Array.from({ length: Math.min(line.qty, MAX_FITTED_COPIES) }, (_, k) => `${line.lineNo}.${k}`);
+}
 
 export interface EftParsed {
   shipName: string;
@@ -47,10 +59,10 @@ export interface EftParsed {
   lines: EftLine[];
   problems: EftProblem[];
   /** "[Empty Med slot]" lines, kept so a slot layout can show them in place. */
-  empties: { lineNo: number; kind: EmptySlotKind }[];
+  empties: { lineNo: number; kind: SlotKind }[];
 }
 
-const EMPTY_KINDS: Record<string, EmptySlotKind> = {
+const EMPTY_KINDS: Record<string, SlotKind> = {
   high: 'high', med: 'mid', medium: 'mid', mid: 'mid', low: 'low', rig: 'rig', subsystem: 'subsystem',
 };
 

@@ -3,7 +3,9 @@
 // A line that doesn't parse or lacks a required field yields null and is
 // counted by the importer, never thrown.
 
-export const SKILL_CATEGORY_ID = 16;
+/** SDE category ids the app uses by name. */
+export const CATEGORY = { ship: 6, module: 7, charge: 8, skill: 16, drone: 18, implant: 20, subsystem: 32, fighter: 87 } as const;
+export const SKILL_CATEGORY_ID = CATEGORY.skill;
 
 // requiredSkillN -> requiredSkillNLevel. The ids are not in order (5 and 6
 // are 1289/1290 but their levels are 1287/1288), so they are paired by name.
@@ -51,9 +53,9 @@ const HULL_SLOT_ATTRS = { high: 14, mid: 13, low: 12, rig: 1137 } as const;
 // T3 subsystem attributes: hi/med/lowSlotModifier.
 const SUBSYSTEM_SLOT_ATTRS = { high: 1374, mid: 1375, low: 1376 } as const;
 
-type Obj = Record<string, unknown>;
+export type Obj = Record<string, unknown>;
 
-function parseObj(line: string): Obj | null {
+export function parseObj(line: string): Obj | null {
   try {
     const o: unknown = JSON.parse(line);
     return o && typeof o === 'object' && !Array.isArray(o) ? (o as Obj) : null;
@@ -235,8 +237,8 @@ export function parseFighterAbilities(line: string): FighterCharges | null {
 export interface TypeDogmaRaw { typeId: number; attrs: Record<number, number>; effects: number[] }
 
 /** Every attribute and effect of one typeDogma line, for the stats engine. */
-export function parseTypeDogmaRaw(line: string): TypeDogmaRaw | null {
-  const o = parseObj(line);
+export function parseTypeDogmaRaw(line: string | Obj | null): TypeDogmaRaw | null {
+  const o = typeof line === 'string' ? parseObj(line) : line;
   const typeId = o && nonNegInt(o._key);
   if (typeId == null) return null;
   const attrs: Record<number, number> = {};
@@ -255,8 +257,8 @@ export function parseTypeDogmaRaw(line: string): TypeDogmaRaw | null {
 // Pulls the skill requirements and (for skills) training data out of one
 // typeDogma line. Returns null when the type has none of them, so the importer
 // can skip the bulk of typeDogma.jsonl without storing anything.
-export function parseTypeDogma(line: string): TypeDogma | null {
-  const o = parseObj(line);
+export function parseTypeDogma(line: string | Obj | null): TypeDogma | null {
+  const o = typeof line === 'string' ? parseObj(line) : line;
   const typeId = o && nonNegInt(o._key);
   if (typeId == null || !Array.isArray(o!.dogmaAttributes)) return null;
 

@@ -1,14 +1,15 @@
 import { db } from '../../db.js';
 import { resolveRequiredSkills } from '../sde/requirements.js';
 import { EftError, parseEft, type EftParsed } from './eft.js';
+import { CATEGORY } from '../sde/parse.js';
 
-export const CATEGORY_SHIP = 6;
+export const CATEGORY_SHIP = CATEGORY.ship;
 // Categories whose skill requirements count towards a fit's minimum skills:
 // ship, module, charge, drone, implant (implants and boosters), subsystem,
 // fighter. Anything else (cargo junk, commodities) is listed but adds none.
-export const SKILL_CATEGORIES = new Set([6, 7, 8, 18, 20, 32, 87]);
-const CATEGORY_CHARGE = 8;
-const BAY_CATEGORIES = new Set([18, 87]); // drones, fighters
+export const SKILL_CATEGORIES = new Set<number>([CATEGORY.ship, CATEGORY.module, CATEGORY.charge, CATEGORY.drone, CATEGORY.implant, CATEGORY.subsystem, CATEGORY.fighter]);
+const CATEGORY_CHARGE = CATEGORY.charge;
+const BAY_CATEGORIES = new Set<number>([CATEGORY.drone, CATEGORY.fighter]);
 
 /**
  * Whether one EFT line's item counts towards the minimum skills. Fitted lines

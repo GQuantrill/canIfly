@@ -1,3 +1,4 @@
+import { FoldButton } from './FoldButton';
 import { useTranslation } from 'react-i18next';
 
 /** A table row that names a skill group and folds it open or shut. */
@@ -11,12 +12,12 @@ export function SkillGroupHeader({ group, count, trained, open, columns, onToggl
   return (
     <tr className="skill-group">
       <th colSpan={columns}>
-        <button type="button" className="skill-group-toggle" aria-expanded={open} onClick={onToggle}>
-          <span aria-hidden="true">{open ? '\u25be' : '\u25b8'}</span> {group || t('fit.otherSkills')}
+        <FoldButton className="skill-group-toggle" open={open} onToggle={onToggle}>
+          {group || t('fit.otherSkills')}
           {trained === undefined
             ? <span className="muted small"> ({count})</span>
             : <span className={`small ${trained >= count ? 'group-done' : 'muted'}`}> ({t('fit.trainedOf', { trained, total: count })})</span>}
-        </button>
+        </FoldButton>
       </th>
     </tr>
   );

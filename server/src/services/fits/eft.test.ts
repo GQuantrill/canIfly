@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseEft, EftError, MAX_EFT_CHARS } from './eft.js';
+import { parseEft, EftError, MAX_EFT_CHARS, MAX_FITTED_COPIES, moduleKeys } from './eft.js';
 
 const fit = `[Rifter, Fleet Rifter, v2]
 Damage Control II
@@ -77,5 +77,12 @@ describe('parseEft', () => {
     const t0 = performance.now();
     parseEft('[Rifter, x]\n' + Array.from({ length: 49 }, () => '[1'.repeat(150) + ' x'.repeat(40)).join('\n'));
     expect(performance.now() - t0).toBeLessThan(200);
+  });
+});
+
+describe('moduleKeys', () => {
+  it('names each fitted copy "<line>.<copy>", capped', () => {
+    expect(moduleKeys({ lineNo: 4, qty: 3 })).toEqual(['4.0', '4.1', '4.2']);
+    expect(moduleKeys({ lineNo: 2, qty: 1000 })).toHaveLength(MAX_FITTED_COPIES);
   });
 });

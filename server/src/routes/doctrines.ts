@@ -72,18 +72,16 @@ const MAX_LABEL = 50;
 
 /**
  * A fit role or doctrine group: undefined = not given, null = none (an
- * empty string clears it). Throws BadInput on a non-string or > 50 chars.
+ * empty string clears it). A non-string or > 50 chars is answered with 400
+ * here and gives false.
  */
-function cleanLabel(v: unknown): string | null | undefined {
+function cleanLabel(res: Response, v: unknown): string | null | undefined | false {
   if (v === undefined) return undefined;
   if (v === null) return null;
-  if (typeof v !== 'string') throw new BadInput();
-  const s = v.trim();
-  if (s.length > MAX_LABEL) throw new BadInput();
+  const s = typeof v === 'string' ? v.trim() : null;
+  if (s === null || s.length > MAX_LABEL) { res.status(400).json({ error: 'bad_request' }); return false; }
   return s || null;
 }
-
-class BadInput extends Error {}
 
 const isUniqueViolation = (err: unknown) => (err as { code?: string }).code === '23505';
 
@@ -165,8 +163,8 @@ doctrinesRouter.post('/', async (req, res) => {
   const { orgKind, orgId } = req.body ?? {};
   const name = cleanName(req.body?.name);
   const description = cleanDescription(req.body?.description);
-  let category: string | null | undefined;
-  try { category = cleanLabel(req.body?.category); } catch { res.status(400).json({ error: 'bad_request' }); return; }
+  const category = cleanLabel(res, req.body?.category);
+  if (category === false) return;
   if ((orgKind !== 'corp' && orgKind !== 'alliance') || typeof orgId !== 'number' || name === null || description === null) {
     res.status(400).json({ error: 'bad_request' });
     return;
@@ -237,8 +235,8 @@ doctrinesRouter.patch('/:id(\\d+)', async (req, res) => {
   if (!canWrite(c, d)) { res.status(403).json({ error: 'not_manager' }); return; }
   const name = req.body?.name === undefined ? d.name : cleanName(req.body.name);
   const description = req.body?.description === undefined ? d.description : cleanDescription(req.body.description);
-  let given: string | null | undefined;
-  try { given = cleanLabel(req.body?.category); } catch { res.status(400).json({ error: 'bad_request' }); return; }
+  const given = cleanLabel(res, req.body?.category);
+  if (given === false) return;
   const category = given === undefined ? d.category : given;
   if (name === null || description === null) { res.status(400).json({ error: 'bad_request' }); return; }
   try {
@@ -300,8 +298,8 @@ doctrinesRouter.post('/:id(\\d+)/fits', async (req, res) => {
   if (!d || !canRead(c, d)) { res.status(404).json({ error: 'not_found' }); return; }
   if (!canWrite(c, d)) { res.status(403).json({ error: 'not_manager' }); return; }
   const givenName = req.body?.name === undefined ? undefined : cleanName(req.body.name);
-  let role: string | null | undefined;
-  try { role = cleanLabel(req.body?.role); } catch { res.status(400).json({ error: 'bad_request' }); return; }
+  const role = cleanLabel(res, req.body?.role);
+  if (role === false) return;
   if (givenName === null) { res.status(400).json({ error: 'bad_request' }); return; }
   const r = await resolveForSave(res, req.body?.eft, req.body?.acceptUnknown);
   if (!r) return;
@@ -364,8 +362,8 @@ doctrinesRouter.put('/fits/:fitId(\\d+)', async (req, res) => {
   const f = await fitForWrite(req, res);
   if (!f) return;
   const name = req.body?.name === undefined ? undefined : cleanName(req.body.name);
-  let role: string | null | undefined;
-  try { role = cleanLabel(req.body?.role); } catch { res.status(400).json({ error: 'bad_request' }); return; }
+  const role = cleanLabel(res, req.body?.role);
+  if (role === false) return;
   if (name === null) { res.status(400).json({ error: 'bad_request' }); return; }
   let r: ResolvedFit | null = null;
   if (req.body?.eft !== undefined) {

@@ -1,14 +1,14 @@
 import type { PoolClient } from 'pg';
-import {
+import { CATEGORY,
   parseCategory, parseGroup, parseType, parseTypeDogma, parseSdeInfo, parseCloneGrade, SKILL_CATEGORY_ID,
-  parseDogmaAttribute, parseDogmaEffect, parseTypeDogmaRaw, parseDbuff, parseFighterAbilities,
+  parseDogmaAttribute, parseDogmaEffect, parseTypeDogmaRaw, parseObj, parseDbuff, parseFighterAbilities,
   type CategoryRow, type GroupRow, type TypeRow, type SkillReq, type SlotKind, type SlotCounts,
   type DogmaAttributeRow, type DogmaEffectRow, type TypeDogmaRaw, type DbuffRow, type FighterCharges,
 } from './parse.js';
 
 // Categories whose dogma the stats engine needs: ship, module, charge, skill,
 // drone, implant, subsystem, fighter. Plus the character type itself.
-const DOGMA_CATEGORIES = new Set([6, 7, 8, 16, 18, 20, 32, 87]);
+const DOGMA_CATEGORIES = new Set<number>(Object.values(CATEGORY));
 export const CHARACTER_TYPE_ID = 1373;
 // types.jsonl values that dogma reads as attributes.
 const TYPE_FIELD_ATTRS = { mass: 4, capacity: 38, volume: 161, radius: 162 } as const;
@@ -104,7 +104,9 @@ export async function parseSde(source: SdeSource, minTypes = MIN_TYPES): Promise
   const slotCounts: Parsed['slotCounts'] = [];
   for await (const line of source.lines('typeDogma.jsonl')) {
     if (!line.trim()) continue;
-    const raw = dogmaType.size ? parseTypeDogmaRaw(line) : null;
+    // The biggest file: JSON-parse each line once for both readers.
+    const obj = parseObj(line);
+    const raw = dogmaType.size ? parseTypeDogmaRaw(obj) : null;
     const t = raw && dogmaType.get(raw.typeId);
     if (raw && t) {
       for (const [field, attr] of Object.entries(TYPE_FIELD_ATTRS)) {
@@ -113,7 +115,7 @@ export async function parseSde(source: SdeSource, minTypes = MIN_TYPES): Promise
       }
       typeDogma.push(raw);
     }
-    const d = parseTypeDogma(line);
+    const d = parseTypeDogma(obj);
     if (!d || !typeIds.has(d.typeId)) continue;
     for (const req of d.requirements) typeSkills.push({ typeId: d.typeId, req });
     if (d.slot) typeSlots.push({ typeId: d.typeId, slot: d.slot });

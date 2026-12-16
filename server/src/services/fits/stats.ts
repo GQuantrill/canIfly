@@ -2,21 +2,20 @@
 // SDE import), builds the fit from its saved EFT and the pilot's skills, and
 // reads the numbers the fitting window shows.
 import { CHARACTER_TYPE_ID } from '../sde/importer.js';
-import { SKILL_CATEGORY_ID } from '../sde/parse.js';
+import { CATEGORY, SKILL_CATEGORY_ID } from '../sde/parse.js';
 import { db } from '../../db.js';
-import { parseEft } from './eft.js';
+import { moduleKeys, parseEft } from './eft.js';
 import { lookupNames, splitCharge, type TypeHit, bayRule } from './resolve.js';
 import { A, EFFECT_AB, EFFECT_MWD, Fit, type AttrMeta, type Buff, type DogmaData, type Effect, type Item, type Modifier, type TypeData } from './dogma.js';
 
 const BOOSTER_GROUP = 303;
-const MAX_STACK = 20;
 
 // ---- Static dogma, cached until the next SDE import -------------------------
 
 interface Static { attrs: Map<number, AttrMeta>; effects: Map<number, Effect>; char: TypeData | null; skills: Map<number, TypeData> }
 let cached: Promise<Static> | null = null;
 
-export function clearDogmaCache(): void { cached = null; }
+export function clearDogmaCache(): void { cached = null; boostCache.clear(); }
 
 interface TypeRow { type_id: number; group_id: number; category_id: number; attrs: Record<string, number>; effects: number[] }
 
@@ -90,15 +89,15 @@ export async function fitContents(eftText: string): Promise<FitContents | null> 
     }
     if (!main) continue;
     if (l.stacked) {
-      if (main.categoryId === 18 && droneBay(l.section)) out.drones.push({ typeId: main.id, qty: Math.min(l.qty, 1000) });
-      if (main.categoryId === 87 && droneBay(l.section)) out.fighters.push({ typeId: main.id, qty: Math.min(l.qty, 1000) });
+      if (main.categoryId === CATEGORY.drone && droneBay(l.section)) out.drones.push({ typeId: main.id, qty: Math.min(l.qty, 1000) });
+      if (main.categoryId === CATEGORY.fighter && droneBay(l.section)) out.fighters.push({ typeId: main.id, qty: Math.min(l.qty, 1000) });
       continue;
     }
-    if (main.categoryId === 7 || main.categoryId === 32) {
-      for (let k = 0; k < Math.min(l.qty, MAX_STACK); k++) {
-        out.modules.push({ key: `${l.lineNo}.${k}`, typeId: main.id, name: main.name, chargeTypeId: charge?.categoryId === 8 ? charge.id : null, offline: l.offline });
+    if (main.categoryId === CATEGORY.module || main.categoryId === CATEGORY.subsystem) {
+      for (const key of moduleKeys(l)) {
+        out.modules.push({ key, typeId: main.id, name: main.name, chargeTypeId: charge?.categoryId === CATEGORY.charge ? charge.id : null, offline: l.offline });
       }
-    } else if (main.categoryId === 20) {
+    } else if (main.categoryId === CATEGORY.implant) {
       out.implants.push(main.id);
     }
   }
@@ -185,6 +184,7 @@ const F = {
 const SPOOL_PER_CYCLE = 2733;
 const REP_SPOOL_PER_CYCLE = 2796;
 const REP_SPOOL_MAX = 2797;
+const SPOOL_MAX = 2734;
 
 async function fighterCharges(ids: number[]): Promise<Map<number, { chargeCount: number; rearmSeconds: number }>> {
   if (ids.length === 0) return new Map();
@@ -192,7 +192,6 @@ async function fighterCharges(ids: number[]): Promise<Map<number, { chargeCount:
     `SELECT type_id, charge_count, rearm_seconds FROM sde_fighter_charges WHERE type_id = ANY($1::int[])`, [ids]);
   return new Map(rows.map((r) => [r.type_id, { chargeCount: r.charge_count, rearmSeconds: r.rearm_seconds }]));
 }
-const SPOOL_MAX = 2734;
 
 /**
  * The fit's stats with the given skill levels (skillId -> level). Null when
@@ -241,7 +240,7 @@ export async function fitStats(shipTypeId: number, eftText: string, skillLevels:
   }
   const drones = contents.drones.flatMap((d) => { const t = types.get(d.typeId); return t ? [{ item: fit.add('drone', t), qty: d.qty }] : []; });
   const fighters = contents.fighters.flatMap((d) => { const t = types.get(d.typeId); return t ? [{ item: fit.add('drone', t), qty: d.qty }] : []; });
-  const boosts = opts.boosts?.charges.length ? await boostValues(st, opts.boosts) : [];
+  const boosts = opts.boosts?.charges.length ? await cachedBoostValues(st, opts.boosts) : [];
   const buffDefs = await loadBuffs(boosts.map((b) => b.buffId));
   for (const b of boosts) { const def = buffDefs.get(b.buffId); if (def) fit.addBuff(def, b.value); }
 
@@ -551,6 +550,22 @@ async function loadBuffs(ids: number[]): Promise<Map<number, Buff>> {
   return new Map(rows.map((r) => [r.id, { id: r.id, aggregate: r.aggregate, operation: r.operation, ...r.modifiers }]));
 }
 
+// Boost values depend only on SDE data and the choice, and every module click
+// on a boosted fit asks again: keep them until the next import.
+const MAX_BOOST_CACHE = 200;
+const boostCache = new Map<string, Promise<{ buffId: number; value: number }[]>>();
+
+function cachedBoostValues(st: Static, b: NonNullable<StatsOptions['boosts']>): Promise<{ buffId: number; value: number }[]> {
+  const key = `${[...b.charges].sort((x, y) => x - y).join(',')}|${b.boosterShip ?? ''}|${b.mindlink ? 1 : 0}`;
+  let p = boostCache.get(key);
+  if (!p) {
+    p = boostValues(st, b).catch((err) => { boostCache.delete(key); throw err; });
+    boostCache.set(key, p);
+    if (boostCache.size > MAX_BOOST_CACHE) boostCache.delete(boostCache.keys().next().value as string);
+  }
+  return p;
+}
+
 /**
  * Buff values from a booster: its hull, every skill at V, the best Tech II
  * burst module for each charge and (if asked) the family's mindlink. Buffs
@@ -559,7 +574,7 @@ async function loadBuffs(ids: number[]): Promise<Map<number, Buff>> {
 async function boostValues(st: Static, b: NonNullable<StatsOptions['boosts']>): Promise<{ buffId: number; value: number }[]> {
   const { rows } = await db.query<TypeRow & { name: string }>(
     `${TYPE_SQL.replace('SELECT d.type_id', 'SELECT t.name, d.type_id')}
-      WHERE (g.category_id = 8 AND g.id = ANY($1::int[]) AND d.type_id = ANY($2::int[]))
+      WHERE (g.category_id = ${CATEGORY.charge} AND g.id = ANY($1::int[]) AND d.type_id = ANY($2::int[]))
          OR (g.id = $3 AND t.published AND t.meta_group_id = 2)
          OR d.type_id = $4
          OR (t.name = ANY($5::text[]))`,
