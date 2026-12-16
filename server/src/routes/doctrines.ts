@@ -12,7 +12,7 @@ import { EftError, MAX_EFT_CHARS } from '../services/fits/eft.js';
 import { FitError, resolveEft, type ResolvedFit } from '../services/fits/resolve.js';
 import { getPilotSkills, EsiError, type PilotSkills } from '../services/pilotSkills.js';
 import { checkFits, skillLabels, skillNames } from '../services/fitCheck.js';
-import { allSkillsAtFive, fitContents, fitStats, missingByType } from '../services/fits/stats.js';
+import { allSkillsAtFive, fitContents, fitStats, missingByType, type ModuleState, type StatsOptions } from '../services/fits/stats.js';
 import { orgNames } from '../services/orgNames.js';
 import { esiLimiter } from '../middleware/rateLimits.js';
 import { EsiBackoffError } from '../utils/esi.js';
@@ -459,6 +459,32 @@ async function pilotSkillsOr(res: Response): Promise<PilotSkills | null> {
   }
 }
 
+const STATE_CODES: Record<string, ModuleState> = { a: 'active', h: 'overheated', o: 'online', f: 'offline' };
+const smallInt = (s: string) => (/^\d{1,9}$/.test(s) ? Number(s) : null);
+
+/**
+ * Optional stats query: states=12.0:h,13.1:f (module key: a/h/o/f),
+ * boosts=42695,42696 (burst charges), booster=22468 (hull), mindlink=1.
+ * Anything malformed is ignored rather than rejected; lists are capped.
+ */
+export function statsOptions(q: Request['query']): StatsOptions {
+  const str = (v: unknown) => (typeof v === 'string' && v.length <= 4000 ? v : '');
+  const states = new Map<string, ModuleState>();
+  for (const part of str(q.states).split(',').slice(0, 300)) {
+    const [key, code] = part.split(':');
+    const [line, copy] = (key ?? '').split('.');
+    if (smallInt(line ?? '') !== null && smallInt(copy ?? '') !== null && code && STATE_CODES[code]) {
+      states.set(`${Number(line)}.${Number(copy)}`, STATE_CODES[code]);
+    }
+  }
+  const charges = [...new Set(str(q.boosts).split(',').slice(0, 20).flatMap((x) => { const n = smallInt(x); return n ? [n] : []; }))];
+  const booster = smallInt(str(q.booster));
+  return {
+    states,
+    boosts: charges.length ? { charges, boosterShip: booster || null, mindlink: q.mindlink === '1' } : undefined,
+  };
+}
+
 // GET /api/doctrines/fits/:fitId/stats?skills=pilot|all5
 // -> { skills, pilotAvailable, stats | null, missing: { [typeId]: [{ skillId, name, level, have }] } }
 // Fitting-window numbers with the pilot's own skills (or every skill at V),
@@ -482,7 +508,7 @@ doctrinesRouter.get('/fits/:fitId(\\d+)/stats', esiLimiter, async (req, res) => 
   const pilotLevels = pilot && new Map([...pilot.skills].map(([id, s]) => [id, s.active]));
   const mode = req.query.skills === 'all5' || !pilotLevels ? 'all5' : 'pilot';
   const levels = mode === 'pilot' && pilotLevels ? pilotLevels : await allSkillsAtFive();
-  const stats = await fitStats(fit.ship_type_id, fit.eft_text, levels);
+  const stats = await fitStats(fit.ship_type_id, fit.eft_text, levels, statsOptions(req.query));
   const missing: Record<number, unknown> = {};
   if (pilotLevels) {
     const contents = await fitContents(fit.eft_text);

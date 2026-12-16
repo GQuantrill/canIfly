@@ -258,6 +258,20 @@ export const MIGRATIONS: { id: number; name: string; sql: string }[] = [
       ALTER TABLE sde_dogma_effects ADD COLUMN range_attr INTEGER, ADD COLUMN falloff_attr INTEGER;
     `,
   },
+  {
+    id: 10,
+    name: 'sde fleet buffs',
+    // Fleet boost (command burst) buffs: what each buff id changes and how
+    // several of one id combine. Filled by the SDE import.
+    sql: `
+      CREATE TABLE sde_dbuffs (
+        id        INTEGER PRIMARY KEY,
+        aggregate TEXT NOT NULL CHECK (aggregate IN ('max', 'min')),
+        operation SMALLINT NOT NULL,
+        modifiers JSONB NOT NULL
+      );
+    `,
+  },
 ];
 
 const LOCK_KEY = 0x63_61_6e_31; // "can1"

@@ -34,10 +34,13 @@ describe('groupSkills', () => {
 
 import { ringSlots } from './fitting';
 
+const rm = (typeId: number, name: string) => ({ typeId, name, key: `${typeId}.0`, canActivate: true, canOverheat: false, offline: false });
+
+
 describe('ringSlots', () => {
   const layout = (high: number, mid: number, low: number, rig: number) => ({
     slots: { high, mid, low, rig, subsystem: 0 },
-    modules: { high: [{ typeId: 1, name: 'Gun' }], mid: [], low: [], rig: [], subsystem: [] },
+    modules: { high: [rm(1, 'Gun')], mid: [], low: [], rig: [], subsystem: [] },
   });
   it('centres the highs on top and goes clockwise through the racks', () => {
     const { slots } = ringSlots(layout(1, 1, 1, 1));
@@ -59,11 +62,32 @@ describe('ringSlots', () => {
 
 describe('ringSlots order', () => {
   it('keeps each rack in the listed order, empties in place', () => {
-    const a = { typeId: 1, name: 'A' }, b = { typeId: 2, name: 'B' };
+    const a = rm(1, 'A'), b = rm(2, 'B');
     const { slots } = ringSlots({
       slots: { high: 0, mid: 4, low: 0, rig: 0, subsystem: 0 },
       modules: { high: [], mid: [a, null, b, a], low: [], rig: [], subsystem: [] },
     });
     expect(slots.map((s) => s.module?.name ?? null)).toEqual(['A', null, 'B', 'A']);
+  });
+});
+
+import { defaultState, nextState, statsQuery } from './fitting';
+
+describe('module states', () => {
+  const act = { ...rm(1, 'Web'), canOverheat: true };
+  const passive = { ...rm(2, 'Plate'), canActivate: false };
+  it('cycles like the fitting window', () => {
+    expect(defaultState(act)).toBe('active');
+    expect(defaultState(passive)).toBe('online');
+    expect(defaultState({ ...act, offline: true })).toBe('offline');
+    expect(['active', 'overheated', 'online', 'offline'].map((s) => nextState(act, s as never))).toEqual(['overheated', 'online', 'offline', 'active']);
+    expect(nextState({ ...act, canOverheat: false }, 'active')).toBe('online');
+    expect(nextState(passive, 'online')).toBe('offline');
+    expect(nextState(passive, 'offline')).toBe('online');
+  });
+  it('builds the stats query', () => {
+    expect(statsQuery({}, { charges: [], booster: 5, mindlink: true })).toBe('');
+    expect(statsQuery({ '4.0': 'overheated', '2.1': 'offline' }, { charges: [42695, 42696], booster: 22468, mindlink: true }))
+      .toBe('&states=4.0%3Ah%2C2.1%3Af&boosts=42695%2C42696&booster=22468&mindlink=1');
   });
 });

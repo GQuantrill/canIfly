@@ -3,7 +3,7 @@
 // does, so the fit page can show fitting stats. Pure: the caller loads the
 // SDE rows (stats.ts). Not covered: effects CCP doesn't describe as data
 // except propulsion modules (hand-coded below), anything targeting another
-// ship (webs, painters), fleet boosts, overheating and spool-up weapons.
+// ship (they're read off the module, not applied), and heat damage.
 
 export interface AttrMeta { defaultValue: number; stackable: boolean; highIsGood: boolean }
 export interface Modifier {
@@ -25,6 +25,17 @@ export interface Effect {
   falloffAttr?: number | null;
   modifiers: Modifier[];
 }
+/** A fleet boost buff (sde_dbuffs). */
+export interface Buff {
+  id: number;
+  aggregate: 'max' | 'min';
+  operation: number;
+  item: number[];
+  location: number[];
+  locationGroup: { attr: number; groupId: number }[];
+  locationSkill: { attr: number; skillId: number }[];
+}
+
 export interface TypeData { typeId: number; groupId: number; categoryId: number; attrs: Record<number, number>; effects: number[] }
 export interface DogmaData {
   attrs: Map<number, AttrMeta>;
@@ -43,6 +54,8 @@ export interface Item {
   /** Modules: online (passive and online effects) and active (active effects). */
   online: boolean;
   active: boolean;
+  /** Overheated: its overload effects apply too. */
+  overheated: boolean;
   /** Fixed attribute values, e.g. a skill's level. */
   fixed: Map<number, number>;
 }
@@ -51,6 +64,7 @@ export interface Item {
 const CAT_PASSIVE = 0;
 const CAT_ACTIVE = 1;
 const CAT_ONLINE = 4;
+const CAT_OVERLOAD = 5;
 const SKILL_EFFECT = 132; // skillPoints bookkeeping, not a bonus
 export const EFFECT_MWD = 6730;
 export const EFFECT_AB = 6731;
@@ -89,20 +103,27 @@ export class Fit {
   private memo = new Map<Item, Map<number, number>>();
   private busy = new Set<string>();
   private built = false;
+  private buffs: { buff: Buff; value: number }[] = [];
 
   constructor(private data: DogmaData, charType: TypeData, shipType: TypeData) {
     this.char = this.add('char', charType);
     this.ship = this.add('ship', shipType);
   }
 
-  add(kind: ItemKind, type: TypeData, opts: { online?: boolean; active?: boolean; fixed?: Map<number, number> } = {}): Item {
+  add(kind: ItemKind, type: TypeData, opts: { online?: boolean; active?: boolean; overheated?: boolean; fixed?: Map<number, number> } = {}): Item {
     if (this.built) throw new Error('fit already evaluated');
     const item: Item = {
       key: this.items.length, kind, type, other: null,
-      online: opts.online ?? true, active: opts.active ?? true, fixed: opts.fixed ?? new Map(),
+      online: opts.online ?? true, active: opts.active ?? true, overheated: opts.overheated ?? false, fixed: opts.fixed ?? new Map(),
     };
     this.items.push(item);
     return item;
+  }
+
+  /** A fleet boost on this ship: one per buff id, already combined. */
+  addBuff(buff: Buff, value: number): void {
+    if (this.built) throw new Error('fit already evaluated');
+    this.buffs.push({ buff, value });
   }
 
   /** A charge loaded in a module. */
@@ -174,7 +195,8 @@ export class Fit {
     if (e.id === SKILL_EFFECT) return false;
     if (item.kind === 'module') {
       if (!item.online) return false;
-      return e.category === CAT_PASSIVE || e.category === CAT_ONLINE || (e.category === CAT_ACTIVE && item.active);
+      return e.category === CAT_PASSIVE || e.category === CAT_ONLINE || (e.category === CAT_ACTIVE && item.active)
+        || (e.category === CAT_OVERLOAD && item.active && item.overheated);
     }
     return e.category === CAT_PASSIVE;
   }
@@ -210,6 +232,21 @@ export class Fit {
           if (eid === EFFECT_MWD) this.push(this.ship, A.signatureRadius, { op: 6, penalized: false, value: () => this.attr(src, A.signatureRadiusBonus) });
         }
       }
+    }
+    this.applyBuffs();
+  }
+
+  private applyBuffs(): void {
+    for (const { buff, value } of this.buffs) {
+      const push = (t: Item, attr: number) => this.push(t, attr, {
+        op: buff.operation, value: () => value,
+        penalized: PENALTY_OPS.has(buff.operation) && !this.meta(attr).stackable,
+      });
+      for (const a of buff.item) push(this.ship, a);
+      const onShip = this.items.filter((i) => this.inLocation(i, 'ship'));
+      for (const a of buff.location) for (const t of onShip) push(t, a);
+      for (const { attr, groupId } of buff.locationGroup) for (const t of onShip) if (t.type.groupId === groupId) push(t, attr);
+      for (const { attr, skillId } of buff.locationSkill) for (const t of onShip) if (this.requiresSkill(t, skillId)) push(t, attr);
     }
   }
 

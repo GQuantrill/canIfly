@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { boostOptions } from '../services/fits/stats.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { getInstalledSde } from '../services/sde/update.js';
 import { EftError, MAX_EFT_CHARS } from '../services/fits/eft.js';
@@ -24,6 +25,12 @@ fitsRouter.post('/parse', async (req, res) => {
     if (err instanceof FitError) { res.status(422).json({ error: err.code, detail: err.detail }); return; }
     throw err;
   }
+});
+
+// GET /api/fits/boost-options -> { charges: [{ typeId, name, family }], ships: [{ typeId, name, group }] }
+// Command burst charges and booster hulls for the fit page's fleet boosts.
+fitsRouter.get('/boost-options', async (_req, res) => {
+  res.set('Cache-Control', 'private, max-age=3600').json(await boostOptions());
 });
 
 // GET /api/fits/skills -> { skills: [{ id, name, group }] }  every published

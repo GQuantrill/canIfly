@@ -165,7 +165,14 @@
     },
     "cannotUse": "Aún no puedes usarlo",
     "youHave": "tienes {{level}}",
-    "trainedOf": "{{trained}} de {{total}}"
+    "trainedOf": "{{trained}} de {{total}}",
+    "state": {
+      "active": "Activo",
+      "overheated": "Sobrecalentado",
+      "online": "En línea",
+      "offline": "Desconectado"
+    },
+    "clickToCycle": "Haz clic para cambiar: activo, sobrecalentado, en línea, desconectado"
   },
   "apiErrors": {
     "scope_missing": "canIfly no tiene permiso para leer tus habilidades. Cierra sesión y vuelve a entrar para concederlo.",
@@ -216,7 +223,7 @@
     "allFive": "Todas las habilidades a V",
     "pilotUnavailable": "No se pudieron cargar tus habilidades, así que se usan todas a nivel V.",
     "unavailable": "Aún no hay estadísticas para esta nave: el servidor sigue cargando los datos del juego.",
-    "note": "Estimado como en Pyfa, con todos los módulos activos y la munición cargada. No incluye bonificaciones de flota ni sobrecalentamiento.",
+    "note": "Estimado como en Pyfa. Los módulos empiezan activos con su munición; haz clic en uno del anillo para cambiarlo.",
     "fitting": "Fitting",
     "cpu": "CPU",
     "power": "Red eléctrica",
@@ -286,6 +293,22 @@
       "remoteCap": "Condensador remoto",
       "disruptor": "Perturbador de armas",
       "other": "Otro"
-    }
+    },
+    "resetStates": "Restablecer módulos",
+    "spooled": "Carga máxima",
+    "spooledValue": "{{dps}} tras {{time}} s",
+    "fighters": "Cazas",
+    "fighterTubes": "Escuadrones",
+    "boosts": "Bonificaciones de flota",
+    "family": {
+      "shield": "Escudo",
+      "armor": "Blindaje",
+      "skirmish": "Escaramuza",
+      "information": "Información"
+    },
+    "boosterShip": "Booster",
+    "noHullBonus": "Sin bonificación de casco",
+    "mindlink": "Mindlink",
+    "boostNote": "El booster tiene todas las habilidades a V y bursts Tech II."
   }
 }

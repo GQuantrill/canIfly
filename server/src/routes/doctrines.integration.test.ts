@@ -413,10 +413,12 @@ describe.skipIf(!dbReady)('fit slot layout (integration)', () => {
     const eft = '[Rifter, L]\nDamage Control II\n\n\n200mm AutoCannon II, Hail S\n200mm AutoCannon II, Hail S\n\n\nWarrior II x2\n\n\nDamage Control II x1\nHail S x100';
     const fit = await request(app).post(`/api/doctrines/${doc}/fits`).send({ eft });
     expect(fit.status).toBe(201);
-    const ac = { typeId: 2873, name: '200mm AutoCannon II' };
+    const mod = (typeId: number, name: string, key: string) => ({ typeId, name, key, canActivate: false, canOverheat: false, offline: false });
     expect(fit.body.layout).toEqual({
       slots: { high: 3, mid: 3, low: 4, rig: 3, subsystem: 0 },
-      modules: { high: [ac, ac], mid: [], low: [{ typeId: 2046, name: 'Damage Control II' }], rig: [], subsystem: [] },
+      // key = EFT line and copy, so module states survive identical modules.
+      modules: { high: [mod(2873, '200mm AutoCannon II', '5.0'), mod(2873, '200mm AutoCannon II', '6.0')], mid: [],
+        low: [mod(2046, 'Damage Control II', '2.0')], rig: [], subsystem: [] },
     });
     expect(fit.body.items.find((i: { name: string }) => i.name === 'Damage Control II')).toMatchObject({ qty: 2, fitted: 1 });
   });
@@ -433,9 +435,9 @@ describe.skipIf(!dbReady)('fit slot layout (integration)', () => {
     const doc = (await request(app).post('/api/doctrines').send({ orgKind: 'corp', orgId: CORP, name: 'O' })).body.id;
     const eft = '[Rifter, O]\n\nMid A\n[Empty Med slot]\nMid B\nMid A\n\n[Empty High slot]\n200mm AutoCannon II';
     const fit = await request(app).post(`/api/doctrines/${doc}/fits`).send({ eft });
-    const a = { typeId: 5001, name: 'Mid A' }, b = { typeId: 5002, name: 'Mid B' };
-    expect(fit.body.layout.modules.mid).toEqual([a, null, b, a]);
-    expect(fit.body.layout.modules.high).toEqual([null, { typeId: 2873, name: '200mm AutoCannon II' }]);
+    const names = (list: ({ name: string } | null)[]) => list.map((m) => m?.name ?? null);
+    expect(names(fit.body.layout.modules.mid)).toEqual(['Mid A', null, 'Mid B', 'Mid A']);
+    expect(names(fit.body.layout.modules.high)).toEqual([null, '200mm AutoCannon II']);
     expect(fit.body.layout.slots).toMatchObject({ high: 3, mid: 4 });
   });
 });

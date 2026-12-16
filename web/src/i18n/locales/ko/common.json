@@ -165,7 +165,14 @@
     },
     "cannotUse": "아직 사용할 수 없음",
     "youHave": "보유 {{level}}",
-    "trainedOf": "{{total}}개 중 {{trained}}개"
+    "trainedOf": "{{total}}개 중 {{trained}}개",
+    "state": {
+      "active": "활성",
+      "overheated": "과열",
+      "online": "온라인",
+      "offline": "오프라인"
+    },
+    "clickToCycle": "클릭하여 전환: 활성, 과열, 온라인, 오프라인"
   },
   "apiErrors": {
     "scope_missing": "canIfly에 스킬 읽기 권한이 없습니다. 로그아웃 후 다시 로그인해 권한을 허용하세요.",
@@ -216,7 +223,7 @@
     "allFive": "모든 스킬 V",
     "pilotUnavailable": "스킬을 불러올 수 없어 모든 스킬 V 기준으로 표시합니다.",
     "unavailable": "이 함선의 스탯이 아직 없습니다: 서버가 게임 데이터를 불러오는 중입니다.",
-    "note": "Pyfa처럼 모든 모듈을 활성화하고 탄약을 장전한 상태로 추정합니다. 함대 부스트와 과열은 제외됩니다.",
+    "note": "Pyfa처럼 추정합니다. 모듈은 탄약을 장전한 활성 상태로 시작하며, 링에서 클릭하면 바꿀 수 있습니다.",
     "fitting": "피팅",
     "cpu": "CPU",
     "power": "파워그리드",
@@ -286,6 +293,22 @@
       "remoteCap": "원격 캐패시터",
       "disruptor": "무기 교란기",
       "other": "기타"
-    }
+    },
+    "resetStates": "모듈 초기화",
+    "spooled": "최대 가속",
+    "spooledValue": "{{time}}초 후 {{dps}}",
+    "fighters": "파이터",
+    "fighterTubes": "편대",
+    "boosts": "함대 부스트",
+    "family": {
+      "shield": "실드",
+      "armor": "아머",
+      "skirmish": "교전",
+      "information": "정보"
+    },
+    "boosterShip": "부스터",
+    "noHullBonus": "선체 보너스 없음",
+    "mindlink": "마인드링크",
+    "boostNote": "부스터는 모든 스킬 V, T2 버스트 기준입니다."
   }
 }

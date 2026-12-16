@@ -165,7 +165,14 @@
     },
     "cannotUse": "まだ使用できません",
     "youHave": "現在 {{level}}",
-    "trainedOf": "{{total}} 中 {{trained}}"
+    "trainedOf": "{{total}} 中 {{trained}}",
+    "state": {
+      "active": "起動中",
+      "overheated": "オーバーヒート",
+      "online": "オンライン",
+      "offline": "オフライン"
+    },
+    "clickToCycle": "クリックで切替: 起動、オーバーヒート、オンライン、オフライン"
   },
   "apiErrors": {
     "scope_missing": "canIfly にスキルを読む権限がありません。ログアウトして再度ログインし、許可してください。",
@@ -216,7 +223,7 @@
     "allFive": "全スキル V",
     "pilotUnavailable": "スキルを読み込めなかったため、全スキル V で計算しています。",
     "unavailable": "この艦船の性能はまだありません: サーバーがゲームデータを読み込み中です。",
-    "note": "Pyfa と同様に、全モジュール起動・チャージ装填の状態で概算しています。フリートブーストとオーバーヒートは含みません。",
+    "note": "Pyfa と同様に概算しています。モジュールはチャージ装填・起動状態で始まり、リング上でクリックすると変更できます。",
     "fitting": "フィッティング",
     "cpu": "CPU",
     "power": "パワーグリッド",
@@ -286,6 +293,22 @@
       "remoteCap": "リモートキャパシタ",
       "disruptor": "兵器妨害",
       "other": "その他"
-    }
+    },
+    "resetStates": "モジュールをリセット",
+    "spooled": "最大スプール",
+    "spooledValue": "{{time}} 秒後に {{dps}}",
+    "fighters": "ファイター",
+    "fighterTubes": "スコードロン",
+    "boosts": "フリートブースト",
+    "family": {
+      "shield": "シールド",
+      "armor": "アーマー",
+      "skirmish": "スカーミッシュ",
+      "information": "インフォメーション"
+    },
+    "boosterShip": "ブースター",
+    "noHullBonus": "船体ボーナスなし",
+    "mindlink": "マインドリンク",
+    "boostNote": "ブースターは全スキル V、T2 バーストで計算します。"
   }
 }

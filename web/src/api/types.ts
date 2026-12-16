@@ -26,7 +26,17 @@ export interface FitLayout {
   /** Slots the hull has (plus what T3 subsystems add). */
   slots: Record<SlotKind, number>;
   /** Each rack in the order the EFT lists it; null = an empty slot listed there. */
-  modules: Record<SlotKind, ({ typeId: number; name: string } | null)[]>;
+  modules: Record<SlotKind, (RingModule | null)[]>;
+}
+export interface RingModule {
+  typeId: number;
+  name: string;
+  /** "<EFT line>.<copy>": names the module when asking for stats with module states. */
+  key: string;
+  canActivate: boolean;
+  canOverheat: boolean;
+  /** Marked /OFFLINE in the EFT. */
+  offline: boolean;
 }
 
 export interface SkillLevel {
@@ -124,7 +134,10 @@ export interface StatLayer { hp: number; /** em, thermal, kinetic, explosive, 0.
 export interface FitStats {
   fitting: { cpu: StatBar; power: StatBar; calibration: StatBar; turrets: StatBar; launchers: StatBar };
   capacitor: { capacity: number; rechargeSeconds: number; usePerSecond: number; stable: boolean; stablePercent: number | null; lastsSeconds: number | null };
-  offense: { weaponDps: number; weaponDpsSustained: number; weaponVolley: number; droneDps: number };
+  offense: {
+    weaponDps: number; weaponDpsSustained: number; weaponVolley: number; droneDps: number; fighterDps: number;
+    weaponDpsSpooled: number | null; spoolSeconds: number | null;
+  };
   defense: {
     ehp: number; shield: StatLayer; armor: StatLayer; hull: StatLayer;
     shieldRechargePerSecond: number; repairPerSecond: { shield: number; armor: number; hull: number };
@@ -132,6 +145,8 @@ export interface FitStats {
   navigation: { maxVelocity: number; alignSeconds: number; warpSpeed: number; signatureRadius: number; mass: number };
   targeting: { maxRange: number; scanResolution: number; maxTargets: number; sensorStrength: number };
   drones: { bandwidth: StatBar; bay: StatBar; active: number };
+  fighters: { tubes: StatBar; squadrons: number };
+  boosts: { buffId: number; value: number }[];
   targets: TargetRow[];
 }
 export type TargetKind = 'turret' | 'missile' | 'smartbomb' | 'web' | 'paint' | 'neut' | 'nos' | 'scram' | 'damp' | 'ecm'
@@ -147,3 +162,11 @@ export interface FitStatsResponse {
   stats: FitStats | null;
   missing: Record<number, ItemGap[]>;
 }
+
+export type ModuleState = 'active' | 'overheated' | 'online' | 'offline';
+export type BurstFamily = 'shield' | 'skirmish' | 'information' | 'armor';
+export interface BoostOptions {
+  charges: { typeId: number; name: string; family: BurstFamily }[];
+  ships: { typeId: number; name: string; group: string }[];
+}
+export interface BoostChoice { charges: number[]; booster: number | null; mindlink: boolean }

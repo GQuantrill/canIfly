@@ -165,7 +165,14 @@
     },
     "cannotUse": "You can't use this yet",
     "youHave": "you have {{level}}",
-    "trainedOf": "{{trained}} of {{total}}"
+    "trainedOf": "{{trained}} of {{total}}",
+    "state": {
+      "active": "Active",
+      "overheated": "Overheated",
+      "online": "Online",
+      "offline": "Offline"
+    },
+    "clickToCycle": "Click to switch: active, overheated, online, offline"
   },
   "apiErrors": {
     "scope_missing": "canIfly doesn't have permission to read your skills. Log out and log in again to grant it.",
@@ -216,7 +223,7 @@
     "allFive": "All skills V",
     "pilotUnavailable": "Your skills couldn't be loaded, so these use all skills at V.",
     "unavailable": "No stats for this ship yet: the server is still loading the game data.",
-    "note": "Estimated like Pyfa, with every module active and loaded charges. Leaves out fleet boosts and overheating.",
+    "note": "Estimated like Pyfa. Modules start active with their loaded charges; click one in the ring to change it.",
     "fitting": "Fitting",
     "cpu": "CPU",
     "power": "Powergrid",
@@ -286,6 +293,22 @@
       "remoteCap": "Remote capacitor",
       "disruptor": "Weapon disruptor",
       "other": "Other"
-    }
+    },
+    "resetStates": "Reset modules",
+    "spooled": "Fully spooled",
+    "spooledValue": "{{dps}} after {{time}} s",
+    "fighters": "Fighters",
+    "fighterTubes": "Squadrons",
+    "boosts": "Fleet boosts",
+    "family": {
+      "shield": "Shield",
+      "armor": "Armor",
+      "skirmish": "Skirmish",
+      "information": "Information"
+    },
+    "boosterShip": "Booster",
+    "noHullBonus": "No hull bonus",
+    "mindlink": "Mindlink",
+    "boostNote": "Booster has every skill at V and Tech II bursts."
   }
 }

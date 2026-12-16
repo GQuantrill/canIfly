@@ -96,7 +96,7 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
       (117,'kineticDamage',0,true,true),(280,'skillLevel',0,true,true),(441,'turretSpeeBonus',0,true,true)`);
     const mods = (m: object[]) => JSON.stringify(m);
     await db.query(`INSERT INTO sde_dogma_effects VALUES
-      (10,'targetAttack',2,51,6,'[]'),(42,'turretFitted',0,null,null,'[]'),(16,'online',4,null,null,'[]'),
+      (10,'targetAttack',2,51,6,'[]'),(42,'turretFitted',0,null,null,'[]'),(16,'online',1,null,null,'[]'),
       (9001,'gunnerySelf',0,null,null,$1),(9002,'gunneryRof',0,null,null,$2)`, [
       mods([{ func: 'ItemModifier', domain: 'itemID', modifiedAttributeID: 441, modifyingAttributeID: 280, operation: 0 }]),
       mods([{ func: 'LocationRequiredSkillModifier', domain: 'shipID', modifiedAttributeID: 51, modifyingAttributeID: 441, operation: 6, skillTypeID: 3300 }]),
@@ -104,7 +104,7 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
     await db.query(`INSERT INTO sde_type_dogma VALUES
       (1373,'{}','{}'),
       (587,'{"48":130,"11":41}','{}'),
-      (2873,'{"50":10,"30":5,"51":3000,"64":2,"182":3301,"183":3300,"54":1200,"158":5000,"38":1,"1795":10000}','{42,10}'),
+      (2873,'{"50":10,"30":5,"51":3000,"64":2,"182":3301,"183":3300,"54":1200,"158":5000,"38":1,"1795":10000,"2733":0.1,"2734":0.5}','{42,10}'),
       (12608,'{"117":10,"116":5,"161":0.0125}','{}'),
       (2046,'{"50":25,"30":1}','{16}'),
       (3300,'{"441":-2}','{9001,9002}')`);
@@ -123,6 +123,9 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
     expect(r.body.missing).toEqual({ 2046: [{ skillId: 3300, name: 'Gunnery', level: 3, have: 1 }] });
     // 80 shots a clip, then a 10 s reload.
     expect(r.body.stats.offense.weaponDpsSustained).toBeCloseTo(30 * 80 / ((80 * 2940 + 10000) / 1000));
+    // Spool-up: +10% a cycle up to +50%, so five cycles.
+    expect(r.body.stats.offense.weaponDpsSpooled).toBeCloseTo(1.5 * 30 / 2.94);
+    expect(r.body.stats.offense.spoolSeconds).toBeCloseTo(5 * 2.94);
     expect(r.body.stats.targets).toEqual([
       { typeId: 2873, name: '200mm AutoCannon II', count: 1, kind: 'turret', value: null, range: 1200, falloff: 5000 }]);
 
@@ -130,6 +133,61 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
     expect(all5.body.skills).toBe('all5');
     expect(all5.body.stats.offense.weaponDps).toBeCloseTo(30 / 2.7);
     expect(all5.body.missing).toEqual(r.body.missing); // always the pilot's own gaps
+  });
+
+  it('takes module states: offline frees CPU, online stops firing', async () => {
+    await seedDogma();
+    sessionUserId = pilot;
+    // The layout says which modules can be switched on: the gun, not the damage control.
+    const layout = (await request(app).get(`/api/doctrines/fits/${fitId}`)).body.layout;
+    expect(layout.modules.high[0]).toMatchObject({ key: '4.0', canActivate: true });
+    expect(layout.modules.low[0]).toMatchObject({ key: '2.0', canActivate: false });
+    // RIFTER: line 2 = Damage Control II, line 4 = the autocannon.
+    const off = await request(app).get(`/api/doctrines/fits/${fitId}/stats?states=2.0:f,4.0:o`);
+    expect(off.body.stats.fitting.cpu.used).toBe(10);
+    expect(off.body.stats.offense.weaponDps).toBe(0);
+    const junk = await request(app).get(`/api/doctrines/fits/${fitId}/stats?states=x.y:z,2.0:q,,4:f`);
+    expect(junk.status).toBe(200);
+    expect(junk.body.stats.fitting.cpu.used).toBe(35); // nothing valid: defaults
+  });
+
+  it('applies fleet boosts from burst charges', async () => {
+    await seedDogma();
+    await db.query(`INSERT INTO sde_groups VALUES (1769,8,'Shield Command Burst Charges',true),(1770,7,'Command Burst',true)`);
+    await db.query(`INSERT INTO sde_types (id, group_id, name, published, meta_group_id) VALUES
+      (42695,1769,'Shield Harmonizing Charge',true,null),(43555,1770,'Shield Command Burst II',true,2)`);
+    await db.query(`INSERT INTO sde_dogma_attributes VALUES (271,'shieldEmDamageResonance',1,false,false)`);
+    await db.query(`INSERT INTO sde_dogma_effects (id, name, category, duration_attr, discharge_attr, modifiers) VALUES (6737,'chargeBonusWarfareCharge',0,null,null,$1)`, [
+      JSON.stringify([
+        { func: 'ItemModifier', domain: 'otherID', modifiedAttributeID: 2468, modifyingAttributeID: 2468, operation: 7 },
+        { func: 'ItemModifier', domain: 'otherID', modifiedAttributeID: 2469, modifyingAttributeID: 2596, operation: 4 },
+      ])]);
+    await db.query(`INSERT INTO sde_type_dogma VALUES (42695,'{"2468":10,"2596":-8}','{6737}'),(43555,'{"604":1769,"2469":1.25}','{}')`);
+    await db.query(`INSERT INTO sde_dbuffs VALUES (10,'min',6,'{"item":[271],"location":[],"locationGroup":[],"locationSkill":[]}')`);
+    clearDogmaCache();
+    sessionUserId = pilot;
+    const r = await request(app).get(`/api/doctrines/fits/${fitId}/stats?boosts=42695,999`);
+    expect(r.body.stats.boosts).toEqual([{ buffId: 10, value: -10 }]); // 1.25 x -8
+    expect(r.body.stats.defense.shield.resists[0]).toBeCloseTo(0.1);
+    const opts = await request(app).get('/api/doctrines/fits/0/stats'); // not a fit: 404, nothing leaks
+    expect(opts.status).toBe(404);
+  });
+
+  it('counts fighter squadrons within the hull\'s tubes', async () => {
+    await seedDogma();
+    await db.query(`INSERT INTO sde_categories VALUES (87,'Fighter',true)`);
+    await db.query(`INSERT INTO sde_groups VALUES (1652,87,'Light Fighter',true)`);
+    await db.query(`INSERT INTO sde_types (id, group_id, name, published) VALUES (40556,1652,'Templar II',true)`);
+    await db.query(`INSERT INTO sde_type_dogma VALUES (40556,'{"2212":1,"2215":6,"2226":1,"2227":108,"2233":5000}','{6465}')`);
+    await db.query(`UPDATE sde_type_dogma SET attrs = attrs || '{"2216":1,"2217":1}' WHERE type_id = 587`);
+    clearDogmaCache();
+    sessionUserId = mgr;
+    const doc = (await request(app).post('/api/doctrines').send({ orgKind: 'corp', orgId: CORP, name: 'F' })).body.id;
+    const f = (await request(app).post(`/api/doctrines/${doc}/fits`).send({ eft: `${RIFTER}\n\nTemplar II x6\nTemplar II x6` })).body.id;
+    sessionUserId = pilot;
+    const r = await request(app).get(`/api/doctrines/fits/${f}/stats`);
+    expect(r.body.stats.fighters).toEqual({ tubes: { used: 1, total: 1 }, squadrons: 1 }); // one tube
+    expect(r.body.stats.offense.fighterDps).toBeCloseTo(108 / 5 * 6);
   });
 
   it('falls back to all skills at V when ESI fails, flagging nothing', async () => {

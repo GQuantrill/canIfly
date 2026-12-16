@@ -165,3 +165,16 @@ h3 { margin-top: 28px; }
 .target-table td.num { text-align: right; white-space: nowrap; }
 .fit-stats-targets { margin-top: 10px; }
 .group-done { color: var(--success); }
+.fitting-slot-click { cursor: pointer; }
+.fitting-slot-online img { opacity: 0.55; }
+.fitting-slot-offline img { opacity: 0.25; filter: grayscale(1); }
+.fitting-slot-offline:not(.fitting-slot-empty) { border-style: dashed; }
+.fitting-slot-overheated:not(.fitting-slot-blocked) { border: 2px solid var(--warning); box-shadow: 0 0 6px var(--warning); }
+.fitting-tip-hint { margin-top: 4px; }
+.boosts { margin-top: 10px; }
+.boosts summary { cursor: pointer; color: var(--text-secondary); font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.05em; }
+.boost-families { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 16px; margin: 6px 0; }
+.boost-families fieldset { border: 0; margin: 0; padding: 0; }
+.boost-families legend { font-size: 0.85em; color: var(--text-secondary); padding: 0; }
+.boost-families label, .boost-ship label { display: flex; gap: 6px; align-items: center; font-size: 0.9em; }
+.boost-ship { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }

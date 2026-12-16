@@ -116,7 +116,15 @@ export interface FitDetail {
 }
 
 export type SlotKind = 'high' | 'mid' | 'low' | 'rig' | 'subsystem';
-type Mod = { typeId: number; name: string };
+type Mod = {
+  typeId: number; name: string;
+  /** "<EFT line>.<copy>": names this module when asking for stats with module states. */
+  key: string;
+  /** Has an activated effect (else only online/offline), and an overload effect. */
+  canActivate: boolean; canOverheat: boolean;
+  /** Marked /OFFLINE in the EFT: starts offline. */
+  offline: boolean;
+};
 export interface FitLayout {
   /** Slots the hull has, plus what fitted T3 subsystems add. */
   slots: Record<SlotKind, number>;
@@ -145,11 +153,17 @@ export async function fitLayout(shipTypeId: number, eftText: string): Promise<Fi
     return sp ? hits.get(sp[0].toLowerCase()) : undefined;
   };
   const ids = [shipTypeId, ...fittedLines.flatMap((l) => { const h = typeOf(l); return h ? [h.id] : []; })];
-  const [{ rows: slotRows }, { rows: countRows }] = await Promise.all([
+  const [{ rows: slotRows }, { rows: countRows }, { rows: actRows }] = await Promise.all([
     db.query<{ type_id: number; slot: SlotKind }>(`SELECT type_id, slot FROM sde_type_slots WHERE type_id = ANY($1::int[])`, [ids]),
     db.query<{ type_id: number; high: number; mid: number; low: number; rig: number }>(
       `SELECT type_id, high, mid, low, rig FROM sde_slot_counts WHERE type_id = ANY($1::int[])`, [ids]),
+    // Effect 16 ("online") is filed as an active effect but every module has it.
+    db.query<{ type_id: number; act: boolean; heat: boolean }>(
+      `SELECT d.type_id, bool_or(e.category IN (1, 2) AND e.id <> 16) AS act, bool_or(e.category = 5) AS heat
+         FROM sde_type_dogma d CROSS JOIN LATERAL unnest(d.effects) AS x(eid) JOIN sde_dogma_effects e ON e.id = x.eid
+        WHERE d.type_id = ANY($1::int[]) GROUP BY d.type_id`, [ids]),
   ]);
+  const acts = new Map(actRows.map((r) => [r.type_id, r]));
   const counts = new Map(countRows.map((r) => [r.type_id, r]));
   const hull = counts.get(shipTypeId);
   if (!hull) return null;
@@ -160,7 +174,12 @@ export async function fitLayout(shipTypeId: number, eftText: string): Promise<Fi
   for (const l of fittedLines) {
     const h = typeOf(l);
     const kind = h && slotOf.get(h.id);
-    if (h && kind) for (let k = 0; k < Math.min(l.qty, 20); k++) entries.push({ lineNo: l.lineNo, kind, mod: { typeId: h.id, name: h.name } });
+    const a = h && acts.get(h.id);
+    if (h && kind) {
+      for (let k = 0; k < Math.min(l.qty, 20); k++) {
+        entries.push({ lineNo: l.lineNo, kind, mod: { typeId: h.id, name: h.name, key: `${l.lineNo}.${k}`, canActivate: !!a?.act, canOverheat: !!a?.heat, offline: l.offline } });
+      }
+    }
   }
   entries.sort((a, b) => a.lineNo - b.lineNo);
 

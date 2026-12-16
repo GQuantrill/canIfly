@@ -57,6 +57,24 @@ describe('dogma engine', () => {
     expect(fit.attr(fit.ship, 552)).toBeCloseTo(35 * 6);
   });
 
+  it('applies overload effects only when a module is overheated', () => {
+    const d = data([eff(5, 5, [{ func: 'ItemModifier', domain: 'itemID', modifiedAttributeID: 20, modifyingAttributeID: 1201, operation: 6 }])]);
+    const fit = new Fit(d, char, T(587, 6, {}));
+    const hot = fit.add('module', T(434, 7, { 20: 500, 1201: 50 }, [5]), { overheated: true });
+    const cold = fit.add('module', T(434, 7, { 20: 500, 1201: 50 }, [5]));
+    expect(fit.attr(hot, 20)).toBeCloseTo(750);
+    expect(fit.attr(cold, 20)).toBe(500);
+  });
+
+  it('applies fleet buffs to the ship and to modules by group or skill', () => {
+    const fit = new Fit(data([]), char, T(587, 6, { 1000: 100 }));
+    const gun = fit.add('module', T(20, 7, { 51: 3000, 182: 3300 }, [], 55));
+    fit.addBuff({ id: 1, aggregate: 'max', operation: 6, item: [1000], location: [], locationGroup: [{ attr: 51, groupId: 55 }], locationSkill: [] }, 20);
+    fit.addBuff({ id: 2, aggregate: 'min', operation: 6, item: [], location: [], locationGroup: [], locationSkill: [{ attr: 54, skillId: 3300 }] }, -10);
+    expect(fit.attr(fit.ship, 1000)).toBeCloseTo(120);
+    expect(fit.attr(gun, 51)).toBeCloseTo(3600);
+  });
+
   it('ranks bonuses and penalties separately when penalizing', () => {
     expect(penalized([1.1])).toBeCloseTo(1.1);
     expect(penalized([0.9, 1.1])).toBeCloseTo(0.99);

@@ -165,7 +165,14 @@
     },
     "cannotUse": "Kun je nog niet gebruiken",
     "youHave": "jij hebt {{level}}",
-    "trainedOf": "{{trained}} van {{total}}"
+    "trainedOf": "{{trained}} van {{total}}",
+    "state": {
+      "active": "Actief",
+      "overheated": "Oververhit",
+      "online": "Online",
+      "offline": "Offline"
+    },
+    "clickToCycle": "Klik om te wisselen: actief, oververhit, online, offline"
   },
   "apiErrors": {
     "scope_missing": "canIfly heeft geen toestemming om je skills te lezen. Log uit en weer in om die te geven.",
@@ -216,7 +223,7 @@
     "allFive": "Alle skills V",
     "pilotUnavailable": "Je skills konden niet worden geladen, dus dit gaat uit van alle skills op V.",
     "unavailable": "Nog geen waarden voor dit schip: de server laadt de spelgegevens nog.",
-    "note": "Geschat zoals Pyfa, met alle modules actief en geladen munitie. Zonder fleetboosts en overheaten.",
+    "note": "Geschat zoals Pyfa. Modules beginnen actief met geladen munitie; klik er een in de ring aan om dat te wijzigen.",
     "fitting": "Fitting",
     "cpu": "CPU",
     "power": "Powergrid",
@@ -286,6 +293,22 @@
       "remoteCap": "Remote capacitor",
       "disruptor": "Wapenverstoorder",
       "other": "Overig"
-    }
+    },
+    "resetStates": "Modules herstellen",
+    "spooled": "Volledig opgespoeld",
+    "spooledValue": "{{dps}} na {{time}} s",
+    "fighters": "Fighters",
+    "fighterTubes": "Squadrons",
+    "boosts": "Fleetboosts",
+    "family": {
+      "shield": "Shield",
+      "armor": "Armor",
+      "skirmish": "Skirmish",
+      "information": "Information"
+    },
+    "boosterShip": "Booster",
+    "noHullBonus": "Geen rompbonus",
+    "mindlink": "Mindlink",
+    "boostNote": "De booster heeft alle skills op V en Tech II-bursts."
   }
 }

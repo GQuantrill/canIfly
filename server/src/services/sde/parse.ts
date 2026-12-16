@@ -173,6 +173,43 @@ export function parseDogmaEffect(line: string): DogmaEffectRow | null {
   };
 }
 
+export interface DbuffRow {
+  id: number;
+  aggregate: 'max' | 'min';
+  /** Dogma operation code (6 = post-percent and so on). */
+  operation: number;
+  item: number[];
+  location: number[];
+  locationGroup: { attr: number; groupId: number }[];
+  locationSkill: { attr: number; skillId: number }[];
+}
+
+const DBUFF_OPS: Record<string, number> = { PreAssignment: -1, ModAdd: 2, PostMul: 4, PostPercent: 6, PostAssignment: 7 };
+
+/** dbuffCollections.jsonl: what a fleet boost buff changes, and how buffs of one id combine. */
+export function parseDbuff(line: string): DbuffRow | null {
+  const o = parseObj(line);
+  const id = o && nonNegInt(o._key);
+  if (id == null) return null;
+  const op = typeof o!.operationName === 'string' ? DBUFF_OPS[o!.operationName] : undefined;
+  if (op === undefined) return null;
+  const list = (v: unknown) => (Array.isArray(v) ? v : []).filter((x): x is Obj => !!x && typeof x === 'object');
+  const attr = (x: Obj) => nonNegInt(x.dogmaAttributeID);
+  return {
+    id,
+    aggregate: o!.aggregateMode === 'Minimum' ? 'min' : 'max',
+    operation: op,
+    item: list(o!.itemModifiers).flatMap((x) => { const a = attr(x); return a === null ? [] : [a]; }),
+    location: list(o!.locationModifiers).flatMap((x) => { const a = attr(x); return a === null ? [] : [a]; }),
+    locationGroup: list(o!.locationGroupModifiers).flatMap((x) => {
+      const a = attr(x); const g = nonNegInt(x.groupID); return a === null || g === null ? [] : [{ attr: a, groupId: g }];
+    }),
+    locationSkill: list(o!.locationRequiredSkillModifiers).flatMap((x) => {
+      const a = attr(x); const sk = nonNegInt(x.skillID); return a === null || sk === null ? [] : [{ attr: a, skillId: sk }];
+    }),
+  };
+}
+
 export interface TypeDogmaRaw { typeId: number; attrs: Record<number, number>; effects: number[] }
 
 /** Every attribute and effect of one typeDogma line, for the stats engine. */

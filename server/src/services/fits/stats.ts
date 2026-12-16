@@ -4,7 +4,7 @@
 import { db } from '../../db.js';
 import { parseEft } from './eft.js';
 import { lookupNames, splitCharge, type TypeHit } from './resolve.js';
-import { A, EFFECT_AB, EFFECT_MWD, Fit, type AttrMeta, type DogmaData, type Effect, type Item, type Modifier, type TypeData } from './dogma.js';
+import { A, EFFECT_AB, EFFECT_MWD, Fit, type AttrMeta, type Buff, type DogmaData, type Effect, type Item, type Modifier, type TypeData } from './dogma.js';
 
 const CHARACTER_TYPE_ID = 1373;
 const SKILL_CATEGORY = 16;
@@ -61,8 +61,11 @@ function getStatic(): Promise<Static> {
 // ---- What the fit holds -----------------------------------------------------
 
 export interface FitContents {
-  modules: { typeId: number; name: string; chargeTypeId: number | null; offline: boolean }[];
+  /** key = "<EFT line>.<copy>", the same key the slot layout uses. */
+  modules: { key: string; typeId: number; name: string; chargeTypeId: number | null; offline: boolean }[];
   drones: { typeId: number; qty: number }[];
+  /** One squadron per fighter-bay line. */
+  fighters: { typeId: number; qty: number }[];
   implants: number[];
 }
 
@@ -73,7 +76,7 @@ export async function fitContents(eftText: string): Promise<FitContents | null> 
   const names = parsed.lines.flatMap((l) => { const sp = splitCharge(l.name); return sp ? [l.name, ...sp] : [l.name]; });
   const hits = await lookupNames(names);
   const hit = (n: string): TypeHit | undefined => hits.get(n.toLowerCase());
-  const out: FitContents = { modules: [], drones: [], implants: [] };
+  const out: FitContents = { modules: [], drones: [], fighters: [], implants: [] };
 
   // A section of only drones/fighters is the drone bay (as in resolve.ts).
   const sections = new Map<number, TypeHit[]>();
@@ -93,11 +96,12 @@ export async function fitContents(eftText: string): Promise<FitContents | null> 
     if (!main) continue;
     if (l.stacked) {
       if (main.categoryId === 18 && droneBay(l.section)) out.drones.push({ typeId: main.id, qty: Math.min(l.qty, 1000) });
+      if (main.categoryId === 87 && droneBay(l.section)) out.fighters.push({ typeId: main.id, qty: Math.min(l.qty, 1000) });
       continue;
     }
     if (main.categoryId === 7 || main.categoryId === 32) {
       for (let k = 0; k < Math.min(l.qty, MAX_STACK); k++) {
-        out.modules.push({ typeId: main.id, name: main.name, chargeTypeId: charge?.categoryId === 8 ? charge.id : null, offline: l.offline });
+        out.modules.push({ key: `${l.lineNo}.${k}`, typeId: main.id, name: main.name, chargeTypeId: charge?.categoryId === 8 ? charge.id : null, offline: l.offline });
       }
     } else if (main.categoryId === 20) {
       out.implants.push(main.id);
@@ -113,11 +117,18 @@ export interface Layer { hp: number; resists: [number, number, number, number] }
 export interface FitStats {
   fitting: { cpu: Bar; power: Bar; calibration: Bar; turrets: Bar; launchers: Bar };
   capacitor: { capacity: number; rechargeSeconds: number; usePerSecond: number; stable: boolean; stablePercent: number | null; lastsSeconds: number | null };
-  offense: { weaponDps: number; weaponDpsSustained: number; weaponVolley: number; droneDps: number };
+  offense: {
+    weaponDps: number; weaponDpsSustained: number; weaponVolley: number; droneDps: number; fighterDps: number;
+    /** Spool-up weapons (disintegrators) at full spool, and how long that takes; null without any. */
+    weaponDpsSpooled: number | null; spoolSeconds: number | null;
+  };
   defense: { ehp: number; shield: Layer; armor: Layer; hull: Layer; shieldRechargePerSecond: number; repairPerSecond: { shield: number; armor: number; hull: number } };
   navigation: { maxVelocity: number; alignSeconds: number; warpSpeed: number; signatureRadius: number; mass: number };
   targeting: { maxRange: number; scanResolution: number; maxTargets: number; sensorStrength: number };
   drones: { bandwidth: Bar; bay: Bar; active: number };
+  fighters: { tubes: Bar; squadrons: number };
+  /** Fleet boosts applied, by buff id: the combined value. */
+  boosts: { buffId: number; value: number }[];
   /** What the fit's modules do to a target, one row per module type. */
   targets: TargetRow[];
 }
@@ -158,17 +169,35 @@ const DAMAGE = [A.emDamage, A.thermalDamage, A.kineticDamage, A.explosiveDamage]
 const E = { powerBooster: 48, targetAttack: 10, projectileFired: 34, useMissiles: 101, empWave: 38, turretFitted: 42, launcherFitted: 40,
   shieldBoost: [4, 4936], armorRepair: [27, 5275], hullRepair: [26] };
 
+export type ModuleState = 'active' | 'overheated' | 'online' | 'offline';
+export interface StatsOptions {
+  /** Per module key ("<EFT line>.<copy>"); missing = the default (active, or offline if the EFT says so). */
+  states?: Map<string, ModuleState>;
+  /** Fleet boosts: burst charges, the booster's hull (null = no hull bonus) and a mindlink. */
+  boosts?: { charges: number[]; boosterShip: number | null; mindlink: boolean };
+}
+
+// Fighters (attributes): squadron kind, size, and the two damage abilities.
+const F = {
+  tubes: 2216, light: 2217, support: 2218, heavy: 2219, isLight: 2212, isSupport: 2213, isHeavy: 2214, maxSize: 2215,
+  attack: { effect: 6465, mult: 2226, dmg: [2227, 2228, 2229, 2230], dur: 2233 },
+  missiles: { effect: 6431, mult: 2130, dmg: [2131, 2132, 2133, 2134], dur: 2182 },
+};
+const SPOOL_PER_CYCLE = 2733;
+const SPOOL_MAX = 2734;
+
 /**
  * The fit's stats with the given skill levels (skillId -> level). Null when
  * the SDE has no dogma for the hull (an import before format 5).
  */
-export async function fitStats(shipTypeId: number, eftText: string, skillLevels: Map<number, number>): Promise<FitStats | null> {
+export async function fitStats(shipTypeId: number, eftText: string, skillLevels: Map<number, number>, opts: StatsOptions = {}):
+  Promise<FitStats | null> {
   const st = await getStatic();
   if (!st.char) return null;
   const contents = await fitContents(eftText);
   if (!contents) return null;
   const ids = [shipTypeId, ...contents.modules.flatMap((m) => m.chargeTypeId ? [m.typeId, m.chargeTypeId] : [m.typeId]),
-    ...contents.drones.map((d) => d.typeId), ...contents.implants];
+    ...contents.drones.map((d) => d.typeId), ...contents.fighters.map((d) => d.typeId), ...contents.implants];
   const { rows } = await db.query<TypeRow>(`${TYPE_SQL} WHERE d.type_id = ANY($1::int[])`, [[...new Set(ids)]]);
   const types = new Map(rows.map((r) => [r.type_id, typeData(r)]));
   const shipType = types.get(shipTypeId);
@@ -184,21 +213,29 @@ export async function fitStats(shipTypeId: number, eftText: string, skillLevels:
     const t = types.get(id);
     if (t && t.groupId !== BOOSTER_GROUP) fit.add('implant', t);
   }
-  // One propulsion module active at a time, as in game.
+  // By default one propulsion module runs, as in game; a chosen state wins.
   let propActive = false;
   const modules: Item[] = [];
+  const moduleNames: string[] = [];
   for (const m of contents.modules) {
     const t = types.get(m.typeId);
     if (!t) continue;
     const isProp = t.effects.includes(EFFECT_MWD) || t.effects.includes(EFFECT_AB);
-    const active = !m.offline && (!isProp || !propActive);
+    const chosen = opts.states?.get(m.key);
+    const state: ModuleState = chosen ?? (m.offline ? 'offline' : isProp && propActive ? 'online' : 'active');
+    const active = state === 'active' || state === 'overheated';
     if (isProp && active) propActive = true;
-    const item = fit.add('module', t, { online: !m.offline, active });
+    const item = fit.add('module', t, { online: state !== 'offline', active, overheated: state === 'overheated' });
+    moduleNames.push(m.name);
     const ct = m.chargeTypeId ? types.get(m.chargeTypeId) : undefined;
     if (ct) fit.load(item, ct);
     modules.push(item);
   }
   const drones = contents.drones.flatMap((d) => { const t = types.get(d.typeId); return t ? [{ item: fit.add('drone', t), qty: d.qty }] : []; });
+  const fighters = contents.fighters.flatMap((d) => { const t = types.get(d.typeId); return t ? [{ item: fit.add('drone', t), qty: d.qty }] : []; });
+  const boosts = opts.boosts?.charges.length ? await boostValues(st, opts.boosts) : [];
+  const buffDefs = await loadBuffs(boosts.map((b) => b.buffId));
+  for (const b of boosts) { const def = buffDefs.get(b.buffId); if (def) fit.addBuff(def, b.value); }
 
   const ship = fit.ship;
   const at = (i: Item, a: number) => fit.attr(i, a);
@@ -250,6 +287,8 @@ export async function fitStats(shipTypeId: number, eftText: string, skillLevels:
   let weaponDps = 0;
   let weaponVolley = 0;
   let weaponDpsSustained = 0;
+  let spooledExtra = 0;
+  let spoolSeconds: number | null = null;
   const missileMult = at(fit.char, A.missileDamageMultiplier);
   for (const m of modules.filter((x) => x.active)) {
     let volley = 0;
@@ -268,6 +307,13 @@ export async function fitStats(shipTypeId: number, eftText: string, skillLevels:
       weaponVolley += volley;
       weaponDps += volley / (cycle / 1000);
       weaponDpsSustained += has(m, [E.empWave]) ? volley / (cycle / 1000) : sustained(m, volley, cycle);
+      // Disintegrators: damage climbs each cycle up to a cap.
+      const perCycle = at(m, SPOOL_PER_CYCLE);
+      if (perCycle > 0) {
+        const max = at(m, SPOOL_MAX);
+        spooledExtra += volley * max / (cycle / 1000);
+        spoolSeconds = Math.max(spoolSeconds ?? 0, Math.ceil(max / perCycle - 1e-9) * cycle / 1000);
+      }
     }
   }
 
@@ -286,6 +332,26 @@ export async function fitStats(shipTypeId: number, eftText: string, skillLevels:
     }
   }
   const bayUsed = drones.reduce((s, d) => s + at(d.item, 161) * d.qty, 0);
+
+  // Fighters: one squadron per tube, light/support/heavy within their caps, strongest first.
+  const tubes = at(ship, F.tubes);
+  const caps = { light: at(ship, F.light), support: at(ship, F.support), heavy: at(ship, F.heavy) };
+  const ability = (item: Item, a: typeof F.attack) => {
+    if (!item.type.effects.includes(a.effect)) return 0;
+    const dur = at(item, a.dur) / 1000;
+    return dur > 0 ? a.dmg.reduce((s, x) => s + at(item, x), 0) * at(item, a.mult) / dur : 0;
+  };
+  const squads = fighters.map(({ item, qty }) => {
+    const size = Math.min(qty, Math.max(1, at(item, F.maxSize)));
+    const kind = at(item, F.isHeavy) ? 'heavy' : at(item, F.isSupport) ? 'support' : 'light';
+    return { kind: kind as keyof typeof caps, dps: (ability(item, F.attack) + ability(item, F.missiles)) * size };
+  }).sort((a, b) => b.dps - a.dps);
+  let fighterDps = 0, squadrons = 0;
+  const usedKind = { light: 0, support: 0, heavy: 0 };
+  for (const q of squads) {
+    if (squadrons >= tubes || usedKind[q.kind] >= caps[q.kind]) continue;
+    squadrons++; usedKind[q.kind]++; fighterDps += q.dps;
+  }
 
   // Defense.
   const layer = (hpAttr: number, res: readonly number[]): Layer => ({
@@ -306,7 +372,10 @@ export async function fitStats(shipTypeId: number, eftText: string, skillLevels:
   return {
     fitting,
     capacitor,
-    offense: { weaponDps, weaponDpsSustained, weaponVolley, droneDps },
+    offense: {
+      weaponDps, weaponDpsSustained, weaponVolley, droneDps, fighterDps,
+      weaponDpsSpooled: spoolSeconds === null ? null : weaponDps + spooledExtra, spoolSeconds,
+    },
     defense: {
       ehp: ehpOf(shield) + ehpOf(armor) + ehpOf(hull), shield, armor, hull,
       shieldRechargePerSecond: shieldRecharge > 0 ? 2.5 * shield.hp / shieldRecharge : 0,
@@ -330,7 +399,9 @@ export async function fitStats(shipTypeId: number, eftText: string, skillLevels:
       sensorStrength: Math.max(...[208, 209, 210, 211].map((a) => at(ship, a))),
     },
     drones: { bandwidth: { used: bwUsed, total: bandwidthTotal }, bay: { used: bayUsed, total: at(ship, A.droneCapacity) }, active },
-    targets: targetRows(fit, modules, contents.modules.filter((m) => types.has(m.typeId)).map((m) => m.name)),
+    fighters: { tubes: { used: squadrons, total: tubes }, squadrons },
+    boosts,
+    targets: targetRows(fit, modules, moduleNames),
   };
 }
 
@@ -442,4 +513,93 @@ function targetRows(fit: Fit, modules: Item[], names: string[]): TargetRow[] {
     if (prev) prev.count++; else rows.set(key, { ...row, count: 1 });
   });
   return [...rows.values()];
+}
+
+// ---- Fleet boosts -----------------------------------------------------------
+
+export const BURST_CHARGE_GROUPS = [1769, 1772, 1773, 1774]; // shield, skirmish, information, armor
+const BURST_MODULE_GROUP = 1770;
+export const BOOSTER_SHIP_GROUPS = [540, 1534, 419, 1201, 1538, 547, 659, 5120];
+const BUFF_ATTRS = [[2468, 2469], [2470, 2471], [2472, 2473], [2536, 2537]];
+const CHARGE_GROUP_1 = 604;
+// The T1 mindlink for each burst family (by its charge group).
+const MINDLINKS: Record<number, string> = {
+  1769: 'Shield Command Mindlink', 1772: 'Skirmish Command Mindlink', 1773: 'Information Command Mindlink', 1774: 'Armored Command Mindlink',
+};
+
+async function loadBuffs(ids: number[]): Promise<Map<number, Buff>> {
+  if (ids.length === 0) return new Map();
+  const { rows } = await db.query<{ id: number; aggregate: 'max' | 'min'; operation: number; modifiers: Omit<Buff, 'id' | 'aggregate' | 'operation'> }>(
+    `SELECT id, aggregate, operation, modifiers FROM sde_dbuffs WHERE id = ANY($1::int[])`, [ids]);
+  return new Map(rows.map((r) => [r.id, { id: r.id, aggregate: r.aggregate, operation: r.operation, ...r.modifiers }]));
+}
+
+/**
+ * Buff values from a booster: its hull, every skill at V, the best Tech II
+ * burst module for each charge and (if asked) the family's mindlink. Buffs
+ * with one id combine by the buff's rule (strongest bonus or penalty wins).
+ */
+async function boostValues(st: Static, b: NonNullable<StatsOptions['boosts']>): Promise<{ buffId: number; value: number }[]> {
+  const { rows } = await db.query<TypeRow & { name: string }>(
+    `${TYPE_SQL.replace('SELECT d.type_id', 'SELECT t.name, d.type_id')}
+      WHERE (g.category_id = 8 AND g.id = ANY($1::int[]) AND d.type_id = ANY($2::int[]))
+         OR (g.id = $3 AND t.published AND t.meta_group_id = 2)
+         OR d.type_id = $4
+         OR (t.name = ANY($5::text[]))`,
+    [BURST_CHARGE_GROUPS, b.charges, BURST_MODULE_GROUP, b.boosterShip ?? -1, Object.values(MINDLINKS)]);
+  const all = rows.map((r) => ({ ...typeData(r), name: r.name }));
+  const charges = all.filter((t) => BURST_CHARGE_GROUPS.includes(t.groupId) && b.charges.includes(t.typeId));
+  if (charges.length === 0) return [];
+  const hull = (b.boosterShip !== null && all.find((t) => t.typeId === b.boosterShip && BOOSTER_SHIP_GROUPS.includes(t.groupId)))
+    || { typeId: 0, groupId: 0, categoryId: 6, attrs: {}, effects: [] };
+  const data: DogmaData = { attrs: st.attrs, effects: st.effects, types: new Map() };
+  const fit = new Fit(data, st.char!, hull);
+  for (const [, t] of st.skills) fit.add('skill', t, { fixed: new Map([[A.skillLevel, 5]]) });
+  const families = new Set(charges.map((c) => c.groupId));
+  if (b.mindlink) {
+    for (const g of families) {
+      const m = all.find((t) => t.name === MINDLINKS[g]);
+      if (m) fit.add('implant', m);
+    }
+  }
+  const loaded: Item[] = [];
+  for (const c of charges) {
+    const module = all.find((t) => t.groupId === BURST_MODULE_GROUP && t.attrs[CHARGE_GROUP_1] === c.groupId);
+    if (!module) continue;
+    const item = fit.add('module', module);
+    fit.load(item, c);
+    loaded.push(item);
+  }
+  const best = new Map<number, number>();
+  const rule = await loadBuffs([...new Set(loaded.flatMap((m) => BUFF_ATTRS.map(([id]) => fit.attr(m, id)).filter((id) => id > 0)))]);
+  for (const m of loaded) {
+    for (const [idAttr, valueAttr] of BUFF_ATTRS) {
+      const id = fit.attr(m, idAttr);
+      const def = rule.get(id);
+      if (!def) continue;
+      const v = fit.attr(m, valueAttr);
+      const prev = best.get(id);
+      best.set(id, prev === undefined ? v : def.aggregate === 'min' ? Math.min(prev, v) : Math.max(prev, v));
+    }
+  }
+  return [...best].map(([buffId, value]) => ({ buffId, value }));
+}
+
+/** Burst charges and booster hulls to choose from. */
+export async function boostOptions(): Promise<{
+  charges: { typeId: number; name: string; family: 'shield' | 'skirmish' | 'information' | 'armor' }[];
+  ships: { typeId: number; name: string; group: string }[];
+}> {
+  const family: Record<number, 'shield' | 'skirmish' | 'information' | 'armor'> = { 1769: 'shield', 1772: 'skirmish', 1773: 'information', 1774: 'armor' };
+  const [c, s] = await Promise.all([
+    db.query<{ id: number; name: string; group_id: number }>(
+      `SELECT id, name, group_id FROM sde_types WHERE group_id = ANY($1::int[]) AND published ORDER BY name`, [BURST_CHARGE_GROUPS]),
+    db.query<{ id: number; name: string; group: string }>(
+      `SELECT t.id, t.name, g.name AS group FROM sde_types t JOIN sde_groups g ON g.id = t.group_id
+        WHERE t.group_id = ANY($1::int[]) AND t.published ORDER BY g.name, t.name`, [BOOSTER_SHIP_GROUPS]),
+  ]);
+  return {
+    charges: c.rows.map((r) => ({ typeId: r.id, name: r.name, family: family[r.group_id] })),
+    ships: s.rows.map((r) => ({ typeId: r.id, name: r.name, group: r.group })),
+  };
 }

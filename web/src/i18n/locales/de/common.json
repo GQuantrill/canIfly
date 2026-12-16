@@ -165,7 +165,14 @@
     },
     "cannotUse": "Kannst du noch nicht nutzen",
     "youHave": "du hast {{level}}",
-    "trainedOf": "{{trained}} von {{total}}"
+    "trainedOf": "{{trained}} von {{total}}",
+    "state": {
+      "active": "Aktiv",
+      "overheated": "Überhitzt",
+      "online": "Online",
+      "offline": "Offline"
+    },
+    "clickToCycle": "Klicken zum Umschalten: aktiv, überhitzt, online, offline"
   },
   "apiErrors": {
     "scope_missing": "canIfly darf deine Skills nicht lesen. Melde dich ab und wieder an, um es zu erlauben.",
@@ -216,7 +223,7 @@
     "allFive": "Alle Skills V",
     "pilotUnavailable": "Deine Skills konnten nicht geladen werden, daher gelten alle Skills auf V.",
     "unavailable": "Noch keine Werte für dieses Schiff: Der Server lädt noch die Spieldaten.",
-    "note": "Geschätzt wie in Pyfa, mit allen Modulen aktiv und geladener Munition. Ohne Flottenboni und Überhitzen.",
+    "note": "Geschätzt wie in Pyfa. Module starten aktiv mit geladener Munition; zum Ändern eines im Ring anklicken.",
     "fitting": "Fitting",
     "cpu": "CPU",
     "power": "Energienetz",
@@ -286,6 +293,22 @@
       "remoteCap": "Fern-Energiespeicher",
       "disruptor": "Waffenstörer",
       "other": "Sonstiges"
-    }
+    },
+    "resetStates": "Module zurücksetzen",
+    "spooled": "Voll hochgefahren",
+    "spooledValue": "{{dps}} nach {{time}} s",
+    "fighters": "Jäger",
+    "fighterTubes": "Staffeln",
+    "boosts": "Flottenboni",
+    "family": {
+      "shield": "Schild",
+      "armor": "Panzerung",
+      "skirmish": "Gefecht",
+      "information": "Information"
+    },
+    "boosterShip": "Booster",
+    "noHullBonus": "Ohne Rumpfbonus",
+    "mindlink": "Mindlink",
+    "boostNote": "Der Booster hat alle Skills auf V und Tech-II-Bursts."
   }
 }

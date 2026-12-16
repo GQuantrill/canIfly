@@ -8,6 +8,9 @@ import { History } from '../components/History';
 import { EftForm } from './DoctrinePage';
 import { Doctrines } from './Doctrines';
 
+const rm = (typeId: number, name: string) => ({ typeId, name, key: `${typeId}.0`, canActivate: true, canOverheat: false, offline: false });
+
+
 beforeAll(async () => { await i18n.changeLanguage('en'); });
 
 // Answers fetch() from a path -> body table, as the server would.
@@ -120,7 +123,7 @@ describe('grouped skills', () => {
     const gap = (skillId: number, name: string, group: string) =>
       ({ skillId, name, group, have: 0, need: 1, injected: true, trainSeconds: 60, queuedFinish: null, needsOmega: false });
     mockApi({
-      '/api/doctrines/fits/7': { id: 7, doctrineId: 1, name: 'F', ship: { typeId: 587, name: 'Rifter' }, eft: '[Rifter, F]', items: [], skills: [], updatedAt: 'x' },
+      '/api/doctrines/fits/7': { id: 7, doctrineId: 1, name: 'F', ship: rm(587, 'Rifter'), eft: '[Rifter, F]', items: [], skills: [], updatedAt: 'x' },
       '/api/doctrines/1': { id: 1, orgKind: 'corp', orgId: 1, orgName: 'C', name: 'D', description: '', canManage: false, fits: [] },
       '/api/doctrines/fits/7/check': { status: 'missing', minTrainSeconds: 120, recommendedTrainSeconds: 120, minNeedsOmega: false, clone: 'omega',
         missingMin: [gap(1, 'Light Drone Operation', 'Drones'), gap(2, 'Drones', 'Drones'), gap(3, 'Gunnery', 'Gunnery')],
@@ -232,14 +235,14 @@ import type { FitStatsResponse } from '../api/types';
 describe('FittingRing', () => {
   const layout = {
     slots: { high: 2, mid: 1, low: 0, rig: 0, subsystem: 0 },
-    modules: { high: [{ typeId: 1, name: 'Gun' }, { typeId: 2, name: 'Smartbomb' }], mid: [], low: [], rig: [], subsystem: [] },
+    modules: { high: [rm(1, 'Gun'), rm(2, 'Smartbomb')], mid: [], low: [], rig: [], subsystem: [] },
   };
   it('marks what the pilot cannot use and explains it on hover', () => {
     render(<FittingRing shipTypeId={587} shipName="Rifter" layout={layout}
       missing={{ 2: [{ skillId: 9, name: 'Gunnery', level: 4, have: 2 }] }} />);
-    const blocked = screen.getByLabelText("Smartbomb (You can't use this yet)");
+    const blocked = screen.getByLabelText("Smartbomb, Active (You can't use this yet)");
     expect(blocked.className).toContain('fitting-slot-blocked');
-    expect(screen.getByLabelText('Gun').className).not.toContain('fitting-slot-blocked');
+    expect(screen.getByLabelText('Gun, Active').className).not.toContain('fitting-slot-blocked');
     expect(screen.getByLabelText('Empty mid slot')).toBeTruthy();
     fireEvent.mouseEnter(blocked);
     const tip = screen.getByRole('tooltip');
@@ -247,8 +250,23 @@ describe('FittingRing', () => {
     expect(tip.textContent).toContain('High slot');
     expect(tip.textContent).toContain('Gunnery IV');
     expect(tip.textContent).toContain('you have II');
-    fireEvent.mouseEnter(screen.getByLabelText('Gun'));
+    fireEvent.mouseEnter(screen.getByLabelText('Gun, Active'));
     expect(screen.getByRole('tooltip').textContent).not.toContain('Gunnery');
+  });
+});
+
+describe('FittingRing module states', () => {
+  it('cycles a module on click and shows its state', () => {
+    const onCycle = vi.fn();
+    const hot = { ...rm(1, 'Gun'), canOverheat: true };
+    render(<FittingRing shipTypeId={587} shipName="Rifter" onCycle={onCycle} states={{ '1.0': 'overheated' }}
+      layout={{ slots: { high: 1, mid: 0, low: 0, rig: 0, subsystem: 0 }, modules: { high: [hot], mid: [], low: [], rig: [], subsystem: [] } }} />);
+    const slot = screen.getByLabelText('Gun, Overheated');
+    expect(slot.className).toContain('fitting-slot-overheated');
+    fireEvent.click(slot);
+    fireEvent.keyDown(slot, { key: 'Enter' });
+    expect(onCycle).toHaveBeenCalledTimes(2);
+    expect(onCycle).toHaveBeenCalledWith('1.0');
   });
 });
 
@@ -260,11 +278,13 @@ describe('FitStats', () => {
     stats: {
       fitting: { cpu: bar(170, 162.5), power: bar(40, 51.25), calibration: bar(0, 400), turrets: bar(3, 3), launchers: bar(0, 2) },
       capacitor: { capacity: 312.5, rechargeSeconds: 93.75, usePerSecond: 10, stable: false, stablePercent: null, lastsSeconds: 95 },
-      offense: { weaponDps: 100, weaponDpsSustained: 90, weaponVolley: 300, droneDps: 20 },
+      offense: { weaponDps: 100, weaponDpsSustained: 90, weaponVolley: 300, droneDps: 20, fighterDps: 0, weaponDpsSpooled: 150, spoolSeconds: 12 },
       defense: { ehp: 5000, shield: layer, armor: layer, hull: layer, shieldRechargePerSecond: 15, repairPerSecond: { shield: 0, armor: 0, hull: 0 } },
       navigation: { maxVelocity: 456.25, alignSeconds: 3.2, warpSpeed: 5, signatureRadius: 35, mass: 1067000 },
       targeting: { maxRange: 28125, scanResolution: 825, maxTargets: 4, sensorStrength: 9.6 },
       drones: { bandwidth: bar(0, 0), bay: bar(0, 0), active: 0 },
+      fighters: { tubes: bar(0, 0), squadrons: 0 },
+      boosts: [],
       targets: [
         { typeId: 1, name: 'Stasis Webifier II', count: 2, kind: 'web', value: 60, range: 10000, falloff: 0 },
         { typeId: 2, name: '200mm AutoCannon II', count: 3, kind: 'turret', value: null, range: 1200, falloff: 5000 },

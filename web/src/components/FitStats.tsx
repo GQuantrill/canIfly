@@ -1,12 +1,19 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { FitStats as Stats, FitStatsResponse, StatBar, StatLayer, TargetRow } from '../api/types';
+import type { BoostChoice, BoostOptions, BurstFamily, FitStats as Stats, FitStatsResponse, StatBar, StatLayer, TargetRow } from '../api/types';
+import { useApi } from '../lib/useApi';
 import { formatClock } from '../lib/format';
 
 /** The fitting window's numbers: fitting, capacitor, offense, defense, navigation, targeting, drones. */
-export function FitStats({ data, skills, onSkills }: {
+export function FitStats({ data, skills, onSkills, boosts, onBoosts, statesChanged, onResetStates }: {
   data: FitStatsResponse | null;
   skills: 'pilot' | 'all5';
   onSkills: (s: 'pilot' | 'all5') => void;
+  boosts?: BoostChoice;
+  onBoosts?: (b: BoostChoice) => void;
+  /** Some module states were changed in the ring; offers a reset. */
+  statesChanged?: boolean;
+  onResetStates?: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const nf = (n: number, digits = 0) => new Intl.NumberFormat(i18n.language, { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(n);
@@ -18,6 +25,9 @@ export function FitStats({ data, skills, onSkills }: {
           disabled={data !== null && !data.pilotAvailable} onClick={() => onSkills('pilot')}>{t('stats.yourSkills')}</button>
         <button type="button" className={`btn btn-small${skills === 'all5' ? ' btn-on' : ''}`} aria-pressed={skills === 'all5'}
           onClick={() => onSkills('all5')}>{t('stats.allFive')}</button>
+        {statesChanged && onResetStates && (
+          <button type="button" className="btn btn-small" onClick={onResetStates}>{t('stats.resetStates')}</button>
+        )}
       </div>
       {data && !data.pilotAvailable && <p className="muted small">{t('stats.pilotUnavailable')}</p>}
       {!data && <p className="muted small">{t('app.loading')}</p>}
@@ -40,10 +50,14 @@ export function FitStats({ data, skills, onSkills }: {
                 : t('stats.lastsFor', { time: formatClock(t, s.capacitor.lastsSeconds ?? 0) })} />
           </Block>
           <Block title={t('stats.offense')}>
-            <Row label={t('stats.dps')} value={nf(s.offense.weaponDps + s.offense.droneDps, 1)} strong />
+            <Row label={t('stats.dps')} value={nf(s.offense.weaponDps + s.offense.droneDps + s.offense.fighterDps, 1)} strong />
             <Row label={t('stats.weapons')} value={`${nf(s.offense.weaponDps, 1)} · ${t('stats.volley')} ${nf(s.offense.weaponVolley)}`} />
             <Row label={t('stats.sustained')} value={nf(s.offense.weaponDpsSustained, 1)} />
+            {s.offense.weaponDpsSpooled !== null && (
+              <Row label={t('stats.spooled')} value={t('stats.spooledValue', { dps: nf(s.offense.weaponDpsSpooled, 1), time: nf(s.offense.spoolSeconds ?? 0, 0) })} />
+            )}
             <Row label={t('stats.drones')} value={nf(s.offense.droneDps, 1)} />
+            {s.fighters.tubes.total > 0 && <Row label={t('stats.fighters')} value={nf(s.offense.fighterDps, 1)} />}
           </Block>
           <Block title={t('stats.defense')}>
             <Row label={t('stats.ehp')} value={nf(s.defense.ehp)} strong />
@@ -85,9 +99,15 @@ export function FitStats({ data, skills, onSkills }: {
               <Row label={t('stats.activeDrones')} value={nf(s.drones.active)} />
             </Block>
           )}
+          {s.fighters.tubes.total > 0 && (
+            <Block title={t('stats.fighters')}>
+              <Meter label={t('stats.fighterTubes')} bar={s.fighters.tubes} unit="" nf={nf} />
+            </Block>
+          )}
         </div>
       )}
       {s && s.targets.length > 0 && <Targets rows={s.targets} nf={nf} />}
+      {boosts && onBoosts && <Boosts choice={boosts} onChange={onBoosts} applied={s?.boosts.length ?? 0} />}
       {s && <p className="muted small">{t('stats.note')}</p>}
     </section>
   );
@@ -165,5 +185,59 @@ function Targets({ rows, nf }: { rows: TargetRow[]; nf: Nf }) {
         </tbody>
       </table>
     </div>
+  );
+}
+
+const FAMILIES: BurstFamily[] = ['shield', 'armor', 'skirmish', 'information'];
+
+/** Fleet boosts: which burst charges, from which hull, with or without a mindlink. */
+function Boosts({ choice, onChange, applied }: { choice: BoostChoice; onChange: (b: BoostChoice) => void; applied: number }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(choice.charges.length > 0);
+  const opts = useApi<BoostOptions>(open ? '/api/fits/boost-options' : null);
+  const toggle = (id: number) => onChange({
+    ...choice, charges: choice.charges.includes(id) ? choice.charges.filter((c) => c !== id) : [...choice.charges, id],
+  });
+  const groups = [...new Set(opts.data?.ships.map((s) => s.group) ?? [])];
+  return (
+    <details className="boosts" open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+      <summary>{t('stats.boosts')}{choice.charges.length > 0 && ` (${applied})`}</summary>
+      {open && !opts.data && <p className="muted small">{t('app.loading')}</p>}
+      {opts.data && (
+        <>
+          <div className="boost-families">
+            {FAMILIES.map((f) => (
+              <fieldset key={f}>
+                <legend>{t(`stats.family.${f}`)}</legend>
+                {opts.data!.charges.filter((c) => c.family === f).map((c) => (
+                  <label key={c.typeId}>
+                    <input type="checkbox" checked={choice.charges.includes(c.typeId)} onChange={() => toggle(c.typeId)} />
+                    {c.name}
+                  </label>
+                ))}
+              </fieldset>
+            ))}
+          </div>
+          <div className="boost-ship">
+            <label>
+              {t('stats.boosterShip')}
+              <select className="select" value={choice.booster ?? ''} onChange={(e) => onChange({ ...choice, booster: e.target.value ? Number(e.target.value) : null })}>
+                <option value="">{t('stats.noHullBonus')}</option>
+                {groups.map((g) => (
+                  <optgroup key={g} label={g}>
+                    {opts.data!.ships.filter((s) => s.group === g).map((s) => <option key={s.typeId} value={s.typeId}>{s.name}</option>)}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+            <label>
+              <input type="checkbox" checked={choice.mindlink} onChange={(e) => onChange({ ...choice, mindlink: e.target.checked })} />
+              {t('stats.mindlink')}
+            </label>
+          </div>
+          <p className="muted small">{t('stats.boostNote')}</p>
+        </>
+      )}
+    </details>
   );
 }

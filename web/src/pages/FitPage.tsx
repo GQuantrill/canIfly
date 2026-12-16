@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
-import type { DoctrineDetail, FitCheck, FitDetail, Gap, SkillLevel, FitStatsResponse } from '../api/types';
+import { nextState, defaultState, statsQuery } from '../lib/fitting';
+import type { DoctrineDetail, FitCheck, FitDetail, Gap, SkillLevel, FitStatsResponse, BoostChoice, FitLayout, ModuleState } from '../api/types';
 import { groupSkills, useCollapsed } from '../lib/skills';
 import { useApi, errorCode, type ApiState } from '../lib/useApi';
 import { formatDuration, levelLabel, shipRender, typeIcon } from '../lib/format';
@@ -202,7 +203,9 @@ export function FitPage() {
   const [error, setError] = useState<string | null>(null);
   const check = useApi<FitCheck>(`/api/doctrines/fits/${fitId}/check`);
   const [statSkills, setStatSkills] = useState<'pilot' | 'all5'>('pilot');
-  const stats = useApi<FitStatsResponse>(`/api/doctrines/fits/${fitId}/stats?skills=${statSkills}`);
+  const [states, setStates] = useState<Record<string, ModuleState>>({});
+  const [boosts, setBoosts] = useState<BoostChoice>({ charges: [], booster: null, mindlink: false });
+  const stats = useApi<FitStatsResponse>(`/api/doctrines/fits/${fitId}/stats?skills=${statSkills}${statsQuery(states, boosts)}`);
 
   const items = useMemo(() => fit.data?.items ?? [], [fit.data]);
   if (fit.error) return <main className="page"><ApiMessage code={fit.error} /><Link to="/">{t('doctrine.back')}</Link></main>;
@@ -210,6 +213,18 @@ export function FitPage() {
   const f = fit.data;
   const canManage = doctrine.data?.canManage ?? false;
   const refresh = () => { fit.reload(); stats.reload(); check.reload(); };
+
+  // Click a module in the ring: step its state; back at its default it drops out of the query.
+  const cycleState = (layout: FitLayout, key: string) => {
+    const m = Object.values(layout.modules).flat().find((x) => x?.key === key);
+    if (!m) return;
+    setStates((s) => {
+      const next = nextState(m, s[key] ?? defaultState(m));
+      const copy = { ...s };
+      if (next === defaultState(m)) delete copy[key]; else copy[key] = next;
+      return copy;
+    });
+  };
 
   const rename = (e: React.FormEvent) => {
     e.preventDefault();
@@ -228,7 +243,8 @@ export function FitPage() {
       <Link to={`/doctrines/${f.doctrineId}`} className="small">{doctrine.data?.name ?? t('doctrine.backToDoctrine')}</Link>
       <div className="fit-head">
         {f.layout
-          ? <FittingRing shipTypeId={f.ship.typeId} shipName={f.ship.name} layout={f.layout} missing={stats.data?.missing} />
+          ? <FittingRing shipTypeId={f.ship.typeId} shipName={f.ship.name} layout={f.layout} missing={stats.data?.missing}
+              states={states} onCycle={(key) => cycleState(f.layout!, key)} />
           : <img className="ship-render" alt="" src={shipRender(f.ship.typeId, 128)} />}
         <div>
           {mode === 'rename' ? (
@@ -248,7 +264,8 @@ export function FitPage() {
             </div>
           )}
           {stats.error ? <ApiMessage code={stats.error} />
-            : <FitStats data={stats.loading ? null : stats.data} skills={stats.data?.skills ?? statSkills} onSkills={setStatSkills} />}
+            : <FitStats data={stats.data} skills={stats.data?.skills ?? statSkills} onSkills={setStatSkills}
+                boosts={boosts} onBoosts={setBoosts} statesChanged={Object.keys(states).length > 0} onResetStates={() => setStates({})} />}
         </div>
       </div>
       <ApiMessage code={error} />

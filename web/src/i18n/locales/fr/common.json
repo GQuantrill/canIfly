@@ -165,7 +165,14 @@
     },
     "cannotUse": "Pas encore utilisable",
     "youHave": "vous avez {{level}}",
-    "trainedOf": "{{trained}} sur {{total}}"
+    "trainedOf": "{{trained}} sur {{total}}",
+    "state": {
+      "active": "Actif",
+      "overheated": "Surchauffé",
+      "online": "En ligne",
+      "offline": "Hors ligne"
+    },
+    "clickToCycle": "Cliquez pour changer : actif, surchauffé, en ligne, hors ligne"
   },
   "apiErrors": {
     "scope_missing": "canIfly n'a pas l'autorisation de lire vos compétences. Déconnectez-vous puis reconnectez-vous pour l'accorder.",
@@ -216,7 +223,7 @@
     "allFive": "Toutes compétences V",
     "pilotUnavailable": "Vos compétences n'ont pas pu être chargées : ces valeurs supposent toutes les compétences au niveau V.",
     "unavailable": "Pas encore de statistiques pour ce vaisseau : le serveur charge encore les données du jeu.",
-    "note": "Estimé comme dans Pyfa, avec tous les modules actifs et les charges chargées. Sans bonus de flotte ni surchauffe.",
+    "note": "Estimé comme dans Pyfa. Les modules démarrent actifs avec leurs charges ; cliquez sur l'un d'eux dans l'anneau pour le changer.",
     "fitting": "Fitting",
     "cpu": "CPU",
     "power": "Réseau d'alimentation",
@@ -286,6 +293,22 @@
       "remoteCap": "Capaciteur à distance",
       "disruptor": "Perturbateur d'armes",
       "other": "Autre"
-    }
+    },
+    "resetStates": "Réinitialiser les modules",
+    "spooled": "Montée en puissance complète",
+    "spooledValue": "{{dps}} après {{time}} s",
+    "fighters": "Chasseurs",
+    "fighterTubes": "Escadrons",
+    "boosts": "Bonus de flotte",
+    "family": {
+      "shield": "Bouclier",
+      "armor": "Blindage",
+      "skirmish": "Escarmouche",
+      "information": "Information"
+    },
+    "boosterShip": "Booster",
+    "noHullBonus": "Sans bonus de coque",
+    "mindlink": "Mindlink",
+    "boostNote": "Le booster a toutes les compétences au niveau V et des bursts Tech II."
   }
 }
