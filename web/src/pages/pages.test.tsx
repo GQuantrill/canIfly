@@ -480,3 +480,27 @@ describe('fit list with a dead active token', () => {
     expect(screen.queryByText('Unknown')).toBeNull();
   });
 });
+
+describe('editing levels', () => {
+  it('offers recommended levels above the minimum only, and none for a skill at V', async () => {
+    const { MemoryRouter: R } = await import('react-router-dom');
+    localStorage.setItem('canifly.panels', JSON.stringify({ skills: true }));
+    const lvl = (skillId: number, name: string, min: number) => ({ skillId, name, group: 'Gunnery', required: min, min, recommended: null });
+    mockApi({
+      '/api/doctrines/fits/7': { id: 7, doctrineId: 1, name: 'F', ship: rm(587, 'Rifter'), eft: '[Rifter, F]', items: [], updatedAt: 'x',
+        skills: [lvl(1, 'Gunnery', 5), lvl(2, 'Small Projectile Turret', 3)], optional: { eft: '', items: [] },
+        doctrine: { name: 'D', canManage: true, roleSuggestions: [] } },
+    });
+    const { FitPage } = await import('./FitPage');
+    render(<R initialEntries={['/fits/7']}><Routes><Route path="/fits/:fitId" element={<FitPage />} /></Routes></R>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit levels' }));
+    const row = (name: string) => screen.getByText(name, { selector: 'td' }).closest('tr')!;
+    expect(row('Gunnery').querySelectorAll('select')).toHaveLength(1); // minimum only
+    const rec = row('Small Projectile Turret').querySelectorAll('select')[1];
+    expect([...rec.options].map((o) => o.textContent)).toEqual(['-', 'IV', 'V']);
+    // Raising the minimum to V takes the recommended level away.
+    fireEvent.change(rec, { target: { value: '4' } });
+    fireEvent.change(row('Small Projectile Turret').querySelectorAll('select')[0], { target: { value: '5' } });
+    expect(row('Small Projectile Turret').querySelectorAll('select')).toHaveLength(1);
+  });
+});

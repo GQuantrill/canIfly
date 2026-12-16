@@ -443,7 +443,10 @@ doctrinesRouter.put('/fits/:fitId(\\d+)/skills', async (req, res) => {
       res.status(400).json({ error: 'bad_request' });
       return;
     }
-    changes.set(s.skillId, { min: s.min as number, recommended: (s.recommended as number | null | undefined) ?? null });
+    // A recommended level no higher than the minimum adds nothing: stored as none
+    // (lower is still refused below).
+    const rec = (s.recommended as number | null | undefined) ?? null;
+    changes.set(s.skillId, { min: s.min as number, recommended: rec !== null && rec === s.min ? null : rec });
   }
   // Only real skills can be added.
   const { rows: known } = await db.query<{ type_id: number }>(

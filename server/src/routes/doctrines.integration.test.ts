@@ -190,6 +190,10 @@ describe.skipIf(!dbReady)('doctrine routes (integration)', () => {
     expect(by['Small Projectile Turret']).toMatchObject({ required: 2, min: 4, recommended: 5 });
     expect(by.Cybernetics).toMatchObject({ required: 0, min: 0, recommended: 3 });
 
+    // A recommended level equal to the minimum (V and V) is stored as none.
+    const five = await put([{ skillId: 3301, min: 5, recommended: 5 }]);
+    expect(five.body.skills.find((s: { name: string }) => s.name === 'Small Projectile Turret')).toMatchObject({ min: 5, recommended: null });
+
     // Removing the hand-added skill.
     const removed = await put([{ skillId: 3411, min: 0, recommended: null }]);
     expect(removed.body.skills.some((s: { name: string }) => s.name === 'Cybernetics')).toBe(false);

@@ -111,7 +111,8 @@ function SkillTable({ fit, canManage, onSaved, gaps }: {
   const set = (s: SkillLevel, v: Partial<{ min: number; recommended: number | null }>) =>
     setDraft((d) => {
       const next = { ...value(s), ...v };
-      if (next.recommended !== null && next.recommended < next.min) next.recommended = null;
+      // Recommended is above the minimum or none (so none at all once the minimum is V).
+      if (next.recommended !== null && next.recommended <= next.min) next.recommended = null;
       return { ...d, [s.skillId]: next };
     });
 
@@ -166,13 +167,13 @@ function SkillTable({ fit, canManage, onSaved, gaps }: {
                       ) : v.min > 0 ? levelLabel(v.min) : ''}
                     </td>
                     <td>
-                      {draft ? (
+                      {draft ? (v.min < 5 && (
                         <select className="select" aria-label={t('fit.recommended')} value={v.recommended ?? ''}
                           onChange={(e) => set(s, { recommended: e.target.value === '' ? null : Number(e.target.value) })}>
                           <option value="">-</option>
-                          {levels(Math.max(1, v.min)).map((n) => <option key={n} value={n}>{levelLabel(n)}</option>)}
+                          {levels(v.min + 1).map((n) => <option key={n} value={n}>{levelLabel(n)}</option>)}
                         </select>
-                      ) : v.recommended ? levelLabel(v.recommended) : ''}
+                      )) : v.recommended ? levelLabel(v.recommended) : ''}
                     </td>
                   </tr>
                 );
