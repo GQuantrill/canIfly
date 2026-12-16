@@ -221,7 +221,8 @@
       "withOptional": "包括可选物品",
       "done": "已保存为“{{name}}”到 {{character}} 的装配。",
       "granted": "已授权：现在可以将装配保存到 EVE。",
-      "grantHint": "EVE 会请你允许 canIfly 为你的角色保存装配。"
+      "grantHint": "EVE 会请你允许 canIfly 为你的角色保存装配。",
+      "grantFailed": "EVE 未授予 canIfly 保存装配的权限。如果你已同意，可能是本站的 EVE 应用尚不支持。"
     }
   },
   "apiErrors": {

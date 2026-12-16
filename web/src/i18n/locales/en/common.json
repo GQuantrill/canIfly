@@ -221,7 +221,8 @@
       "withOptional": "Include optional items",
       "done": "Saved as \"{{name}}\" in {{character}}'s fittings.",
       "granted": "Permission granted: you can save fits to EVE now.",
-      "grantHint": "EVE will ask you to let canIfly save fittings for your character."
+      "grantHint": "EVE will ask you to let canIfly save fittings for your character.",
+      "grantFailed": "EVE didn't give canIfly permission to save fittings. If you allowed it, this site's EVE application may not support it yet."
     }
   },
   "apiErrors": {

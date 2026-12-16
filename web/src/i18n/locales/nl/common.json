@@ -221,7 +221,8 @@
       "withOptional": "Optionele items meenemen",
       "done": "Opgeslagen als \"{{name}}\" in de fittings van {{character}}.",
       "granted": "Toestemming gegeven: je kunt fits nu in EVE opslaan.",
-      "grantHint": "EVE vraagt of canIfly fittings voor je personage mag opslaan."
+      "grantHint": "EVE vraagt of canIfly fittings voor je personage mag opslaan.",
+      "grantFailed": "EVE gaf canIfly geen toestemming om fittings op te slaan. Als je het toestond, ondersteunt de EVE-applicatie van deze site het misschien nog niet."
     }
   },
   "apiErrors": {

@@ -60,10 +60,11 @@ const ACCESS_ALLIANCE_IDS = parseIdList(process.env.ACCESS_ALLIANCE_IDS);
 // Daily check for a new CCP SDE build (re-imports only when it changed). On
 // unless SDE_AUTO_UPDATE is 0/false/no/off. SDE_CHECK_UTC (HH:MM, default
 // 11:30) is when: EVE downtime is 11:00 and CCP publishes the SDE soon after.
-// EVE_SAVE_FITTINGS=1: "Save to EVE" (needs esi-fittings.write_fittings on the
-// EVE application). Off by default, so an install never asks for a scope its
-// application doesn't allow.
-const SAVE_FITTINGS = /^(1|true|yes|on)$/i.test((process.env.EVE_SAVE_FITTINGS ?? '').trim());
+// "Save to EVE" (needs esi-fittings.write_fittings on the EVE application).
+// On unless EVE_SAVE_FITTINGS is 0/false/no/off. Only a pilot pressing the
+// button ever asks for the scope, so plain sign-in works on an application
+// without it.
+const SAVE_FITTINGS = !/^(0|false|no|off)$/i.test((process.env.EVE_SAVE_FITTINGS ?? '').trim());
 const SDE_AUTO_UPDATE = !/^(0|false|no|off)$/i.test((process.env.SDE_AUTO_UPDATE ?? '').trim());
 function parseHhmm(raw: string | undefined): { hour: number; minute: number } {
   const v = (raw ?? '').trim();

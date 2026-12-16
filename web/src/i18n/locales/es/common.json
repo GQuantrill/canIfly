@@ -221,7 +221,8 @@
       "withOptional": "Incluir objetos opcionales",
       "done": "Guardado como \"{{name}}\" en los fittings de {{character}}.",
       "granted": "Permiso concedido: ya puedes guardar fits en EVE.",
-      "grantHint": "EVE te pedirá que permitas a canIfly guardar fittings para tu personaje."
+      "grantHint": "EVE te pedirá que permitas a canIfly guardar fittings para tu personaje.",
+      "grantFailed": "EVE no dio permiso a canIfly para guardar fittings. Si lo permitiste, puede que la aplicación EVE de este sitio aún no lo admita."
     }
   },
   "apiErrors": {

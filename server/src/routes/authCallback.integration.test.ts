@@ -140,6 +140,18 @@ describe.skipIf(!dbReady)('the save-fittings permission (integration)', () => {
     }
   });
 
+  it('returns to the fit page with a reason when EVE sends no code back', async () => {
+    cfg.saveFittings = true;
+    await agent.post('/test/login').send({ userId: main });
+    const go = await agent.get('/auth/grant-fittings?returnTo=/fits/12');
+    const state = new URL(go.headers.location).searchParams.get('state');
+    // A wrong state is still refused outright.
+    expect((await agent.get('/auth/callback?error=invalid_scope&state=nope')).status).toBe(400);
+    const back = await agent.get(`/auth/callback?error=invalid_scope&state=${state}`);
+    expect(back.headers.location).toMatch(/\/fits\/12\?grant_error=1$/);
+    expect((await agent.get('/auth/me')).body.user.characterId).toBe(5001); // still signed in
+  });
+
   it('is refused when signed out or turned off', async () => {
     cfg.saveFittings = true;
     expect((await agent.get('/auth/grant-fittings?returnTo=/fits/1')).headers.location).not.toContain('login.eveonline.com');

@@ -221,7 +221,8 @@
       "withOptional": "Inclure les objets optionnels",
       "done": "Enregistré sous « {{name}} » dans les fittings de {{character}}.",
       "granted": "Autorisation accordée : vous pouvez enregistrer des fits dans EVE.",
-      "grantHint": "EVE vous demandera d'autoriser canIfly à enregistrer des fittings pour votre personnage."
+      "grantHint": "EVE vous demandera d'autoriser canIfly à enregistrer des fittings pour votre personnage.",
+      "grantFailed": "EVE n'a pas autorisé canIfly à enregistrer des fittings. Si vous l'avez accepté, l'application EVE de ce site ne le permet peut-être pas encore."
     }
   },
   "apiErrors": {

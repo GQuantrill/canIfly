@@ -221,7 +221,8 @@
       "withOptional": "任意アイテムを含める",
       "done": "{{character}} のフィッティングに「{{name}}」として保存しました。",
       "granted": "許可されました：フィットを EVE に保存できます。",
-      "grantHint": "EVE で canIfly にキャラクターのフィッティング保存を許可するよう求められます。"
+      "grantHint": "EVE で canIfly にキャラクターのフィッティング保存を許可するよう求められます。",
+      "grantFailed": "EVE は canIfly にフィッティング保存の許可を与えませんでした。許可した場合は、このサイトの EVE アプリケーションがまだ対応していない可能性があります。"
     }
   },
   "apiErrors": {

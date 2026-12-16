@@ -365,7 +365,7 @@ export function FitPage() {
         </div>
         {mode === 'view' && (
           <div className="row fit-title-actions">
-            <SaveToEve fitId={f.id} hasOptional={f.optional.items.length > 0} granted={params.get('granted') === '1'} />
+            <SaveToEve fitId={f.id} hasOptional={f.optional.items.length > 0} granted={params.get('granted') === '1'} grantFailed={params.get('grant_error') === '1'} />
             {canManage && <>
               <button className="btn" onClick={() => { setName(f.name); setRole(f.role ?? ''); setMode('rename'); }}>{t('common.edit')}</button>
               <button className="btn" onClick={() => setMode('replace')}>{t('fit.replace')}</button>

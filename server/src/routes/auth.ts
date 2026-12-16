@@ -86,8 +86,20 @@ authRouter.get('/grant-fittings', async (req, res) => {
 
 // GET /auth/callback: EVE SSO returns here.
 authRouter.get('/callback', async (req: Request, res: Response) => {
-  const { code, state } = req.query as Record<string, string | undefined>;
+  const { code, state, error } = req.query as Record<string, string | undefined>;
   const expected = req.session.oauthState;
+  // EVE sent the pilot back without a code (they declined, or the EVE
+  // application doesn't allow a scope asked for): back where they started,
+  // with a reason, rather than a bare error. The state must still match.
+  if (!code && error && state && expected && state === expected) {
+    delete req.session.oauthState;
+    const back = fitPath(req.session.returnTo);
+    const adding = req.session.addToAccount !== undefined;
+    delete req.session.addToAccount;
+    delete req.session.returnTo;
+    res.redirect(back ? `${config.frontendUrl}${back}?grant_error=1` : `${config.frontendUrl}/?${adding ? 'add_error' : 'error'}=sso_failed`);
+    return;
+  }
   if (!code || !state || !expected || state !== expected) {
     res.status(400).json({ error: 'Invalid OAuth state' });
     return;
