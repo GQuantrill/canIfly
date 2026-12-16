@@ -164,7 +164,8 @@
       "subsystem": "Subsystem slot"
     },
     "cannotUse": "Kun je nog niet gebruiken",
-    "youHave": "jij hebt {{level}}"
+    "youHave": "jij hebt {{level}}",
+    "trainedOf": "{{trained}} van {{total}}"
   },
   "apiErrors": {
     "scope_missing": "canIfly heeft geen toestemming om je skills te lezen. Log uit en weer in om die te geven.",
@@ -215,7 +216,7 @@
     "allFive": "Alle skills V",
     "pilotUnavailable": "Je skills konden niet worden geladen, dus dit gaat uit van alle skills op V.",
     "unavailable": "Nog geen waarden voor dit schip: de server laadt de spelgegevens nog.",
-    "note": "Geschat zoals Pyfa, met alle modules actief en geladen munitie. Zonder fleetboosts, overheaten en effecten op andere schepen.",
+    "note": "Geschat zoals Pyfa, met alle modules actief en geladen munitie. Zonder fleetboosts en overheaten.",
     "fitting": "Fitting",
     "cpu": "CPU",
     "power": "Powergrid",

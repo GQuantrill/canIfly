@@ -313,3 +313,23 @@ describe('foldable headings', () => {
     expect(screen.getByRole('button', { name: /DPS/ }).getAttribute('aria-expanded')).toBe('false');
   });
 });
+
+import { SkillGroupHeader } from '../components/SkillGroup';
+
+describe('skill group heading', () => {
+  const head = (trained?: number) => render(<table><tbody>
+    <SkillGroupHeader group="Armor" count={2} trained={trained} open columns={3} onToggle={() => {}} />
+  </tbody></table>);
+  it('shows trained of total when the pilot is known', () => {
+    head(1);
+    expect(screen.getByRole('button').textContent).toBe('▾ Armor (1 of 2)');
+  });
+  it('marks a fully trained group', () => {
+    head(2);
+    expect(screen.getByText('(2 of 2)').className).toContain('group-done');
+  });
+  it('falls back to the count without pilot skills', () => {
+    head();
+    expect(screen.getByRole('button').textContent).toBe('▾ Armor (2)');
+  });
+});

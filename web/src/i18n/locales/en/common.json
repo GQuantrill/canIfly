@@ -164,7 +164,8 @@
       "subsystem": "Subsystem slot"
     },
     "cannotUse": "You can't use this yet",
-    "youHave": "you have {{level}}"
+    "youHave": "you have {{level}}",
+    "trainedOf": "{{trained}} of {{total}}"
   },
   "apiErrors": {
     "scope_missing": "canIfly doesn't have permission to read your skills. Log out and log in again to grant it.",
@@ -215,7 +216,7 @@
     "allFive": "All skills V",
     "pilotUnavailable": "Your skills couldn't be loaded, so these use all skills at V.",
     "unavailable": "No stats for this ship yet: the server is still loading the game data.",
-    "note": "Estimated like Pyfa, with every module active and loaded charges. Leaves out fleet boosts, overheating and effects on other ships.",
+    "note": "Estimated like Pyfa, with every module active and loaded charges. Leaves out fleet boosts and overheating.",
     "fitting": "Fitting",
     "cpu": "CPU",
     "power": "Powergrid",

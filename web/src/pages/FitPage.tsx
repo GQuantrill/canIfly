@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import type { DoctrineDetail, FitCheck, FitDetail, Gap, SkillLevel, FitStatsResponse } from '../api/types';
 import { groupSkills, useCollapsed } from '../lib/skills';
-import { useApi, errorCode } from '../lib/useApi';
+import { useApi, errorCode, type ApiState } from '../lib/useApi';
 import { formatDuration, levelLabel, shipRender, typeIcon } from '../lib/format';
 import { StatusBadge } from '../components/StatusBadge';
 import { ApiMessage } from '../components/ApiMessage';
@@ -44,9 +44,8 @@ function GapTable({ gaps, alpha }: { gaps: Gap[]; alpha: boolean }) {
   );
 }
 
-function PilotStatus({ fitId }: { fitId: number }) {
+function PilotStatus({ check }: { check: ApiState<FitCheck> }) {
   const { t } = useTranslation();
-  const check = useApi<FitCheck>(`/api/doctrines/fits/${fitId}/check`);
   if (check.error) return <ApiMessage code={check.error} />;
   if (!check.data) return <p className="muted">{t('status.checking')}</p>;
   const c = check.data;
@@ -75,7 +74,11 @@ function PilotStatus({ fitId }: { fitId: number }) {
 type Draft = Record<number, { min: number; recommended: number | null }>;
 
 
-function SkillTable({ fit, canManage, onSaved }: { fit: FitDetail; canManage: boolean; onSaved: () => void }) {
+function SkillTable({ fit, canManage, onSaved, unmet }: {
+  fit: FitDetail; canManage: boolean; onSaved: () => void;
+  /** Skills below the minimum for this pilot; null while unknown (no trained counts then). */
+  unmet: Set<number> | null;
+}) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [added, setAdded] = useState<SkillLevel[]>([]);
@@ -123,7 +126,8 @@ function SkillTable({ fit, canManage, onSaved }: { fit: FitDetail; canManage: bo
           const open = isOpen(group);
           return (
             <tbody key={group}>
-              <SkillGroupHeader group={group} count={skills.length} open={open} columns={3} onToggle={() => toggle(group)} />
+              <SkillGroupHeader group={group} count={skills.length} open={open} columns={3} onToggle={() => toggle(group)}
+                trained={unmet ? skills.filter((s) => !unmet.has(s.skillId)).length : undefined} />
               {open && skills.map((s) => {
                 const v = value(s);
                 return (
@@ -196,7 +200,7 @@ export function FitPage() {
   const [name, setName] = useState('');
   const [role, setRole] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [checkKey, setCheckKey] = useState(0);
+  const check = useApi<FitCheck>(`/api/doctrines/fits/${fitId}/check`);
   const [statSkills, setStatSkills] = useState<'pilot' | 'all5'>('pilot');
   const stats = useApi<FitStatsResponse>(`/api/doctrines/fits/${fitId}/stats?skills=${statSkills}`);
 
@@ -205,7 +209,7 @@ export function FitPage() {
   if (!fit.data) return <main className="page muted">{t('app.loading')}</main>;
   const f = fit.data;
   const canManage = doctrine.data?.canManage ?? false;
-  const refresh = () => { fit.reload(); stats.reload(); setCheckKey((k) => k + 1); };
+  const refresh = () => { fit.reload(); stats.reload(); check.reload(); };
 
   const rename = (e: React.FormEvent) => {
     e.preventDefault();
@@ -257,11 +261,12 @@ export function FitPage() {
       )}
 
       <h3>{t('fit.yourSkills')}</h3>
-      <PilotStatus key={checkKey} fitId={f.id} />
+      <PilotStatus check={check} />
 
       <h3>{t('fit.skills')}</h3>
       {f.skills.length === 0 && !canManage ? <p className="muted">{t('fit.noSkills')}</p>
-        : <SkillTable key={f.updatedAt} fit={f} canManage={canManage} onSaved={refresh} />}
+        : <SkillTable key={f.updatedAt} fit={f} canManage={canManage} onSaved={refresh}
+          unmet={check.data ? new Set(check.data.missingMin.map((g) => g.skillId)) : null} />}
 
       <h3>{t('fit.items')}</h3>
       <ul className="item-list">

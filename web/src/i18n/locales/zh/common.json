@@ -164,7 +164,8 @@
       "subsystem": "子系统槽"
     },
     "cannotUse": "你还无法使用",
-    "youHave": "你的等级 {{level}}"
+    "youHave": "你的等级 {{level}}",
+    "trainedOf": "{{trained}}/{{total}}"
   },
   "apiErrors": {
     "scope_missing": "canIfly 没有读取你技能的权限。请退出后重新登录以授权。",
@@ -215,7 +216,7 @@
     "allFive": "全部技能 V",
     "pilotUnavailable": "无法读取你的技能，因此按全部技能 V 级计算。",
     "unavailable": "暂无此舰船的属性：服务器仍在加载游戏数据。",
-    "note": "按 Pyfa 方式估算，所有装备均为激活状态并装填弹药。不包含舰队加成、超载以及对其他舰船的效果。",
+    "note": "按 Pyfa 方式估算，所有装备均为激活状态并装填弹药。不包含舰队加成和超载。",
     "fitting": "装配",
     "cpu": "CPU",
     "power": "能量栅格",

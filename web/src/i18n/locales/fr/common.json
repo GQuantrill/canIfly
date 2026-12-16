@@ -164,7 +164,8 @@
       "subsystem": "Emplacement de sous-système"
     },
     "cannotUse": "Pas encore utilisable",
-    "youHave": "vous avez {{level}}"
+    "youHave": "vous avez {{level}}",
+    "trainedOf": "{{trained}} sur {{total}}"
   },
   "apiErrors": {
     "scope_missing": "canIfly n'a pas l'autorisation de lire vos compétences. Déconnectez-vous puis reconnectez-vous pour l'accorder.",
@@ -215,7 +216,7 @@
     "allFive": "Toutes compétences V",
     "pilotUnavailable": "Vos compétences n'ont pas pu être chargées : ces valeurs supposent toutes les compétences au niveau V.",
     "unavailable": "Pas encore de statistiques pour ce vaisseau : le serveur charge encore les données du jeu.",
-    "note": "Estimé comme dans Pyfa, avec tous les modules actifs et les charges chargées. Sans bonus de flotte, surchauffe ni effets sur d'autres vaisseaux.",
+    "note": "Estimé comme dans Pyfa, avec tous les modules actifs et les charges chargées. Sans bonus de flotte ni surchauffe.",
     "fitting": "Fitting",
     "cpu": "CPU",
     "power": "Réseau d'alimentation",

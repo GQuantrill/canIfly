@@ -164,7 +164,8 @@
       "subsystem": "서브시스템 슬롯"
     },
     "cannotUse": "아직 사용할 수 없음",
-    "youHave": "보유 {{level}}"
+    "youHave": "보유 {{level}}",
+    "trainedOf": "{{total}}개 중 {{trained}}개"
   },
   "apiErrors": {
     "scope_missing": "canIfly에 스킬 읽기 권한이 없습니다. 로그아웃 후 다시 로그인해 권한을 허용하세요.",
@@ -215,7 +216,7 @@
     "allFive": "모든 스킬 V",
     "pilotUnavailable": "스킬을 불러올 수 없어 모든 스킬 V 기준으로 표시합니다.",
     "unavailable": "이 함선의 스탯이 아직 없습니다: 서버가 게임 데이터를 불러오는 중입니다.",
-    "note": "Pyfa처럼 모든 모듈을 활성화하고 탄약을 장전한 상태로 추정합니다. 함대 부스트, 과열, 다른 함선에 대한 효과는 제외됩니다.",
+    "note": "Pyfa처럼 모든 모듈을 활성화하고 탄약을 장전한 상태로 추정합니다. 함대 부스트와 과열은 제외됩니다.",
     "fitting": "피팅",
     "cpu": "CPU",
     "power": "파워그리드",

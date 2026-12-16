@@ -164,3 +164,4 @@ h3 { margin-top: 28px; }
 .target-table thead th { color: var(--text-secondary); }
 .target-table td.num { text-align: right; white-space: nowrap; }
 .fit-stats-targets { margin-top: 10px; }
+.group-done { color: var(--success); }

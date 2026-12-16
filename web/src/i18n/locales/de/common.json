@@ -164,7 +164,8 @@
       "subsystem": "Subsystem-Slot"
     },
     "cannotUse": "Kannst du noch nicht nutzen",
-    "youHave": "du hast {{level}}"
+    "youHave": "du hast {{level}}",
+    "trainedOf": "{{trained}} von {{total}}"
   },
   "apiErrors": {
     "scope_missing": "canIfly darf deine Skills nicht lesen. Melde dich ab und wieder an, um es zu erlauben.",
@@ -215,7 +216,7 @@
     "allFive": "Alle Skills V",
     "pilotUnavailable": "Deine Skills konnten nicht geladen werden, daher gelten alle Skills auf V.",
     "unavailable": "Noch keine Werte für dieses Schiff: Der Server lädt noch die Spieldaten.",
-    "note": "Geschätzt wie in Pyfa, mit allen Modulen aktiv und geladener Munition. Ohne Flottenboni, Überhitzen und Effekte auf andere Schiffe.",
+    "note": "Geschätzt wie in Pyfa, mit allen Modulen aktiv und geladener Munition. Ohne Flottenboni und Überhitzen.",
     "fitting": "Fitting",
     "cpu": "CPU",
     "power": "Energienetz",

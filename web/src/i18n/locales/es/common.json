@@ -164,7 +164,8 @@
       "subsystem": "Ranura de subsistema"
     },
     "cannotUse": "Aún no puedes usarlo",
-    "youHave": "tienes {{level}}"
+    "youHave": "tienes {{level}}",
+    "trainedOf": "{{trained}} de {{total}}"
   },
   "apiErrors": {
     "scope_missing": "canIfly no tiene permiso para leer tus habilidades. Cierra sesión y vuelve a entrar para concederlo.",
@@ -215,7 +216,7 @@
     "allFive": "Todas las habilidades a V",
     "pilotUnavailable": "No se pudieron cargar tus habilidades, así que se usan todas a nivel V.",
     "unavailable": "Aún no hay estadísticas para esta nave: el servidor sigue cargando los datos del juego.",
-    "note": "Estimado como en Pyfa, con todos los módulos activos y la munición cargada. No incluye bonificaciones de flota, sobrecalentamiento ni efectos sobre otras naves.",
+    "note": "Estimado como en Pyfa, con todos los módulos activos y la munición cargada. No incluye bonificaciones de flota ni sobrecalentamiento.",
     "fitting": "Fitting",
     "cpu": "CPU",
     "power": "Red eléctrica",
