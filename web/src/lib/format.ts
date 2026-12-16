@@ -15,6 +15,16 @@ export function formatDuration(t: TFunction, seconds: number): string {
   return parts.join(' ');
 }
 
+/** A short span as "1m 30s" (capacitor time and the like). */
+export function formatClock(t: TFunction, seconds: number): string {
+  const total = Math.max(0, Math.round(seconds));
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  if (m === 0) return t('time.s', { n: s });
+  if (m >= 60) return [t('time.h', { n: Math.floor(m / 60) }), t('time.m', { n: m % 60 })].join(' ');
+  return s ? `${t('time.m', { n: m })} ${t('time.s', { n: s })}` : t('time.m', { n: m });
+}
+
 /** Roman numerals are how EVE writes skill levels. */
 export const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V'] as const;
 export const levelLabel = (n: number) => ROMAN[Math.max(0, Math.min(5, n))];

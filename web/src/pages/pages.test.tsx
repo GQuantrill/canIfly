@@ -223,3 +223,64 @@ describe('doctrine groups', () => {
     expect(screen.queryAllByRole('heading', { level: 4 })).toHaveLength(0);
   });
 });
+
+import { FittingRing } from '../components/FittingRing';
+import { FitStats } from '../components/FitStats';
+import type { FitStatsResponse } from '../api/types';
+
+describe('FittingRing', () => {
+  const layout = {
+    slots: { high: 2, mid: 1, low: 0, rig: 0, subsystem: 0 },
+    modules: { high: [{ typeId: 1, name: 'Gun' }, { typeId: 2, name: 'Smartbomb' }], mid: [], low: [], rig: [], subsystem: [] },
+  };
+  it('marks what the pilot cannot use and explains it on hover', () => {
+    render(<FittingRing shipTypeId={587} shipName="Rifter" layout={layout}
+      missing={{ 2: [{ skillId: 9, name: 'Gunnery', level: 4, have: 2 }] }} />);
+    const blocked = screen.getByLabelText("Smartbomb (You can't use this yet)");
+    expect(blocked.className).toContain('fitting-slot-blocked');
+    expect(screen.getByLabelText('Gun').className).not.toContain('fitting-slot-blocked');
+    expect(screen.getByLabelText('Empty mid slot')).toBeTruthy();
+    fireEvent.mouseEnter(blocked);
+    const tip = screen.getByRole('tooltip');
+    expect(tip.textContent).toContain('Smartbomb');
+    expect(tip.textContent).toContain('High slot');
+    expect(tip.textContent).toContain('Gunnery IV');
+    expect(tip.textContent).toContain('you have II');
+    fireEvent.mouseEnter(screen.getByLabelText('Gun'));
+    expect(screen.getByRole('tooltip').textContent).not.toContain('Gunnery');
+  });
+});
+
+describe('FitStats', () => {
+  const bar = (used: number, total: number) => ({ used, total });
+  const layer = { hp: 1000, resists: [0.5, 0.4, 0.3, 0.2] as [number, number, number, number] };
+  const data: FitStatsResponse = {
+    skills: 'pilot', pilotAvailable: true, missing: {},
+    stats: {
+      fitting: { cpu: bar(170, 162.5), power: bar(40, 51.25), calibration: bar(0, 400), turrets: bar(3, 3), launchers: bar(0, 2) },
+      capacitor: { capacity: 312.5, rechargeSeconds: 93.75, usePerSecond: 10, stable: false, stablePercent: null, lastsSeconds: 95 },
+      offense: { weaponDps: 100, weaponVolley: 300, droneDps: 20 },
+      defense: { ehp: 5000, shield: layer, armor: layer, hull: layer, shieldRechargePerSecond: 15, repairPerSecond: { shield: 0, armor: 0, hull: 0 } },
+      navigation: { maxVelocity: 456.25, alignSeconds: 3.2, warpSpeed: 5, signatureRadius: 35, mass: 1067000 },
+      targeting: { maxRange: 28125, scanResolution: 825, maxTargets: 4, sensorStrength: 9.6 },
+      drones: { bandwidth: bar(0, 0), bay: bar(0, 0), active: 0 },
+    },
+  };
+  it('shows the numbers, flags over-CPU and a capacitor that runs dry, and switches skills', () => {
+    const onSkills = vi.fn();
+    render(<FitStats data={data} skills="pilot" onSkills={onSkills} />);
+    expect(screen.getByText('120.0')).toBeTruthy(); // total DPS
+    expect(screen.getByText('Lasts 1m 35s')).toBeTruthy();
+    expect(screen.getByLabelText('CPU').closest('.stat-meter')!.className).toContain('stat-bad');
+    expect(screen.getByLabelText('Powergrid').closest('.stat-meter')!.className).not.toContain('stat-bad');
+    expect(screen.getByText('456 m/s')).toBeTruthy();
+    expect(screen.queryByText('Drones in space')).toBeNull(); // no drone bay
+    fireEvent.click(screen.getByText('All skills V'));
+    expect(onSkills).toHaveBeenCalledWith('all5');
+  });
+  it('says when the pilot skills are unavailable', () => {
+    render(<FitStats data={{ ...data, skills: 'all5', pilotAvailable: false }} skills="all5" onSkills={() => {}} />);
+    expect(screen.getByText(/couldn't be loaded/)).toBeTruthy();
+    expect((screen.getByText('Your skills') as HTMLButtonElement).disabled).toBe(true);
+  });
+});

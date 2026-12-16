@@ -84,7 +84,8 @@
     "underMinute": "unter einer Minute",
     "d": "{{n}} T",
     "h": "{{n}} Std",
-    "m": "{{n}} Min"
+    "m": "{{n}} Min",
+    "s": "{{n}} s"
   },
   "common": {
     "save": "Speichern",
@@ -154,7 +155,16 @@
       "low": "Leerer Low-Slot",
       "rig": "Leerer Rig-Slot",
       "subsystem": "Leerer Subsystem-Slot"
-    }
+    },
+    "slotName": {
+      "high": "High-Slot",
+      "mid": "Mid-Slot",
+      "low": "Low-Slot",
+      "rig": "Rig-Slot",
+      "subsystem": "Subsystem-Slot"
+    },
+    "cannotUse": "Kannst du noch nicht nutzen",
+    "youHave": "du hast {{level}}"
   },
   "apiErrors": {
     "scope_missing": "canIfly darf deine Skills nicht lesen. Melde dich ab und wieder an, um es zu erlauben.",
@@ -197,5 +207,60 @@
     "eftReplaced": "neue Version eingefügt",
     "roleChanged": "Rolle {{before}} → {{after}}",
     "groupChanged": "Gruppe {{before}} → {{after}}"
+  },
+  "stats": {
+    "title": "Fitting-Werte",
+    "skillsUsed": "Für die Werte verwendete Skills",
+    "yourSkills": "Deine Skills",
+    "allFive": "Alle Skills V",
+    "pilotUnavailable": "Deine Skills konnten nicht geladen werden, daher gelten alle Skills auf V.",
+    "unavailable": "Noch keine Werte für dieses Schiff: Der Server lädt noch die Spieldaten.",
+    "note": "Geschätzt wie in Pyfa, mit allen Modulen aktiv und geladener Munition. Ohne Flottenboni, Überhitzen und Effekte auf andere Schiffe.",
+    "fitting": "Fitting",
+    "cpu": "CPU",
+    "power": "Energienetz",
+    "calibration": "Kalibrierung",
+    "turrets": "Geschütztürme",
+    "launchers": "Werfer",
+    "capacitor": "Energiespeicher",
+    "capacity": "Kapazität",
+    "capUse": "Verbrauch",
+    "capState": "Verlauf",
+    "stableAt": "Stabil bei {{pct}} %",
+    "lastsFor": "Hält {{time}}",
+    "offense": "Angriff",
+    "dps": "DPS",
+    "weapons": "Waffen",
+    "volley": "Salve",
+    "drones": "Drohnen",
+    "defense": "Verteidigung",
+    "ehp": "Effektive HP",
+    "hp": "HP",
+    "em": "EM",
+    "thermal": "Thermisch",
+    "kinetic": "Kinetisch",
+    "explosive": "Explosiv",
+    "emShort": "EM",
+    "thermalShort": "Th",
+    "kineticShort": "Ki",
+    "explosiveShort": "Ex",
+    "shield": "Schild",
+    "armor": "Panzerung",
+    "hull": "Struktur",
+    "shieldRecharge": "Passive Schildregeneration",
+    "repair": "Aktive Reparatur",
+    "navigation": "Navigation",
+    "speed": "Höchstgeschwindigkeit",
+    "align": "Ausrichtzeit",
+    "warp": "Warpgeschwindigkeit",
+    "signature": "Signaturradius",
+    "targeting": "Zielerfassung",
+    "range": "Erfassungsreichweite",
+    "scanRes": "Scanauflösung",
+    "maxTargets": "Max. Ziele",
+    "sensor": "Sensorstärke",
+    "bandwidth": "Bandbreite",
+    "droneBay": "Drohnenhangar",
+    "activeDrones": "Drohnen im All"
   }
 }

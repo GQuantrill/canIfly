@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
-import type { DoctrineDetail, FitCheck, FitDetail, Gap, SkillLevel } from '../api/types';
+import type { DoctrineDetail, FitCheck, FitDetail, Gap, SkillLevel, FitStatsResponse } from '../api/types';
 import { groupSkills, useCollapsed } from '../lib/skills';
 import { useApi, errorCode } from '../lib/useApi';
 import { formatDuration, levelLabel, shipRender, typeIcon } from '../lib/format';
@@ -13,6 +13,7 @@ import { SkillGroupHeader } from '../components/SkillGroup';
 import { EftForm } from './DoctrinePage';
 import { LabelInput } from '../components/LabelInput';
 import { FittingRing } from '../components/FittingRing';
+import { FitStats } from '../components/FitStats';
 
 function GapTable({ gaps, alpha }: { gaps: Gap[]; alpha: boolean }) {
   const { t, i18n } = useTranslation();
@@ -196,13 +197,15 @@ export function FitPage() {
   const [role, setRole] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [checkKey, setCheckKey] = useState(0);
+  const [statSkills, setStatSkills] = useState<'pilot' | 'all5'>('pilot');
+  const stats = useApi<FitStatsResponse>(`/api/doctrines/fits/${fitId}/stats?skills=${statSkills}`);
 
   const items = useMemo(() => fit.data?.items ?? [], [fit.data]);
   if (fit.error) return <main className="page"><ApiMessage code={fit.error} /><Link to="/">{t('doctrine.back')}</Link></main>;
   if (!fit.data) return <main className="page muted">{t('app.loading')}</main>;
   const f = fit.data;
   const canManage = doctrine.data?.canManage ?? false;
-  const refresh = () => { fit.reload(); setCheckKey((k) => k + 1); };
+  const refresh = () => { fit.reload(); stats.reload(); setCheckKey((k) => k + 1); };
 
   const rename = (e: React.FormEvent) => {
     e.preventDefault();
@@ -221,7 +224,7 @@ export function FitPage() {
       <Link to={`/doctrines/${f.doctrineId}`} className="small">{doctrine.data?.name ?? t('doctrine.backToDoctrine')}</Link>
       <div className="fit-head">
         {f.layout
-          ? <FittingRing shipTypeId={f.ship.typeId} shipName={f.ship.name} layout={f.layout} />
+          ? <FittingRing shipTypeId={f.ship.typeId} shipName={f.ship.name} layout={f.layout} missing={stats.data?.missing} />
           : <img className="ship-render" alt="" src={shipRender(f.ship.typeId, 128)} />}
         <div>
           {mode === 'rename' ? (
@@ -240,6 +243,8 @@ export function FitPage() {
               <ConfirmButton label={t('fit.delete')} confirmLabel={t('fit.confirmDelete')} onConfirm={remove} />
             </div>
           )}
+          {stats.error ? <ApiMessage code={stats.error} />
+            : <FitStats data={stats.loading ? null : stats.data} skills={stats.data?.skills ?? statSkills} onSkills={setStatSkills} />}
         </div>
       </div>
       <ApiMessage code={error} />

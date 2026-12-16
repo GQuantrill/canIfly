@@ -219,6 +219,36 @@ export const MIGRATIONS: { id: number; name: string; sql: string }[] = [
       );
     `,
   },
+  {
+    id: 8,
+    name: 'sde dogma',
+    // For the fit page's stats (a small dogma engine): attribute metadata,
+    // effects with their modifiers, and the attributes and effects of the
+    // types a fit can hold (ships, modules, charges, drones, implants,
+    // subsystems, skills and the character). Filled by the SDE import.
+    sql: `
+      CREATE TABLE sde_dogma_attributes (
+        id            INTEGER PRIMARY KEY,
+        name          TEXT NOT NULL,
+        default_value DOUBLE PRECISION NOT NULL,
+        stackable     BOOLEAN NOT NULL,
+        high_is_good  BOOLEAN NOT NULL
+      );
+      CREATE TABLE sde_dogma_effects (
+        id            INTEGER PRIMARY KEY,
+        name          TEXT NOT NULL,
+        category      SMALLINT NOT NULL,
+        duration_attr INTEGER,
+        discharge_attr INTEGER,
+        modifiers     JSONB NOT NULL
+      );
+      CREATE TABLE sde_type_dogma (
+        type_id INTEGER PRIMARY KEY,
+        attrs   JSONB NOT NULL,
+        effects INTEGER[] NOT NULL
+      );
+    `,
+  },
 ];
 
 const LOCK_KEY = 0x63_61_6e_31; // "can1"

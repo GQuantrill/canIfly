@@ -28,7 +28,7 @@ function fakeSde(build: number, extra: { types?: string[] } = {}): SdeSource {
       j({ _key: 53, categoryID: 7, name: name('Energy Weapon'), published: true }),
     ],
     'types.jsonl': [
-      j({ _key: 500, groupID: 25, name: name('Test Frigate'), published: true, metaGroupID: 1 }),
+      j({ _key: 500, groupID: 25, name: name('Test Frigate'), published: true, metaGroupID: 1, mass: 1000000 }),
       j({ _key: 600, groupID: 53, name: name('Test Gun'), published: true }),
       j({ _key: 10, groupID: 257, name: name('Frigate Skill'), published: true }),
       j({ _key: 11, groupID: 257, name: name('Spaceship Command'), published: true }),
@@ -37,12 +37,22 @@ function fakeSde(build: number, extra: { types?: string[] } = {}): SdeSource {
       ...(extra.types ?? []),
     ],
     'typeDogma.jsonl': [
-      j({ _key: 500, dogmaAttributes: req([[10, 3]]) }),
+      j({ _key: 500, dogmaAttributes: [...req([[10, 3]]), { attributeID: 37, value: 300 }], dogmaEffects: [{ effectID: 7, isDefault: false }] }),
       j({ _key: 600, dogmaAttributes: req([[12, 2], [11, 4]]) }),
       j({ _key: 10, dogmaAttributes: [...req([[11, 1]]), { attributeID: 275, value: 2 }, { attributeID: 180, value: 167 }, { attributeID: 181, value: 168 }] }),
       j({ _key: 11, dogmaAttributes: [{ attributeID: 275, value: 1 }, { attributeID: 180, value: 167 }, { attributeID: 181, value: 168 }] }),
       j({ _key: 12, dogmaAttributes: [{ attributeID: 275, value: 1 }, { attributeID: 180, value: 167 }, { attributeID: 181, value: 168 }] }),
       j({ _key: 999, dogmaAttributes: req([[11, 5]]) }), // type not in types.jsonl: ignored
+    ],
+    'dogmaAttributes.jsonl': [
+      j({ _key: 4, name: 'mass', defaultValue: 0, stackable: false, highIsGood: true }),
+      j({ _key: 37, name: 'maxVelocity', defaultValue: 0, stackable: false, highIsGood: true }),
+    ],
+    'dogmaEffects.jsonl': [
+      j({ _key: 7, name: 'speedBonus', effectCategoryID: 0, modifierInfo: [
+        { func: 'ItemModifier', domain: 'shipID', modifiedAttributeID: 37, modifyingAttributeID: 20, operation: 6 },
+        { func: 'EffectStopper', domain: 'target' },
+      ] }),
     ],
     'cloneGrades.jsonl': [
       j({ _key: 1, name: 'Alpha Caldari', skills: [{ typeID: 11, level: 4 }, { typeID: 12, level: 2 }] }),
@@ -64,6 +74,18 @@ async function withClient<T>(fn: (c: import('pg').PoolClient) => Promise<T>): Pr
 
 describe.skipIf(!dbReady)('SDE import (integration)', () => {
   beforeEach(truncateAll);
+
+  it('imports dogma for the stats engine', async () => {
+    await withClient((c) => importSde(c, fakeSde(111), 1));
+    const { rows: [ship] } = await db.query(`SELECT attrs, effects FROM sde_type_dogma WHERE type_id = 500`);
+    expect(ship.attrs).toMatchObject({ 4: 1000000, 37: 300 });
+    expect(ship.effects).toEqual([7]);
+    const { rows: [eff] } = await db.query(`SELECT name, category, modifiers FROM sde_dogma_effects WHERE id = 7`);
+    expect(eff).toEqual({ name: 'speedBonus', category: 0, modifiers: [
+      { func: 'ItemModifier', domain: 'shipID', modifiedAttributeID: 37, modifyingAttributeID: 20, operation: 6 }] });
+    const { rows: attrs } = await db.query(`SELECT id, stackable FROM sde_dogma_attributes ORDER BY id`);
+    expect(attrs).toEqual([{ id: 4, stackable: false }, { id: 37, stackable: false }]);
+  });
 
   it('imports types, requirements, skills and the build number', async () => {
     const r = await withClient((c) => importSde(c, fakeSde(111), 1));

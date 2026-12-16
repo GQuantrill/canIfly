@@ -8,6 +8,7 @@ import { encryptToken } from '../utils/tokenCrypto.js';
 import { clearPilotSkillsCache } from '../services/pilotSkills.js';
 import { resetEsiBackoff } from '../utils/esi.js';
 import { SCOPE } from '../utils/scopes.js';
+import { clearDogmaCache } from '../services/fits/stats.js';
 
 const dbReady = await ensureIntegrationDb();
 
@@ -83,6 +84,66 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
     mockEsi();
   });
   afterEach(() => { vi.restoreAllMocks(); });
+
+  async function seedDogma() {
+    await db.query(`INSERT INTO sde_categories VALUES (1,'Owner',true)`);
+    await db.query(`INSERT INTO sde_groups VALUES (1,1,'Character',true)`);
+    await db.query(`INSERT INTO sde_types (id, group_id, name, published) VALUES (1373,1,'Character',false)`);
+    await db.query(`INSERT INTO sde_type_skills VALUES (2046,3300,3)`);
+    await db.query(`INSERT INTO sde_dogma_attributes VALUES
+      (50,'cpu',0,true,false),(48,'cpuOutput',0,true,true),(30,'power',0,true,false),(11,'powerOutput',0,true,true),
+      (51,'speed',0,false,false),(64,'damageMultiplier',1,false,true),(116,'explosiveDamage',0,true,true),
+      (117,'kineticDamage',0,true,true),(280,'skillLevel',0,true,true),(441,'turretSpeeBonus',0,true,true)`);
+    const mods = (m: object[]) => JSON.stringify(m);
+    await db.query(`INSERT INTO sde_dogma_effects VALUES
+      (10,'targetAttack',2,51,6,'[]'),(42,'turretFitted',0,null,null,'[]'),(16,'online',4,null,null,'[]'),
+      (9001,'gunnerySelf',0,null,null,$1),(9002,'gunneryRof',0,null,null,$2)`, [
+      mods([{ func: 'ItemModifier', domain: 'itemID', modifiedAttributeID: 441, modifyingAttributeID: 280, operation: 0 }]),
+      mods([{ func: 'LocationRequiredSkillModifier', domain: 'shipID', modifiedAttributeID: 51, modifyingAttributeID: 441, operation: 6, skillTypeID: 3300 }]),
+    ]);
+    await db.query(`INSERT INTO sde_type_dogma VALUES
+      (1373,'{}','{}'),
+      (587,'{"48":130,"11":41}','{}'),
+      (2873,'{"50":10,"30":5,"51":3000,"64":2,"182":3301,"183":3300}','{42,10}'),
+      (12608,'{"117":10,"116":5}','{}'),
+      (2046,'{"50":25,"30":1}','{16}'),
+      (3300,'{"441":-2}','{9001,9002}')`);
+    clearDogmaCache();
+  }
+
+  it('gives fitting stats with the pilot\'s skills, or all at V, and flags what they cannot use', async () => {
+    await seedDogma();
+    sessionUserId = pilot;
+    const r = await request(app).get(`/api/doctrines/fits/${fitId}/stats`);
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ skills: 'pilot', pilotAvailable: true });
+    expect(r.body.stats.fitting.cpu).toEqual({ used: 35, total: 130 });
+    expect(r.body.stats.offense.weaponVolley).toBeCloseTo(30);
+    expect(r.body.stats.offense.weaponDps).toBeCloseTo(30 / 2.94); // Gunnery I: 2% faster
+    expect(r.body.missing).toEqual({ 2046: [{ skillId: 3300, name: 'Gunnery', level: 3, have: 1 }] });
+
+    const all5 = await request(app).get(`/api/doctrines/fits/${fitId}/stats?skills=all5`);
+    expect(all5.body.skills).toBe('all5');
+    expect(all5.body.stats.offense.weaponDps).toBeCloseTo(30 / 2.7);
+    expect(all5.body.missing).toEqual(r.body.missing); // always the pilot's own gaps
+  });
+
+  it('falls back to all skills at V when ESI fails, flagging nothing', async () => {
+    await seedDogma();
+    esi = {};
+    sessionUserId = pilot;
+    const r = await request(app).get(`/api/doctrines/fits/${fitId}/stats`);
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ skills: 'all5', pilotAvailable: false, missing: {} });
+    expect(r.body.stats.offense.weaponDps).toBeCloseTo(30 / 2.7);
+  });
+
+  it('hides stats of fits outside the pilot\'s orgs', async () => {
+    await seedDogma();
+    sessionUserId = await seedUser({ characterId: 3009, corpId: 98000099 });
+    const r = await request(app).get(`/api/doctrines/fits/${fitId}/stats`);
+    expect(r.status).toBe(404);
+  });
 
   it('gives a badge per visible fit and caches the ESI calls', async () => {
     sessionUserId = pilot;

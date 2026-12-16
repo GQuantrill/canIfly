@@ -21,7 +21,11 @@ export const ATTR_SKILL_RANK = 275; // skillTimeConstant
 
 export interface CategoryRow { id: number; name: string; published: boolean }
 export interface GroupRow { id: number; categoryId: number; name: string; published: boolean }
-export interface TypeRow { id: number; groupId: number; name: string; published: boolean; metaGroupId: number | null }
+export interface TypeRow {
+  id: number; groupId: number; name: string; published: boolean; metaGroupId: number | null;
+  /** Physical values kept in types.jsonl rather than dogma; null when absent. */
+  mass: number | null; capacity: number | null; volume: number | null; radius: number | null;
+}
 export interface SkillReq { skillId: number; level: number }
 export type SlotKind = 'high' | 'mid' | 'low' | 'rig' | 'subsystem';
 
@@ -95,7 +99,95 @@ export function parseType(line: string): TypeRow | null {
   const groupId = o && nonNegInt(o.groupID);
   const name = o && enName(o.name);
   if (id == null || groupId == null || name === null || name === '') return null;
-  return { id, groupId, name, published: o!.published === true, metaGroupId: posInt(o!.metaGroupID) };
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null);
+  return {
+    id, groupId, name, published: o!.published === true, metaGroupId: posInt(o!.metaGroupID),
+    mass: num(o!.mass), capacity: num(o!.capacity), volume: num(o!.volume), radius: num(o!.radius),
+  };
+}
+
+// ---- Dogma (for the fitting stats engine) ----------------------------------
+
+export interface DogmaAttributeRow { id: number; name: string; defaultValue: number; stackable: boolean; highIsGood: boolean }
+
+/** dogmaAttributes.jsonl: { _key, name, defaultValue, stackable, highIsGood, ... } */
+export function parseDogmaAttribute(line: string): DogmaAttributeRow | null {
+  const o = parseObj(line);
+  const id = o && nonNegInt(o._key);
+  if (id == null || typeof o!.name !== 'string') return null;
+  const dv = o!.defaultValue;
+  return {
+    id, name: o!.name.slice(0, 100),
+    defaultValue: typeof dv === 'number' && Number.isFinite(dv) ? dv : 0,
+    stackable: o!.stackable !== false,
+    highIsGood: o!.highIsGood !== false,
+  };
+}
+
+export interface DogmaModifier {
+  func: string;
+  domain: string | null;
+  modifiedAttributeID: number;
+  modifyingAttributeID: number;
+  operation: number;
+  groupID?: number;
+  skillTypeID?: number;
+}
+
+export interface DogmaEffectRow {
+  id: number;
+  name: string;
+  category: number;
+  durationAttributeID: number | null;
+  dischargeAttributeID: number | null;
+  modifiers: DogmaModifier[];
+}
+
+const MODIFIER_FUNCS = new Set(['ItemModifier', 'LocationModifier', 'LocationGroupModifier', 'LocationRequiredSkillModifier', 'OwnerRequiredSkillModifier']);
+
+/** dogmaEffects.jsonl: keeps the effect category, cycle attributes and the modifiers the engine understands. */
+export function parseDogmaEffect(line: string): DogmaEffectRow | null {
+  const o = parseObj(line);
+  const id = o && nonNegInt(o._key);
+  if (id == null || typeof o!.name !== 'string') return null;
+  const int = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) ? v : null);
+  const modifiers: DogmaModifier[] = [];
+  for (const m of Array.isArray(o!.modifierInfo) ? o!.modifierInfo as unknown[] : []) {
+    if (!m || typeof m !== 'object') continue;
+    const x = m as Obj;
+    const modified = int(x.modifiedAttributeID);
+    const modifying = int(x.modifyingAttributeID);
+    const op = int(x.operation);
+    if (typeof x.func !== 'string' || !MODIFIER_FUNCS.has(x.func) || modified === null || modifying === null || op === null) continue;
+    const mod: DogmaModifier = { func: x.func, domain: typeof x.domain === 'string' ? x.domain : null, modifiedAttributeID: modified, modifyingAttributeID: modifying, operation: op };
+    const g = int(x.groupID); if (g !== null) mod.groupID = g;
+    const sk = int(x.skillTypeID); if (sk !== null) mod.skillTypeID = sk;
+    modifiers.push(mod);
+  }
+  return {
+    id, name: o!.name.slice(0, 200), category: int(o!.effectCategoryID) ?? 0,
+    durationAttributeID: int(o!.durationAttributeID), dischargeAttributeID: int(o!.dischargeAttributeID), modifiers,
+  };
+}
+
+export interface TypeDogmaRaw { typeId: number; attrs: Record<number, number>; effects: number[] }
+
+/** Every attribute and effect of one typeDogma line, for the stats engine. */
+export function parseTypeDogmaRaw(line: string): TypeDogmaRaw | null {
+  const o = parseObj(line);
+  const typeId = o && nonNegInt(o._key);
+  if (typeId == null) return null;
+  const attrs: Record<number, number> = {};
+  for (const a of Array.isArray(o!.dogmaAttributes) ? o!.dogmaAttributes as unknown[] : []) {
+    const x = a && typeof a === 'object' ? a as Obj : null;
+    if (x && typeof x.attributeID === 'number' && typeof x.value === 'number' && Number.isFinite(x.value)) attrs[x.attributeID] = x.value;
+  }
+  const effects: number[] = [];
+  for (const e of Array.isArray(o!.dogmaEffects) ? o!.dogmaEffects as unknown[] : []) {
+    const id = e && typeof e === 'object' ? (e as Obj).effectID : undefined;
+    if (typeof id === 'number' && Number.isInteger(id)) effects.push(id);
+  }
+  return { typeId, attrs, effects };
 }
 
 // Pulls the skill requirements and (for skills) training data out of one

@@ -84,7 +84,8 @@
     "underMinute": "under a minute",
     "d": "{{n}}d",
     "h": "{{n}}h",
-    "m": "{{n}}m"
+    "m": "{{n}}m",
+    "s": "{{n}}s"
   },
   "common": {
     "save": "Save",
@@ -154,7 +155,16 @@
       "low": "Empty low slot",
       "rig": "Empty rig slot",
       "subsystem": "Empty subsystem slot"
-    }
+    },
+    "slotName": {
+      "high": "High slot",
+      "mid": "Mid slot",
+      "low": "Low slot",
+      "rig": "Rig slot",
+      "subsystem": "Subsystem slot"
+    },
+    "cannotUse": "You can't use this yet",
+    "youHave": "you have {{level}}"
   },
   "apiErrors": {
     "scope_missing": "canIfly doesn't have permission to read your skills. Log out and log in again to grant it.",
@@ -197,5 +207,60 @@
     "eftReplaced": "new version pasted",
     "roleChanged": "role {{before}} → {{after}}",
     "groupChanged": "group {{before}} → {{after}}"
+  },
+  "stats": {
+    "title": "Fitting stats",
+    "skillsUsed": "Skills used for the stats",
+    "yourSkills": "Your skills",
+    "allFive": "All skills V",
+    "pilotUnavailable": "Your skills couldn't be loaded, so these use all skills at V.",
+    "unavailable": "No stats for this ship yet: the server is still loading the game data.",
+    "note": "Estimated like Pyfa, with every module active and loaded charges. Leaves out fleet boosts, overheating and effects on other ships.",
+    "fitting": "Fitting",
+    "cpu": "CPU",
+    "power": "Powergrid",
+    "calibration": "Calibration",
+    "turrets": "Turrets",
+    "launchers": "Launchers",
+    "capacitor": "Capacitor",
+    "capacity": "Capacity",
+    "capUse": "Use",
+    "capState": "Over time",
+    "stableAt": "Stable at {{pct}}%",
+    "lastsFor": "Lasts {{time}}",
+    "offense": "Offense",
+    "dps": "DPS",
+    "weapons": "Weapons",
+    "volley": "volley",
+    "drones": "Drones",
+    "defense": "Defense",
+    "ehp": "Effective HP",
+    "hp": "HP",
+    "em": "EM",
+    "thermal": "Thermal",
+    "kinetic": "Kinetic",
+    "explosive": "Explosive",
+    "emShort": "EM",
+    "thermalShort": "Th",
+    "kineticShort": "Ki",
+    "explosiveShort": "Ex",
+    "shield": "Shield",
+    "armor": "Armor",
+    "hull": "Hull",
+    "shieldRecharge": "Passive shield regen",
+    "repair": "Active repair",
+    "navigation": "Navigation",
+    "speed": "Max velocity",
+    "align": "Align time",
+    "warp": "Warp speed",
+    "signature": "Signature radius",
+    "targeting": "Targeting",
+    "range": "Lock range",
+    "scanRes": "Scan resolution",
+    "maxTargets": "Max targets",
+    "sensor": "Sensor strength",
+    "bandwidth": "Bandwidth",
+    "droneBay": "Drone bay",
+    "activeDrones": "Drones in space"
   }
 }

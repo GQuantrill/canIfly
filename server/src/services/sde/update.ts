@@ -5,6 +5,7 @@ import { createLogger } from '../../utils/logger.js';
 import { importSde, IMPORT_FORMAT, MIN_TYPES } from './importer.js';
 import { downloadSde, fetchLatestBuild, openSdeZip } from './zip.js';
 import { recomputeAllFits } from '../doctrines.js';
+import { clearDogmaCache } from '../fits/stats.js';
 
 const log = createLogger('sde');
 
@@ -74,10 +75,11 @@ export async function runSdeUpdate(opts: SdeUpdateOptions = {}): Promise<SdeUpda
       const r = await importSde(client, source, opts.minTypes ?? MIN_TYPES);
       log.info(
         `imported SDE build ${r.build}: ${r.types} types, ${r.groups} groups, ` +
-        `${r.categories} categories, ${r.typeSkills} skill requirements, ${r.skills} skills, ${r.alphaCaps} alpha caps, ${r.slots} module slots` +
+        `${r.categories} categories, ${r.typeSkills} skill requirements, ${r.skills} skills, ${r.alphaCaps} alpha caps, ${r.slots} module slots, ${r.dogmaTypes} dogma types` +
         (r.badLines ? `, ${r.badLines} unreadable lines skipped` : ''),
       );
       // CCP may have changed what items require; bring stored fits in line.
+      clearDogmaCache();
       const changed = await recomputeAllFits();
       if (changed) log.info(`re-computed skill levels for ${changed} fit(s)`);
     } finally {

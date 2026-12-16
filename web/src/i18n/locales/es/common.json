@@ -84,7 +84,8 @@
     "underMinute": "menos de un minuto",
     "d": "{{n}} d",
     "h": "{{n}} h",
-    "m": "{{n}} min"
+    "m": "{{n}} min",
+    "s": "{{n}} s"
   },
   "common": {
     "save": "Guardar",
@@ -154,7 +155,16 @@
       "low": "Ranura inferior vacía",
       "rig": "Ranura de complemento vacía",
       "subsystem": "Ranura de subsistema vacía"
-    }
+    },
+    "slotName": {
+      "high": "Ranura superior",
+      "mid": "Ranura media",
+      "low": "Ranura inferior",
+      "rig": "Ranura de complemento",
+      "subsystem": "Ranura de subsistema"
+    },
+    "cannotUse": "Aún no puedes usarlo",
+    "youHave": "tienes {{level}}"
   },
   "apiErrors": {
     "scope_missing": "canIfly no tiene permiso para leer tus habilidades. Cierra sesión y vuelve a entrar para concederlo.",
@@ -197,5 +207,60 @@
     "eftReplaced": "nueva versión pegada",
     "roleChanged": "rol {{before}} → {{after}}",
     "groupChanged": "grupo {{before}} → {{after}}"
+  },
+  "stats": {
+    "title": "Estadísticas del fitting",
+    "skillsUsed": "Habilidades usadas para las estadísticas",
+    "yourSkills": "Tus habilidades",
+    "allFive": "Todas las habilidades a V",
+    "pilotUnavailable": "No se pudieron cargar tus habilidades, así que se usan todas a nivel V.",
+    "unavailable": "Aún no hay estadísticas para esta nave: el servidor sigue cargando los datos del juego.",
+    "note": "Estimado como en Pyfa, con todos los módulos activos y la munición cargada. No incluye bonificaciones de flota, sobrecalentamiento ni efectos sobre otras naves.",
+    "fitting": "Fitting",
+    "cpu": "CPU",
+    "power": "Red eléctrica",
+    "calibration": "Calibración",
+    "turrets": "Torretas",
+    "launchers": "Lanzadores",
+    "capacitor": "Condensador",
+    "capacity": "Capacidad",
+    "capUse": "Consumo",
+    "capState": "Duración",
+    "stableAt": "Estable al {{pct}} %",
+    "lastsFor": "Dura {{time}}",
+    "offense": "Ataque",
+    "dps": "DPS",
+    "weapons": "Armas",
+    "volley": "andanada",
+    "drones": "Drones",
+    "defense": "Defensa",
+    "ehp": "PV efectivos",
+    "hp": "PV",
+    "em": "EM",
+    "thermal": "Térmico",
+    "kinetic": "Cinético",
+    "explosive": "Explosivo",
+    "emShort": "EM",
+    "thermalShort": "Té",
+    "kineticShort": "Ci",
+    "explosiveShort": "Ex",
+    "shield": "Escudo",
+    "armor": "Blindaje",
+    "hull": "Casco",
+    "shieldRecharge": "Regeneración pasiva de escudo",
+    "repair": "Reparación activa",
+    "navigation": "Navegación",
+    "speed": "Velocidad máx.",
+    "align": "Tiempo de alineación",
+    "warp": "Velocidad de warp",
+    "signature": "Radio de firma",
+    "targeting": "Fijación de blancos",
+    "range": "Alcance de fijación",
+    "scanRes": "Resolución de escaneo",
+    "maxTargets": "Blancos máx.",
+    "sensor": "Fuerza del sensor",
+    "bandwidth": "Ancho de banda",
+    "droneBay": "Bahía de drones",
+    "activeDrones": "Drones en el espacio"
   }
 }

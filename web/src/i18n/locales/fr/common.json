@@ -84,7 +84,8 @@
     "underMinute": "moins d'une minute",
     "d": "{{n}} j",
     "h": "{{n}} h",
-    "m": "{{n}} min"
+    "m": "{{n}} min",
+    "s": "{{n}} s"
   },
   "common": {
     "save": "Enregistrer",
@@ -154,7 +155,16 @@
       "low": "Emplacement bas vide",
       "rig": "Emplacement d'optimisation vide",
       "subsystem": "Emplacement de sous-système vide"
-    }
+    },
+    "slotName": {
+      "high": "Emplacement haut",
+      "mid": "Emplacement moyen",
+      "low": "Emplacement bas",
+      "rig": "Emplacement d'optimisation",
+      "subsystem": "Emplacement de sous-système"
+    },
+    "cannotUse": "Pas encore utilisable",
+    "youHave": "vous avez {{level}}"
   },
   "apiErrors": {
     "scope_missing": "canIfly n'a pas l'autorisation de lire vos compétences. Déconnectez-vous puis reconnectez-vous pour l'accorder.",
@@ -197,5 +207,60 @@
     "eftReplaced": "nouvelle version collée",
     "roleChanged": "rôle {{before}} → {{after}}",
     "groupChanged": "groupe {{before}} → {{after}}"
+  },
+  "stats": {
+    "title": "Statistiques du fitting",
+    "skillsUsed": "Compétences utilisées pour les statistiques",
+    "yourSkills": "Vos compétences",
+    "allFive": "Toutes compétences V",
+    "pilotUnavailable": "Vos compétences n'ont pas pu être chargées : ces valeurs supposent toutes les compétences au niveau V.",
+    "unavailable": "Pas encore de statistiques pour ce vaisseau : le serveur charge encore les données du jeu.",
+    "note": "Estimé comme dans Pyfa, avec tous les modules actifs et les charges chargées. Sans bonus de flotte, surchauffe ni effets sur d'autres vaisseaux.",
+    "fitting": "Fitting",
+    "cpu": "CPU",
+    "power": "Réseau d'alimentation",
+    "calibration": "Calibrage",
+    "turrets": "Tourelles",
+    "launchers": "Lanceurs",
+    "capacitor": "Capaciteur",
+    "capacity": "Capacité",
+    "capUse": "Consommation",
+    "capState": "Dans la durée",
+    "stableAt": "Stable à {{pct}} %",
+    "lastsFor": "Tient {{time}}",
+    "offense": "Attaque",
+    "dps": "DPS",
+    "weapons": "Armes",
+    "volley": "salve",
+    "drones": "Drones",
+    "defense": "Défense",
+    "ehp": "PV effectifs",
+    "hp": "PV",
+    "em": "EM",
+    "thermal": "Thermique",
+    "kinetic": "Cinétique",
+    "explosive": "Explosif",
+    "emShort": "EM",
+    "thermalShort": "Th",
+    "kineticShort": "Ci",
+    "explosiveShort": "Ex",
+    "shield": "Bouclier",
+    "armor": "Blindage",
+    "hull": "Structure",
+    "shieldRecharge": "Régénération passive du bouclier",
+    "repair": "Réparation active",
+    "navigation": "Navigation",
+    "speed": "Vitesse max.",
+    "align": "Temps d'alignement",
+    "warp": "Vitesse de warp",
+    "signature": "Rayon de signature",
+    "targeting": "Ciblage",
+    "range": "Portée de verrouillage",
+    "scanRes": "Résolution de scan",
+    "maxTargets": "Cibles max.",
+    "sensor": "Force du capteur",
+    "bandwidth": "Bande passante",
+    "droneBay": "Baie à drones",
+    "activeDrones": "Drones déployés"
   }
 }

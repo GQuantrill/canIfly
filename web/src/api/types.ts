@@ -118,3 +118,27 @@ export interface HistoryEntry {
   characterId: number | null;
   characterName: string | null;
 }
+
+export interface StatBar { used: number; total: number }
+export interface StatLayer { hp: number; /** em, thermal, kinetic, explosive, 0..1 */ resists: [number, number, number, number] }
+export interface FitStats {
+  fitting: { cpu: StatBar; power: StatBar; calibration: StatBar; turrets: StatBar; launchers: StatBar };
+  capacitor: { capacity: number; rechargeSeconds: number; usePerSecond: number; stable: boolean; stablePercent: number | null; lastsSeconds: number | null };
+  offense: { weaponDps: number; weaponVolley: number; droneDps: number };
+  defense: {
+    ehp: number; shield: StatLayer; armor: StatLayer; hull: StatLayer;
+    shieldRechargePerSecond: number; repairPerSecond: { shield: number; armor: number; hull: number };
+  };
+  navigation: { maxVelocity: number; alignSeconds: number; warpSpeed: number; signatureRadius: number; mass: number };
+  targeting: { maxRange: number; scanResolution: number; maxTargets: number; sensorStrength: number };
+  drones: { bandwidth: StatBar; bay: StatBar; active: number };
+}
+/** A skill the pilot is below for one fitted item (all prerequisites). */
+export interface ItemGap { skillId: number; name: string; level: number; have: number }
+export interface FitStatsResponse {
+  skills: 'pilot' | 'all5';
+  /** False when the pilot's skills couldn't be read: stats are all-V and nothing is flagged. */
+  pilotAvailable: boolean;
+  stats: FitStats | null;
+  missing: Record<number, ItemGap[]>;
+}

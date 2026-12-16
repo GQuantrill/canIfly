@@ -84,7 +84,8 @@
     "underMinute": "minder dan een minuut",
     "d": "{{n}}d",
     "h": "{{n}}u",
-    "m": "{{n}}m"
+    "m": "{{n}}m",
+    "s": "{{n}}s"
   },
   "common": {
     "save": "Opslaan",
@@ -154,7 +155,16 @@
       "low": "Lege low slot",
       "rig": "Lege rig slot",
       "subsystem": "Lege subsystem slot"
-    }
+    },
+    "slotName": {
+      "high": "High slot",
+      "mid": "Mid slot",
+      "low": "Low slot",
+      "rig": "Rig slot",
+      "subsystem": "Subsystem slot"
+    },
+    "cannotUse": "Kun je nog niet gebruiken",
+    "youHave": "jij hebt {{level}}"
   },
   "apiErrors": {
     "scope_missing": "canIfly heeft geen toestemming om je skills te lezen. Log uit en weer in om die te geven.",
@@ -197,5 +207,60 @@
     "eftReplaced": "nieuwe versie geplakt",
     "roleChanged": "rol {{before}} → {{after}}",
     "groupChanged": "groep {{before}} → {{after}}"
+  },
+  "stats": {
+    "title": "Fittingwaarden",
+    "skillsUsed": "Skills voor de waarden",
+    "yourSkills": "Jouw skills",
+    "allFive": "Alle skills V",
+    "pilotUnavailable": "Je skills konden niet worden geladen, dus dit gaat uit van alle skills op V.",
+    "unavailable": "Nog geen waarden voor dit schip: de server laadt de spelgegevens nog.",
+    "note": "Geschat zoals Pyfa, met alle modules actief en geladen munitie. Zonder fleetboosts, overheaten en effecten op andere schepen.",
+    "fitting": "Fitting",
+    "cpu": "CPU",
+    "power": "Powergrid",
+    "calibration": "Kalibratie",
+    "turrets": "Turrets",
+    "launchers": "Launchers",
+    "capacitor": "Capacitor",
+    "capacity": "Capaciteit",
+    "capUse": "Verbruik",
+    "capState": "Verloop",
+    "stableAt": "Stabiel op {{pct}}%",
+    "lastsFor": "Houdt {{time}} vol",
+    "offense": "Aanval",
+    "dps": "DPS",
+    "weapons": "Wapens",
+    "volley": "salvo",
+    "drones": "Drones",
+    "defense": "Verdediging",
+    "ehp": "Effectieve HP",
+    "hp": "HP",
+    "em": "EM",
+    "thermal": "Thermisch",
+    "kinetic": "Kinetisch",
+    "explosive": "Explosief",
+    "emShort": "EM",
+    "thermalShort": "Th",
+    "kineticShort": "Ki",
+    "explosiveShort": "Ex",
+    "shield": "Shield",
+    "armor": "Armor",
+    "hull": "Hull",
+    "shieldRecharge": "Passieve shieldregeneratie",
+    "repair": "Actieve reparatie",
+    "navigation": "Navigatie",
+    "speed": "Maximumsnelheid",
+    "align": "Uitlijntijd",
+    "warp": "Warpsnelheid",
+    "signature": "Signatuurradius",
+    "targeting": "Targeting",
+    "range": "Lockbereik",
+    "scanRes": "Scanresolutie",
+    "maxTargets": "Max. doelen",
+    "sensor": "Sensorsterkte",
+    "bandwidth": "Bandbreedte",
+    "droneBay": "Dronebay",
+    "activeDrones": "Drones in de ruimte"
   }
 }

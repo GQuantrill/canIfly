@@ -17,7 +17,9 @@ export function LabelInput({ kind, value, onChange, suggestions }: {
   const hint = kind === 'role' ? t('fit.roleOptional') : t('doctrine.groupOptional');
   return (
     <>
+      {/* Wide enough for the hint in every language (the default ~20 chars cut it off). */}
       <input className="input" maxLength={50} list={listId} placeholder={hint} aria-label={label}
+        size={Math.min(48, Math.max(20, [...hint].length + 2))}
         value={value} onChange={(e) => onChange(e.target.value)} />
       <datalist id={listId}>{suggestions.map((r) => <option key={r} value={r} />)}</datalist>
     </>

@@ -1,28 +1,70 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { FitLayout } from '../api/types';
+import type { FitLayout, ItemGap } from '../api/types';
 import { ringSlots } from '../lib/fitting';
-import { shipRender, typeIcon } from '../lib/format';
+import { levelLabel, shipRender, typeIcon } from '../lib/format';
 
-/** The fit as a ring of slots around the ship, like the in-game fitting window. */
-export function FittingRing({ shipTypeId, shipName, layout }: { shipTypeId: number; shipName: string; layout: FitLayout }) {
+/**
+ * The fit as a ring of slots around the ship, like the in-game fitting
+ * window. Modules the pilot can't use yet (from `missing`) are marked red;
+ * hovering or focusing a slot shows what it is and what's missing.
+ */
+export function FittingRing({ shipTypeId, shipName, layout, missing }: {
+  shipTypeId: number;
+  shipName: string;
+  layout: FitLayout;
+  missing?: Record<number, ItemGap[]>;
+}) {
   const { t } = useTranslation();
   const { slots, spacing } = ringSlots(layout);
   const size = Math.min(10, spacing * 0.85); // % of the ring box
+  const [open, setOpen] = useState<number | null>(null);
+  const tip = open !== null ? slots[open] : null;
+  const tipGaps = tip?.module ? missing?.[tip.module.typeId] ?? [] : [];
   return (
-    <figure className="fitting-ring" aria-label={shipName}>
+    <figure className="fitting-ring" aria-label={shipName} onMouseLeave={() => setOpen(null)}>
       <div className="fitting-ring-track" />
       <img className="fitting-ring-ship" alt="" src={shipRender(shipTypeId, 512)} />
       <ul className="fitting-ring-slots">
-        {slots.map((s, i) => (
-          <li key={i} className={`fitting-slot fitting-slot-${s.kind}${s.module ? '' : ' fitting-slot-empty'}`}
-            style={{ left: `${s.x}%`, top: `${s.y}%`, width: `${size}%`, height: `${size}%` }}
-            title={s.module?.name ?? t(`fit.emptySlot.${s.kind}`)}>
-            {s.module
-              ? <img alt={s.module.name} src={typeIcon(s.module.typeId, 64)} />
-              : <span className="sr-only">{t(`fit.emptySlot.${s.kind}`)}</span>}
-          </li>
-        ))}
+        {slots.map((s, i) => {
+          const blocked = !!(s.module && missing?.[s.module.typeId]?.length);
+          const label = s.module
+            ? `${s.module.name}${blocked ? ` (${t('fit.cannotUse')})` : ''}`
+            : t(`fit.emptySlot.${s.kind}`);
+          return (
+            <li key={i} tabIndex={0} aria-label={label}
+              className={`fitting-slot fitting-slot-${s.kind}${s.module ? '' : ' fitting-slot-empty'}${blocked ? ' fitting-slot-blocked' : ''}${open === i ? ' fitting-slot-open' : ''}`}
+              style={{ left: `${s.x}%`, top: `${s.y}%`, width: `${size}%`, height: `${size}%` }}
+              onMouseEnter={() => setOpen(i)} onFocus={() => setOpen(i)} onBlur={() => setOpen((o) => (o === i ? null : o))}>
+              {s.module && <img alt="" src={typeIcon(s.module.typeId, 64)} />}
+            </li>
+          );
+        })}
       </ul>
+      {tip && (
+        <div className={`fitting-tip${tip.y > 50 ? ' fitting-tip-above' : ''}${tip.x > 50 ? ' fitting-tip-left' : ''}`}
+          style={{ left: `${tip.x}%`, top: `${tip.y}%` }} role="tooltip">
+          <div className="fitting-tip-head">
+            {tip.module && <img alt="" src={typeIcon(tip.module.typeId, 32)} />}
+            <div>
+              <strong>{tip.module ? tip.module.name : t(`fit.emptySlot.${tip.kind}`)}</strong>
+              <div className="muted small">{t(`fit.slotName.${tip.kind}`)}</div>
+            </div>
+          </div>
+          {tipGaps.length > 0 && (
+            <div className="fitting-tip-gaps">
+              <div className="stat-bad small">{t('fit.cannotUse')}</div>
+              <ul>
+                {tipGaps.map((g) => (
+                  <li key={g.skillId} className="small">
+                    {g.name} {levelLabel(g.level)} <span className="muted">({t('fit.youHave', { level: levelLabel(g.have) })})</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
     </figure>
   );
 }

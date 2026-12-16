@@ -12,6 +12,7 @@ import { EftError, MAX_EFT_CHARS } from '../services/fits/eft.js';
 import { FitError, resolveEft, type ResolvedFit } from '../services/fits/resolve.js';
 import { getPilotSkills, EsiError, type PilotSkills } from '../services/pilotSkills.js';
 import { checkFits, skillLabels, skillNames } from '../services/fitCheck.js';
+import { allSkillsAtFive, fitContents, fitStats, missingByType } from '../services/fits/stats.js';
 import { orgNames } from '../services/orgNames.js';
 import { esiLimiter } from '../middleware/rateLimits.js';
 import { EsiBackoffError } from '../utils/esi.js';
@@ -457,6 +458,39 @@ async function pilotSkillsOr(res: Response): Promise<PilotSkills | null> {
     return null;
   }
 }
+
+// GET /api/doctrines/fits/:fitId/stats?skills=pilot|all5
+// -> { skills, pilotAvailable, stats | null, missing: { [typeId]: [{ skillId, name, level, have }] } }
+// Fitting-window numbers with the pilot's own skills (or every skill at V),
+// and which fitted items the pilot can't use yet. Without the pilot's skills
+// (ESI down, scope missing) it falls back to all-V and flags nothing.
+doctrinesRouter.get('/fits/:fitId(\\d+)/stats', esiLimiter, async (req, res) => {
+  const f = await fitForRead(req, res);
+  if (!f) return;
+  const { rows: [fit] } = await db.query<{ ship_type_id: number; eft_text: string }>(
+    `SELECT ship_type_id, eft_text FROM fits WHERE id = $1`, [f.fitId]);
+  if (!fit) { res.status(404).json({ error: 'not_found' }); return; }
+  const c = ctxOf(res);
+  let pilot: PilotSkills | null = null;
+  try {
+    pilot = await getPilotSkills(c.userId, c.pilot.characterId);
+  } catch (err) {
+    if (!(err instanceof EsiError || err instanceof EsiBackoffError || err instanceof ScopeMissingError || err instanceof TokenInvalidError)) {
+      log.warn('skills fetch failed (stats):', err);
+    }
+  }
+  const pilotLevels = pilot && new Map([...pilot.skills].map(([id, s]) => [id, s.active]));
+  const mode = req.query.skills === 'all5' || !pilotLevels ? 'all5' : 'pilot';
+  const levels = mode === 'pilot' && pilotLevels ? pilotLevels : await allSkillsAtFive();
+  const stats = await fitStats(fit.ship_type_id, fit.eft_text, levels);
+  const missing: Record<number, unknown> = {};
+  if (pilotLevels) {
+    const contents = await fitContents(fit.eft_text);
+    const ids = contents ? [...contents.modules.map((m) => m.typeId), ...contents.drones.map((d) => d.typeId)] : [];
+    for (const [typeId, gaps] of await missingByType(ids, pilotLevels)) missing[typeId] = gaps;
+  }
+  res.json({ skills: mode, pilotAvailable: !!pilotLevels, stats, missing });
+});
 
 // GET /api/doctrines/check -> { fits: { [fitId]: { status, minTrainSeconds, recommendedTrainSeconds } }, fetchedAt }
 // Badges for every fit the pilot can see.
