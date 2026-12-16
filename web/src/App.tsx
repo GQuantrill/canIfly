@@ -19,6 +19,7 @@ function Shell() {
       <Header />
       <Routes>
         <Route path="/" element={<Doctrines />} />
+        <Route path="/doctrines" element={<Navigate to="/" replace />} />
         <Route path="/doctrines/:id" element={<DoctrinePage />} />
         <Route path="/fits/:fitId" element={<FitPage />} />
         <Route path="/admin" element={user.siteAdmin ? <Admin /> : <Navigate to="/" replace />} />

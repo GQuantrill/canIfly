@@ -102,7 +102,7 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
     expect(r.status).toBe(200);
     expect(r.body.status).toBe('min_only');
     expect(r.body.missingRecommended).toEqual([expect.objectContaining({
-      skillId: 3301, name: 'Small Projectile Turret', have: 2, need: 4, queuedFinish: '2027-01-05T00:00:00Z',
+      skillId: 3301, name: 'Small Projectile Turret', group: 'Gunnery', have: 2, need: 4, queuedFinish: '2027-01-05T00:00:00Z',
     })]);
     expect(r.body.hasQueueScope).toBe(true);
   });

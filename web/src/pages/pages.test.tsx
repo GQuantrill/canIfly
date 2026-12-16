@@ -113,3 +113,26 @@ describe('History', () => {
     expect(screen.getByText('canIfly')).toBeTruthy(); // system entry
   });
 });
+
+describe('grouped skills', () => {
+  it('groups missing skills and folds a group away', async () => {
+    const { MemoryRouter: R } = await import('react-router-dom');
+    const gap = (skillId: number, name: string, group: string) =>
+      ({ skillId, name, group, have: 0, need: 1, injected: true, trainSeconds: 60, queuedFinish: null, needsOmega: false });
+    mockApi({
+      '/api/doctrines/fits/7': { id: 7, doctrineId: 1, name: 'F', ship: { typeId: 587, name: 'Rifter' }, eft: '[Rifter, F]', items: [], skills: [], updatedAt: 'x' },
+      '/api/doctrines/1': { id: 1, orgKind: 'corp', orgId: 1, orgName: 'C', name: 'D', description: '', canManage: false, fits: [] },
+      '/api/doctrines/fits/7/check': { status: 'missing', minTrainSeconds: 120, recommendedTrainSeconds: 120, minNeedsOmega: false, clone: 'omega',
+        missingMin: [gap(1, 'Light Drone Operation', 'Drones'), gap(2, 'Drones', 'Drones'), gap(3, 'Gunnery', 'Gunnery')],
+        missingRecommended: [], hasQueueScope: true, fetchedAt: 'x' },
+    });
+    const { FitPage } = await import('./FitPage');
+    render(<R initialEntries={['/fits/7']}><Routes><Route path="/fits/:fitId" element={<FitPage />} /></Routes></R>);
+    const drones = await screen.findByRole('button', { name: /Drones/ });
+    expect(screen.getByText('Light Drone Operation')).toBeTruthy();
+    fireEvent.click(drones);
+    expect(drones.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('Light Drone Operation')).toBeNull();
+    expect(screen.getByText('Gunnery', { selector: 'td' })).toBeTruthy();
+  });
+});

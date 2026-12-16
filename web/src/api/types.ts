@@ -63,6 +63,8 @@ export interface FitBadge {
 export interface Gap {
   skillId: number;
   name: string;
+  /** The skill's group in game data; '' if unknown. */
+  group: string;
   have: number;
   need: number;
   injected: boolean;
