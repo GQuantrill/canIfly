@@ -182,6 +182,12 @@ describe('grouped skills', () => {
     expect(screen.queryByText('Light Drone Operation')).toBeNull();
     expect(screen.getByText('Gunnery', { selector: 'td' })).toBeTruthy();
     expect(JSON.parse(localStorage.getItem('canifly.foldedSkillGroups')!)).toEqual({ gaps: ['Drones'] });
+    // The section folds away, and stays folded in this browser.
+    const head = screen.getByRole('button', { name: /Missing for the minimum/ });
+    fireEvent.click(head);
+    expect(head.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('Gunnery', { selector: 'td' })).toBeNull();
+    expect(JSON.parse(localStorage.getItem('canifly.panels')!)['gaps-min']).toBe(false);
   });
 });
 

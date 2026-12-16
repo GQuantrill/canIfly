@@ -20,6 +20,8 @@ import { LabelInput } from '../components/LabelInput';
 import { FittingRing } from '../components/FittingRing';
 import { FitStats } from '../components/FitStats';
 import { Panel } from '../components/Panel';
+import { FoldButton } from '../components/FoldButton';
+import { usePanel } from '../lib/panels';
 
 function GapTable({ gaps, alpha }: { gaps: Gap[]; alpha: boolean }) {
   const { t, i18n } = useTranslation();
@@ -52,6 +54,9 @@ function GapTable({ gaps, alpha }: { gaps: Gap[]; alpha: boolean }) {
 
 function PilotStatus({ check }: { check: ApiState<FitCheck> }) {
   const { t } = useTranslation();
+  // Each gap section folds; remembered in this browser like the panels.
+  const [minOpen, toggleMin] = usePanel('gaps-min', true);
+  const [recOpen, toggleRec] = usePanel('gaps-rec', true);
   if (check.error) return <ApiMessage code={check.error} />;
   if (!check.data) return <p className="muted">{t('status.checking')}</p>;
   const c = check.data;
@@ -60,14 +65,18 @@ function PilotStatus({ check }: { check: ApiState<FitCheck> }) {
     <section>
       {c.status === 'missing' && (
         <>
-          <h4 className="gap-head gap-head-min">{t('fit.missingMin', { time: formatDuration(t, c.minTrainSeconds) })}</h4>
-          <GapTable gaps={c.missingMin} alpha={c.clone === 'alpha'} />
+          <h4 className="gap-head gap-head-min">
+            <FoldButton open={minOpen} onToggle={toggleMin}>{t('fit.missingMin', { time: formatDuration(t, c.minTrainSeconds) })}</FoldButton>
+          </h4>
+          {minOpen && <GapTable gaps={c.missingMin} alpha={c.clone === 'alpha'} />}
         </>
       )}
       {beyondMin.length > 0 && (
         <>
-          <h4 className="gap-head gap-head-rec">{t('fit.missingRecommended', { time: formatDuration(t, c.recommendedTrainSeconds) })}</h4>
-          <GapTable gaps={beyondMin} alpha={c.clone === 'alpha'} />
+          <h4 className="gap-head gap-head-rec">
+            <FoldButton open={recOpen} onToggle={toggleRec}>{t('fit.missingRecommended', { time: formatDuration(t, c.recommendedTrainSeconds) })}</FoldButton>
+          </h4>
+          {recOpen && <GapTable gaps={beyondMin} alpha={c.clone === 'alpha'} />}
         </>
       )}
       {c.status === 'can_fly' && <p className="muted">{t('fit.nothingMissing')}</p>}
