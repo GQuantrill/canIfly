@@ -33,15 +33,17 @@ async function loadStatic(): Promise<Static> {
   const [a, e, c, s] = await Promise.all([
     db.query<{ id: number; default_value: number; stackable: boolean; high_is_good: boolean }>(
       `SELECT id, default_value, stackable, high_is_good FROM sde_dogma_attributes`),
-    db.query<{ id: number; name: string; category: number; duration_attr: number | null; discharge_attr: number | null; modifiers: Modifier[] }>(
-      `SELECT id, name, category, duration_attr, discharge_attr, modifiers FROM sde_dogma_effects`),
+    db.query<{ id: number; name: string; category: number; duration_attr: number | null; discharge_attr: number | null;
+      range_attr: number | null; falloff_attr: number | null; modifiers: Modifier[] }>(
+      `SELECT id, name, category, duration_attr, discharge_attr, range_attr, falloff_attr, modifiers FROM sde_dogma_effects`),
     db.query<TypeRow>(`${TYPE_SQL} WHERE d.type_id = $1`, [CHARACTER_TYPE_ID]),
     db.query<TypeRow>(`${TYPE_SQL} WHERE g.category_id = $1`, [SKILL_CATEGORY]),
   ]);
   return {
     attrs: new Map(a.rows.map((r) => [r.id, { defaultValue: r.default_value, stackable: r.stackable, highIsGood: r.high_is_good }])),
     effects: new Map(e.rows.map((r) => [r.id, {
-      id: r.id, name: r.name, category: r.category, durationAttr: r.duration_attr, dischargeAttr: r.discharge_attr, modifiers: r.modifiers,
+      id: r.id, name: r.name, category: r.category, durationAttr: r.duration_attr, dischargeAttr: r.discharge_attr,
+      rangeAttr: r.range_attr, falloffAttr: r.falloff_attr, modifiers: r.modifiers,
     }])),
     char: c.rows[0] ? typeData(c.rows[0]) : null,
     skills: new Map(s.rows.map((r) => [r.type_id, typeData(r)])),
@@ -59,7 +61,7 @@ function getStatic(): Promise<Static> {
 // ---- What the fit holds -----------------------------------------------------
 
 export interface FitContents {
-  modules: { typeId: number; chargeTypeId: number | null; offline: boolean }[];
+  modules: { typeId: number; name: string; chargeTypeId: number | null; offline: boolean }[];
   drones: { typeId: number; qty: number }[];
   implants: number[];
 }
@@ -95,7 +97,7 @@ export async function fitContents(eftText: string): Promise<FitContents | null> 
     }
     if (main.categoryId === 7 || main.categoryId === 32) {
       for (let k = 0; k < Math.min(l.qty, MAX_STACK); k++) {
-        out.modules.push({ typeId: main.id, chargeTypeId: charge?.categoryId === 8 ? charge.id : null, offline: l.offline });
+        out.modules.push({ typeId: main.id, name: main.name, chargeTypeId: charge?.categoryId === 8 ? charge.id : null, offline: l.offline });
       }
     } else if (main.categoryId === 20) {
       out.implants.push(main.id);
@@ -111,12 +113,41 @@ export interface Layer { hp: number; resists: [number, number, number, number] }
 export interface FitStats {
   fitting: { cpu: Bar; power: Bar; calibration: Bar; turrets: Bar; launchers: Bar };
   capacitor: { capacity: number; rechargeSeconds: number; usePerSecond: number; stable: boolean; stablePercent: number | null; lastsSeconds: number | null };
-  offense: { weaponDps: number; weaponVolley: number; droneDps: number };
+  offense: { weaponDps: number; weaponDpsSustained: number; weaponVolley: number; droneDps: number };
   defense: { ehp: number; shield: Layer; armor: Layer; hull: Layer; shieldRechargePerSecond: number; repairPerSecond: { shield: number; armor: number; hull: number } };
   navigation: { maxVelocity: number; alignSeconds: number; warpSpeed: number; signatureRadius: number; mass: number };
   targeting: { maxRange: number; scanResolution: number; maxTargets: number; sensorStrength: number };
   drones: { bandwidth: Bar; bay: Bar; active: number };
+  /** What the fit's modules do to a target, one row per module type. */
+  targets: TargetRow[];
 }
+
+export type TargetKind = 'turret' | 'missile' | 'smartbomb' | 'web' | 'paint' | 'neut' | 'nos' | 'scram' | 'damp' | 'ecm'
+  | 'remoteShield' | 'remoteArmor' | 'remoteCap' | 'disruptor' | 'other';
+export interface TargetRow {
+  typeId: number;
+  name: string;
+  count: number;
+  kind: TargetKind;
+  /** Strength per module: % for webs/painters/damps, GJ or HP per second, points for scrams and ECM; null if none shown. */
+  value: number | null;
+  /** Optimal range and falloff in metres (0 = none). */
+  range: number;
+  falloff: number;
+}
+
+// Effects on a target: which attribute is the strength and how to read it.
+// 'perSecond' divides by the cycle time.
+const TARGET_EFFECTS: Record<number, { kind: TargetKind; attr?: number; perSecond?: boolean; percent?: boolean }> = {
+  6426: { kind: 'web', attr: 20, percent: true }, 586: { kind: 'web', attr: 20, percent: true },
+  6425: { kind: 'paint', attr: 554, percent: true }, 1549: { kind: 'paint', attr: 554, percent: true },
+  6187: { kind: 'neut', attr: 97, perSecond: true }, 6197: { kind: 'nos', attr: 90, perSecond: true },
+  6186: { kind: 'remoteShield', attr: 68, perSecond: true }, 6188: { kind: 'remoteArmor', attr: 84, perSecond: true },
+  6184: { kind: 'remoteCap', attr: 90, perSecond: true },
+  6422: { kind: 'damp', attr: 309, percent: true }, 6470: { kind: 'ecm' },
+};
+const SCRAM_ATTR = 105;
+const ECM_ATTRS = [238, 239, 240, 241];
 
 const RES = {
   shield: [271, 274, 273, 272],
@@ -124,7 +155,7 @@ const RES = {
   hull: [113, 110, 109, 111],
 } as const;
 const DAMAGE = [A.emDamage, A.thermalDamage, A.kineticDamage, A.explosiveDamage];
-const E = { targetAttack: 10, projectileFired: 34, useMissiles: 101, empWave: 38, turretFitted: 42, launcherFitted: 40,
+const E = { powerBooster: 48, targetAttack: 10, projectileFired: 34, useMissiles: 101, empWave: 38, turretFitted: 42, launcherFitted: 40,
   shieldBoost: [4, 4936], armorRepair: [27, 5275], hullRepair: [26] };
 
 /**
@@ -185,6 +216,15 @@ export async function fitStats(shipTypeId: number, eftText: string, skillLevels:
     launchers: { used: modules.filter((m) => has(m, [E.launcherFitted])).length, total: at(ship, A.launcherSlotsLeft) },
   };
 
+  /** Per second over a whole clip and its reload (without a charge: per cycle). */
+  function sustained(m: Item, perCycle: number, cycleMs: number): number {
+    if (cycleMs <= 0) return 0;
+    const shots = m.other ? Math.floor(at(m, 38) / Math.max(1e-9, at(m.other, 161)) + 1e-9) : 0;
+    const reload = at(m, 1795);
+    if (shots <= 0 || shots > 10_000) return perCycle / (cycleMs / 1000);
+    return perCycle * shots / ((shots * cycleMs + reload) / 1000);
+  }
+
   // Capacitor: what active modules draw per second against the peak recharge.
   const capacity = at(ship, A.capacitorCapacity);
   const rechargeSeconds = at(ship, A.rechargeRate) / 1000;
@@ -197,11 +237,19 @@ export async function fitStats(shipTypeId: number, eftText: string, skillLevels:
     const cycle = at(m, e.durationAttr!) / 1000;
     if (need > 0 && cycle > 0) usePerSecond += need / cycle;
   }
+  // Cap boosters: a charge per cycle, with the reload after each clip.
+  for (const m of modules) {
+    if (!m.active || !m.other || !has(m, [E.powerBooster])) continue;
+    const per = sustained(m, at(m.other, 67), at(m, A.duration));
+    usePerSecond -= per;
+  }
+  usePerSecond = Math.max(0, usePerSecond);
   const capacitor = { capacity, rechargeSeconds, usePerSecond, ...capacitorStability(capacity, rechargeSeconds, usePerSecond) };
 
   // Offense.
   let weaponDps = 0;
   let weaponVolley = 0;
+  let weaponDpsSustained = 0;
   const missileMult = at(fit.char, A.missileDamageMultiplier);
   for (const m of modules.filter((x) => x.active)) {
     let volley = 0;
@@ -216,7 +264,11 @@ export async function fitStats(shipTypeId: number, eftText: string, skillLevels:
       volley = DAMAGE.reduce((s, a) => s + at(m, a), 0);
       cycle = at(m, A.duration);
     }
-    if (volley > 0 && cycle > 0) { weaponVolley += volley; weaponDps += volley / (cycle / 1000); }
+    if (volley > 0 && cycle > 0) {
+      weaponVolley += volley;
+      weaponDps += volley / (cycle / 1000);
+      weaponDpsSustained += has(m, [E.empWave]) ? volley / (cycle / 1000) : sustained(m, volley, cycle);
+    }
   }
 
   // Drones: the strongest that fit the bandwidth and the pilot's drone count.
@@ -254,7 +306,7 @@ export async function fitStats(shipTypeId: number, eftText: string, skillLevels:
   return {
     fitting,
     capacitor,
-    offense: { weaponDps, weaponVolley, droneDps },
+    offense: { weaponDps, weaponDpsSustained, weaponVolley, droneDps },
     defense: {
       ehp: ehpOf(shield) + ehpOf(armor) + ehpOf(hull), shield, armor, hull,
       shieldRechargePerSecond: shieldRecharge > 0 ? 2.5 * shield.hp / shieldRecharge : 0,
@@ -278,6 +330,7 @@ export async function fitStats(shipTypeId: number, eftText: string, skillLevels:
       sensorStrength: Math.max(...[208, 209, 210, 211].map((a) => at(ship, a))),
     },
     drones: { bandwidth: { used: bwUsed, total: bandwidthTotal }, bay: { used: bayUsed, total: at(ship, A.droneCapacity) }, active },
+    targets: targetRows(fit, modules, contents.modules.filter((m) => types.has(m.typeId)).map((m) => m.name)),
   };
 }
 
@@ -339,4 +392,54 @@ export async function missingByType(typeIds: number[], levels: Map<number, numbe
 export async function allSkillsAtFive(): Promise<Map<number, number>> {
   const st = await getStatic();
   return new Map([...st.skills.keys()].map((id) => [id, 5]));
+}
+
+/** One row per module type that acts on a target: weapons with their ranges, e-war, remote reps. */
+function targetRows(fit: Fit, modules: Item[], names: string[]): TargetRow[] {
+  const rows = new Map<string, TargetRow>();
+  const at = (i: Item, a: number) => fit.attr(i, a);
+  modules.forEach((m, idx) => {
+    if (!m.active) return;
+    let row: Omit<TargetRow, 'count'> | null = null;
+    const base = { typeId: m.type.typeId, name: names[idx] ?? `#${m.type.typeId}` };
+    const effects = fit.effectsOf(m);
+    if (m.type.effects.includes(E.useMissiles)) {
+      // A missile flies velocity x flight time; no falloff.
+      const range = m.other ? at(m.other, A.maxVelocity) * at(m.other, 281) / 1000 : 0;
+      row = { ...base, kind: 'missile', value: null, range, falloff: 0 };
+    } else if (m.type.effects.includes(E.empWave)) {
+      row = { ...base, kind: 'smartbomb', value: null, range: at(m, 99), falloff: 0 }; // empFieldRange
+    } else if (m.type.effects.some((e) => e === E.targetAttack || e === E.projectileFired)) {
+      row = { ...base, kind: 'turret', value: null, range: at(m, 54), falloff: at(m, 158) };
+    } else {
+      for (const e of effects) {
+        if (e.category !== 2 || !e.rangeAttr) continue;
+        const known = TARGET_EFFECTS[e.id];
+        const range = at(m, e.rangeAttr);
+        const falloff = e.falloffAttr ? at(m, e.falloffAttr) : 0;
+        if (known) {
+          let value: number | null = null;
+          if (known.kind === 'ecm') value = Math.max(...ECM_ATTRS.map((a) => at(m, a)));
+          else if (known.attr) {
+            const v = at(m, known.attr);
+            const cycle = e.durationAttr ? at(m, e.durationAttr) / 1000 : 0;
+            value = known.perSecond ? (cycle > 0 ? v / cycle : null) : known.percent ? Math.abs(v) : v;
+          }
+          row = { ...base, kind: known.kind, value, range, falloff };
+        } else if (m.type.attrs[SCRAM_ATTR] !== undefined) {
+          row = { ...base, kind: 'scram', value: at(m, SCRAM_ATTR), range, falloff: 0 };
+        } else if (/disrupt/i.test(e.name)) {
+          row = { ...base, kind: 'disruptor', value: null, range, falloff };
+        } else {
+          row = { ...base, kind: 'other', value: null, range, falloff };
+        }
+        break;
+      }
+    }
+    if (!row) return;
+    const key = `${row.typeId}:${m.other?.type.typeId ?? 0}`;
+    const prev = rows.get(key);
+    if (prev) prev.count++; else rows.set(key, { ...row, count: 1 });
+  });
+  return [...rows.values()];
 }

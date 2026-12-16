@@ -140,6 +140,8 @@ export interface DogmaEffectRow {
   category: number;
   durationAttributeID: number | null;
   dischargeAttributeID: number | null;
+  rangeAttributeID: number | null;
+  falloffAttributeID: number | null;
   modifiers: DogmaModifier[];
 }
 
@@ -166,7 +168,8 @@ export function parseDogmaEffect(line: string): DogmaEffectRow | null {
   }
   return {
     id, name: o!.name.slice(0, 200), category: int(o!.effectCategoryID) ?? 0,
-    durationAttributeID: int(o!.durationAttributeID), dischargeAttributeID: int(o!.dischargeAttributeID), modifiers,
+    durationAttributeID: int(o!.durationAttributeID), dischargeAttributeID: int(o!.dischargeAttributeID),
+    rangeAttributeID: int(o!.rangeAttributeID), falloffAttributeID: int(o!.falloffAttributeID), modifiers,
   };
 }
 

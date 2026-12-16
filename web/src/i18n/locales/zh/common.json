@@ -261,6 +261,30 @@
     "sensor": "传感器强度",
     "bandwidth": "带宽",
     "droneBay": "无人机舱",
-    "activeDrones": "太空中的无人机"
+    "activeDrones": "太空中的无人机",
+    "sustained": "含装填",
+    "onTarget": "对目标",
+    "module": "装备",
+    "effect": "效果",
+    "strength": "强度",
+    "reach": "最佳射程 + 失准范围",
+    "points": "{{n}} 点",
+    "kind": {
+      "turret": "炮台",
+      "missile": "导弹",
+      "smartbomb": "立体炸弹",
+      "web": "停滞缠绕",
+      "paint": "目标标记",
+      "neut": "能量中和",
+      "nos": "能量吸取",
+      "scram": "跃迁干扰",
+      "damp": "感应抑阻",
+      "ecm": "ECM",
+      "remoteShield": "远程护盾",
+      "remoteArmor": "远程装甲",
+      "remoteCap": "远程电容",
+      "disruptor": "武器扰断",
+      "other": "其他"
+    }
   }
 }

@@ -143,7 +143,7 @@ export function DoctrinePage() {
 
       <h3>{t('doctrine.fits')}</h3>
       {d.fits.length === 0 && <p className="muted">{t('doctrine.noFits')}</p>}
-      <FitList fits={d.fits.map((f) => ({ id: f.id, name: f.name, role: f.role, shipTypeId: f.ship.typeId, shipName: f.ship.name }))}
+      <FitList foldKey={`d${d.id}`} fits={d.fits.map((f) => ({ id: f.id, name: f.name, role: f.role, shipTypeId: f.ship.typeId, shipName: f.ship.name }))}
         badges={check.data?.fits} checking={check.loading} showBadges={!check.error} />
 
       {d.canManage && (

@@ -261,6 +261,30 @@
     "sensor": "Force du capteur",
     "bandwidth": "Bande passante",
     "droneBay": "Baie à drones",
-    "activeDrones": "Drones déployés"
+    "activeDrones": "Drones déployés",
+    "sustained": "Avec rechargements",
+    "onTarget": "Sur la cible",
+    "module": "Module",
+    "effect": "Effet",
+    "strength": "Puissance",
+    "reach": "Optimale + falloff",
+    "points": "{{n}} pts",
+    "kind": {
+      "turret": "Tourelle",
+      "missile": "Missiles",
+      "smartbomb": "Smartbomb",
+      "web": "Webifier",
+      "paint": "Marqueur de cible",
+      "neut": "Neutraliseur",
+      "nos": "Nosferatu",
+      "scram": "Brouillage de warp",
+      "damp": "Atténuateur de capteurs",
+      "ecm": "ECM",
+      "remoteShield": "Bouclier à distance",
+      "remoteArmor": "Blindage à distance",
+      "remoteCap": "Capaciteur à distance",
+      "disruptor": "Perturbateur d'armes",
+      "other": "Autre"
+    }
   }
 }

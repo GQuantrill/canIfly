@@ -261,6 +261,30 @@
     "sensor": "Sensorstärke",
     "bandwidth": "Bandbreite",
     "droneBay": "Drohnenhangar",
-    "activeDrones": "Drohnen im All"
+    "activeDrones": "Drohnen im All",
+    "sustained": "Mit Nachladen",
+    "onTarget": "Auf das Ziel",
+    "module": "Modul",
+    "effect": "Wirkung",
+    "strength": "Stärke",
+    "reach": "Optimal + Falloff",
+    "points": "{{n}} Pkt.",
+    "kind": {
+      "turret": "Geschützturm",
+      "missile": "Lenkwaffen",
+      "smartbomb": "Smartbomb",
+      "web": "Stasisnetz",
+      "paint": "Zielmarkierer",
+      "neut": "Neutralisierer",
+      "nos": "Nosferatu",
+      "scram": "Warpstörung",
+      "damp": "Sensordämpfer",
+      "ecm": "ECM",
+      "remoteShield": "Fern-Schild",
+      "remoteArmor": "Fern-Panzerung",
+      "remoteCap": "Fern-Energiespeicher",
+      "disruptor": "Waffenstörer",
+      "other": "Sonstiges"
+    }
   }
 }

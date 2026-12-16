@@ -38,8 +38,8 @@ export interface ImportResult {
 // Also bumped when the fit skill rules change: recomputeAllFits runs after
 // every import, so this re-checks stored fits on every install. 3 = cargo
 // spares stopped counting. 4 = module slots and hull slot counts. 5 = dogma
-// for the fitting stats.
-export const IMPORT_FORMAT = '5';
+// for the fitting stats. 6 = effect range/falloff attributes.
+export const IMPORT_FORMAT = '6';
 
 // A real SDE has ~50k types. Far fewer means a truncated or wrong file, and
 // importing it would wipe good data, so refuse. Tests pass a lower floor.
@@ -169,8 +169,9 @@ export async function writeSde(client: PoolClient, p: Parsed): Promise<void> {
       p.slotCounts.map((x) => [x.typeId, x.counts.high, x.counts.mid, x.counts.low, x.counts.rig]));
     await insertBatched(client, 'sde_dogma_attributes', ['id', 'name', 'default_value', 'stackable', 'high_is_good'],
       p.dogmaAttributes.map((a) => [a.id, a.name, a.defaultValue, a.stackable, a.highIsGood]));
-    await insertBatched(client, 'sde_dogma_effects', ['id', 'name', 'category', 'duration_attr', 'discharge_attr', 'modifiers'],
-      p.dogmaEffects.map((e) => [e.id, e.name, e.category, e.durationAttributeID, e.dischargeAttributeID, JSON.stringify(e.modifiers)]));
+    await insertBatched(client, 'sde_dogma_effects', ['id', 'name', 'category', 'duration_attr', 'discharge_attr', 'range_attr', 'falloff_attr', 'modifiers'],
+      p.dogmaEffects.map((e) => [e.id, e.name, e.category, e.durationAttributeID, e.dischargeAttributeID,
+        e.rangeAttributeID, e.falloffAttributeID, JSON.stringify(e.modifiers)]));
     await insertBatched(client, 'sde_type_dogma', ['type_id', 'attrs', 'effects'],
       p.typeDogma.map((d) => [d.typeId, JSON.stringify(d.attrs), d.effects]), 500);
     await client.query(

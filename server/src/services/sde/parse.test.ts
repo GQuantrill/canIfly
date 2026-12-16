@@ -123,7 +123,7 @@ describe('dogma lines', () => {
       { func: 'EffectStopper', domain: 'target', effectID: 5 },
       { func: 'ItemModifier', domain: 'shipID', modifiedAttributeID: 'x', modifyingAttributeID: 1, operation: 0 },
     ] }));
-    expect(e).toEqual({ id: 2302, name: 'damageControl', category: 4, durationAttributeID: null, dischargeAttributeID: null, modifiers: [
+    expect(e).toEqual({ id: 2302, name: 'damageControl', category: 4, durationAttributeID: null, dischargeAttributeID: null, rangeAttributeID: null, falloffAttributeID: null, modifiers: [
       { func: 'ItemModifier', domain: 'shipID', modifiedAttributeID: 267, modifyingAttributeID: 267, operation: 0 },
       { func: 'LocationRequiredSkillModifier', domain: 'shipID', modifiedAttributeID: 51, modifyingAttributeID: 1, operation: 6, skillTypeID: 3300 },
     ] });

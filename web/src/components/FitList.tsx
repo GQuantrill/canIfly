@@ -4,12 +4,16 @@ import type { FitBadge } from '../api/types';
 import { groupByRole, hasLabels } from '../lib/roles';
 import { typeIcon } from '../lib/format';
 import { StatusBadge } from './StatusBadge';
+import { FoldHeading } from './FoldHeading';
+import { useCollapsed } from '../lib/skills';
 
 export interface FitRow { id: number; name: string; role: string | null; shipTypeId: number; shipName: string }
 
 /** A doctrine's fits, under role headings when any fit has a role. */
-export function FitList({ fits, badges, checking, showBadges }: {
+export function FitList({ fits, badges, checking, showBadges, foldKey }: {
   fits: FitRow[];
+  /** Keeps folded roles apart per doctrine. */
+  foldKey: string;
   badges: Record<string, FitBadge> | undefined;
   checking: boolean;
   showBadges: boolean;
@@ -17,12 +21,14 @@ export function FitList({ fits, badges, checking, showBadges }: {
   const { t } = useTranslation();
   const groups = groupByRole(fits);
   const headed = hasLabels(groups);
+  const { isOpen, toggle } = useCollapsed('roles');
   return (
     <>
       {groups.map(([role, list]) => (
         <div key={role ?? ''} className="role-group">
-          {headed && <h4 className="role-head">{role ?? t('fit.noRole')}</h4>}
-          <ul className="fit-list">
+          {headed && <FoldHeading className="role-head" label={role ?? t('fit.noRole')} count={list.length}
+            open={isOpen(`${foldKey}:${role ?? ''}`)} onToggle={() => toggle(`${foldKey}:${role ?? ''}`)} />}
+          {(!headed || isOpen(`${foldKey}:${role ?? ''}`)) && <ul className="fit-list">
             {list.map((f) => (
               <li key={f.id}>
                 <img className="type-icon" alt="" src={typeIcon(f.shipTypeId)} />
@@ -33,7 +39,7 @@ export function FitList({ fits, badges, checking, showBadges }: {
                   : showBadges && <StatusBadge badge={badges?.[f.id]} />}
               </li>
             ))}
-          </ul>
+          </ul>}
         </div>
       ))}
     </>

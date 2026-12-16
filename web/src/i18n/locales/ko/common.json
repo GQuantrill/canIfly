@@ -261,6 +261,30 @@
     "sensor": "센서 강도",
     "bandwidth": "대역폭",
     "droneBay": "드론 베이",
-    "activeDrones": "우주의 드론"
+    "activeDrones": "우주의 드론",
+    "sustained": "재장전 포함",
+    "onTarget": "대상에게",
+    "module": "모듈",
+    "effect": "효과",
+    "strength": "강도",
+    "reach": "최적 + 팔오프",
+    "points": "{{n}}점",
+    "kind": {
+      "turret": "터렛",
+      "missile": "미사일",
+      "smartbomb": "스마트밤",
+      "web": "웹",
+      "paint": "타겟 페인터",
+      "neut": "뉴트",
+      "nos": "노스",
+      "scram": "워프 방해",
+      "damp": "센서 댐프너",
+      "ecm": "ECM",
+      "remoteShield": "원격 실드",
+      "remoteArmor": "원격 아머",
+      "remoteCap": "원격 캐패시터",
+      "disruptor": "무기 교란기",
+      "other": "기타"
+    }
   }
 }

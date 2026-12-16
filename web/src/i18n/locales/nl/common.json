@@ -261,6 +261,30 @@
     "sensor": "Sensorsterkte",
     "bandwidth": "Bandbreedte",
     "droneBay": "Dronebay",
-    "activeDrones": "Drones in de ruimte"
+    "activeDrones": "Drones in de ruimte",
+    "sustained": "Met herladen",
+    "onTarget": "Op het doel",
+    "module": "Module",
+    "effect": "Effect",
+    "strength": "Sterkte",
+    "reach": "Optimaal + falloff",
+    "points": "{{n}} pt",
+    "kind": {
+      "turret": "Turret",
+      "missile": "Raketten",
+      "smartbomb": "Smartbomb",
+      "web": "Webifier",
+      "paint": "Target painter",
+      "neut": "Neutralizer",
+      "nos": "Nosferatu",
+      "scram": "Warpverstoring",
+      "damp": "Sensor dampener",
+      "ecm": "ECM",
+      "remoteShield": "Remote shield",
+      "remoteArmor": "Remote armor",
+      "remoteCap": "Remote capacitor",
+      "disruptor": "Wapenverstoorder",
+      "other": "Overig"
+    }
   }
 }

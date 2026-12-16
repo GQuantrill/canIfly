@@ -169,7 +169,7 @@ describe('doctrine roles', () => {
     });
     render(<MemoryRouter><Doctrines /></MemoryRouter>);
     await screen.findByText('Naga');
-    expect(screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)).toEqual(['DPS', 'Logi', 'No role']);
+    expect(screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)).toEqual(['\u25be DPS (1)', '\u25be Logi (1)', '\u25be No role (1)']);
   });
 
   it('has no role headings when no fit has a role', async () => {
@@ -209,7 +209,7 @@ describe('doctrine groups', () => {
     });
     const { container } = render(<MemoryRouter><Doctrines /></MemoryRouter>);
     await screen.findByText('NANI');
-    expect(screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)).toEqual(['Armor', 'Shield', 'No group']);
+    expect(screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)).toEqual(['\u25be Armor (1)', '\u25be Shield (2)', '\u25be No group (1)']);
     const options = [...container.querySelectorAll('datalist option')].map((o) => o.getAttribute('value'));
     expect(options).toEqual(['Armor', 'Shield']);
   });
@@ -226,6 +226,7 @@ describe('doctrine groups', () => {
 
 import { FittingRing } from '../components/FittingRing';
 import { FitStats } from '../components/FitStats';
+import { FitList } from '../components/FitList';
 import type { FitStatsResponse } from '../api/types';
 
 describe('FittingRing', () => {
@@ -259,11 +260,15 @@ describe('FitStats', () => {
     stats: {
       fitting: { cpu: bar(170, 162.5), power: bar(40, 51.25), calibration: bar(0, 400), turrets: bar(3, 3), launchers: bar(0, 2) },
       capacitor: { capacity: 312.5, rechargeSeconds: 93.75, usePerSecond: 10, stable: false, stablePercent: null, lastsSeconds: 95 },
-      offense: { weaponDps: 100, weaponVolley: 300, droneDps: 20 },
+      offense: { weaponDps: 100, weaponDpsSustained: 90, weaponVolley: 300, droneDps: 20 },
       defense: { ehp: 5000, shield: layer, armor: layer, hull: layer, shieldRechargePerSecond: 15, repairPerSecond: { shield: 0, armor: 0, hull: 0 } },
       navigation: { maxVelocity: 456.25, alignSeconds: 3.2, warpSpeed: 5, signatureRadius: 35, mass: 1067000 },
       targeting: { maxRange: 28125, scanResolution: 825, maxTargets: 4, sensorStrength: 9.6 },
       drones: { bandwidth: bar(0, 0), bay: bar(0, 0), active: 0 },
+      targets: [
+        { typeId: 1, name: 'Stasis Webifier II', count: 2, kind: 'web', value: 60, range: 10000, falloff: 0 },
+        { typeId: 2, name: '200mm AutoCannon II', count: 3, kind: 'turret', value: null, range: 1200, falloff: 5000 },
+      ],
     },
   };
   it('shows the numbers, flags over-CPU and a capacitor that runs dry, and switches skills', () => {
@@ -275,6 +280,12 @@ describe('FitStats', () => {
     expect(screen.getByLabelText('Powergrid').closest('.stat-meter')!.className).not.toContain('stat-bad');
     expect(screen.getByText('456 m/s')).toBeTruthy();
     expect(screen.queryByText('Drones in space')).toBeNull(); // no drone bay
+    expect(screen.getByText('90.0')).toBeTruthy(); // with reloads
+    const web = screen.getByText(/Stasis Webifier II/).closest('tr')!;
+    expect(web.textContent).toContain('2\u00d7');
+    expect(web.textContent).toContain('60%');
+    expect(web.textContent).toContain('10 km');
+    expect(screen.getByText(/200mm AutoCannon II/).closest('tr')!.textContent).toContain('1.2 + 5.0 km');
     fireEvent.click(screen.getByText('All skills V'));
     expect(onSkills).toHaveBeenCalledWith('all5');
   });
@@ -282,5 +293,23 @@ describe('FitStats', () => {
     render(<FitStats data={{ ...data, skills: 'all5', pilotAvailable: false }} skills="all5" onSkills={() => {}} />);
     expect(screen.getByText(/couldn't be loaded/)).toBeTruthy();
     expect((screen.getByText('Your skills') as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe('foldable headings', () => {
+  it('folds a role and remembers it', () => {
+    localStorage.clear();
+    const fits = [
+      { id: 1, name: 'Naga', role: 'DPS', shipTypeId: 1, shipName: 'Naga' },
+      { id: 2, name: 'Basi', role: 'Logi', shipTypeId: 2, shipName: 'Basilisk' },
+    ];
+    const view = () => render(<MemoryRouter><FitList foldKey="d1" fits={fits} badges={{}} checking={false} showBadges={false} /></MemoryRouter>);
+    const { unmount } = view();
+    fireEvent.click(screen.getByRole('button', { name: /DPS/ }));
+    expect(screen.queryByText('Naga', { selector: 'a' })).toBeNull();
+    expect(screen.getByText('Basi', { selector: 'a' })).toBeTruthy();
+    unmount();
+    view();
+    expect(screen.getByRole('button', { name: /DPS/ }).getAttribute('aria-expanded')).toBe('false');
   });
 });

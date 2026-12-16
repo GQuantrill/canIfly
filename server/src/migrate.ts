@@ -249,6 +249,15 @@ export const MIGRATIONS: { id: number; name: string; sql: string }[] = [
       );
     `,
   },
+  {
+    id: 9,
+    name: 'sde effect ranges',
+    // Which attributes give an effect's optimal range and falloff, for the
+    // stats panel's "effects on target" list.
+    sql: `
+      ALTER TABLE sde_dogma_effects ADD COLUMN range_attr INTEGER, ADD COLUMN falloff_attr INTEGER;
+    `,
+  },
 ];
 
 const LOCK_KEY = 0x63_61_6e_31; // "can1"

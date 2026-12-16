@@ -104,8 +104,8 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
     await db.query(`INSERT INTO sde_type_dogma VALUES
       (1373,'{}','{}'),
       (587,'{"48":130,"11":41}','{}'),
-      (2873,'{"50":10,"30":5,"51":3000,"64":2,"182":3301,"183":3300}','{42,10}'),
-      (12608,'{"117":10,"116":5}','{}'),
+      (2873,'{"50":10,"30":5,"51":3000,"64":2,"182":3301,"183":3300,"54":1200,"158":5000,"38":1,"1795":10000}','{42,10}'),
+      (12608,'{"117":10,"116":5,"161":0.0125}','{}'),
       (2046,'{"50":25,"30":1}','{16}'),
       (3300,'{"441":-2}','{9001,9002}')`);
     clearDogmaCache();
@@ -121,6 +121,10 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
     expect(r.body.stats.offense.weaponVolley).toBeCloseTo(30);
     expect(r.body.stats.offense.weaponDps).toBeCloseTo(30 / 2.94); // Gunnery I: 2% faster
     expect(r.body.missing).toEqual({ 2046: [{ skillId: 3300, name: 'Gunnery', level: 3, have: 1 }] });
+    // 80 shots a clip, then a 10 s reload.
+    expect(r.body.stats.offense.weaponDpsSustained).toBeCloseTo(30 * 80 / ((80 * 2940 + 10000) / 1000));
+    expect(r.body.stats.targets).toEqual([
+      { typeId: 2873, name: '200mm AutoCannon II', count: 1, kind: 'turret', value: null, range: 1200, falloff: 5000 }]);
 
     const all5 = await request(app).get(`/api/doctrines/fits/${fitId}/stats?skills=all5`);
     expect(all5.body.skills).toBe('all5');

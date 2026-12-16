@@ -124,7 +124,7 @@ export interface StatLayer { hp: number; /** em, thermal, kinetic, explosive, 0.
 export interface FitStats {
   fitting: { cpu: StatBar; power: StatBar; calibration: StatBar; turrets: StatBar; launchers: StatBar };
   capacitor: { capacity: number; rechargeSeconds: number; usePerSecond: number; stable: boolean; stablePercent: number | null; lastsSeconds: number | null };
-  offense: { weaponDps: number; weaponVolley: number; droneDps: number };
+  offense: { weaponDps: number; weaponDpsSustained: number; weaponVolley: number; droneDps: number };
   defense: {
     ehp: number; shield: StatLayer; armor: StatLayer; hull: StatLayer;
     shieldRechargePerSecond: number; repairPerSecond: { shield: number; armor: number; hull: number };
@@ -132,7 +132,12 @@ export interface FitStats {
   navigation: { maxVelocity: number; alignSeconds: number; warpSpeed: number; signatureRadius: number; mass: number };
   targeting: { maxRange: number; scanResolution: number; maxTargets: number; sensorStrength: number };
   drones: { bandwidth: StatBar; bay: StatBar; active: number };
+  targets: TargetRow[];
 }
+export type TargetKind = 'turret' | 'missile' | 'smartbomb' | 'web' | 'paint' | 'neut' | 'nos' | 'scram' | 'damp' | 'ecm'
+  | 'remoteShield' | 'remoteArmor' | 'remoteCap' | 'disruptor' | 'other';
+/** What a module type does to a target. value: % (web, paint, damp), per second (neut, nos, remote), points (scram, ecm). */
+export interface TargetRow { typeId: number; name: string; count: number; kind: TargetKind; value: number | null; range: number; falloff: number }
 /** A skill the pilot is below for one fitted item (all prerequisites). */
 export interface ItemGap { skillId: number; name: string; level: number; have: number }
 export interface FitStatsResponse {

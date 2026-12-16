@@ -261,6 +261,30 @@
     "sensor": "Sensor strength",
     "bandwidth": "Bandwidth",
     "droneBay": "Drone bay",
-    "activeDrones": "Drones in space"
+    "activeDrones": "Drones in space",
+    "sustained": "With reloads",
+    "onTarget": "On target",
+    "module": "Module",
+    "effect": "Effect",
+    "strength": "Strength",
+    "reach": "Optimal + falloff",
+    "points": "{{n}} pts",
+    "kind": {
+      "turret": "Turret",
+      "missile": "Missiles",
+      "smartbomb": "Smartbomb",
+      "web": "Webifier",
+      "paint": "Target painter",
+      "neut": "Neutralizer",
+      "nos": "Nosferatu",
+      "scram": "Warp disruption",
+      "damp": "Sensor dampener",
+      "ecm": "ECM",
+      "remoteShield": "Remote shield",
+      "remoteArmor": "Remote armor",
+      "remoteCap": "Remote capacitor",
+      "disruptor": "Weapon disruptor",
+      "other": "Other"
+    }
   }
 }

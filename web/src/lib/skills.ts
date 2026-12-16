@@ -42,8 +42,9 @@ function writeFolded(scope: string, folded: Set<string>) {
  * Which skill groups are folded away; all open to start. Remembered in this
  * browser per scope ('skills' = a fit's full list, 'gaps' = missing skills),
  * so folding a group in the full list never hides skills a pilot is missing.
+ * 'roles' and 'groups' fold fit roles and doctrine groups, keyed per doctrine/org.
  */
-export function useCollapsed(scope: 'skills' | 'gaps') {
+export function useCollapsed(scope: 'skills' | 'gaps' | 'roles' | 'groups') {
   const [closed, setClosed] = useState<Set<string>>(() => readFolded(scope));
   const toggle = (g: string) => setClosed((c) => {
     const next = new Set(c);

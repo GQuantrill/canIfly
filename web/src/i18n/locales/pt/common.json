@@ -261,6 +261,30 @@
     "sensor": "Força do sensor",
     "bandwidth": "Largura de banda",
     "droneBay": "Baia de drones",
-    "activeDrones": "Drones no espaço"
+    "activeDrones": "Drones no espaço",
+    "sustained": "Com recargas",
+    "onTarget": "No alvo",
+    "module": "Módulo",
+    "effect": "Efeito",
+    "strength": "Força",
+    "reach": "Ótimo + falloff",
+    "points": "{{n}} pts",
+    "kind": {
+      "turret": "Torreta",
+      "missile": "Mísseis",
+      "smartbomb": "Smartbomb",
+      "web": "Webifier",
+      "paint": "Pintor de alvo",
+      "neut": "Neutralizador",
+      "nos": "Nosferatu",
+      "scram": "Bloqueio de warp",
+      "damp": "Amortecedor de sensores",
+      "ecm": "ECM",
+      "remoteShield": "Escudo remoto",
+      "remoteArmor": "Blindagem remota",
+      "remoteCap": "Capacitor remoto",
+      "disruptor": "Perturbador de armas",
+      "other": "Outro"
+    }
   }
 }

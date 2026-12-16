@@ -6,6 +6,8 @@ import type { DoctrineSummary, FitBadge, OrgInfo } from '../api/types';
 import { useApi, errorCode, type ApiState } from '../lib/useApi';
 import { orgLabel } from '../lib/format';
 import { FitList } from '../components/FitList';
+import { FoldHeading } from '../components/FoldHeading';
+import { useCollapsed } from '../lib/skills';
 import { LabelInput } from '../components/LabelInput';
 import { groupRuns, hasLabels } from '../lib/roles';
 import { ApiMessage } from '../components/ApiMessage';
@@ -39,19 +41,23 @@ function NewDoctrine({ org, groups, onCreated }: { org: OrgInfo; groups: string[
 }
 
 /** An org's doctrines, under group headings when any doctrine has a group. */
-function DoctrineCards({ doctrines, check }: {
+function DoctrineCards({ doctrines, check, foldKey }: {
   doctrines: DoctrineSummary[];
+  foldKey: string;
   check: ApiState<CheckResponse>;
 }) {
   const { t } = useTranslation();
   const runs = groupRuns(doctrines, (d) => d.category);
   const headed = hasLabels(runs);
+  const { isOpen, toggle } = useCollapsed('groups');
+  const key = (g: string | null) => `${foldKey}:${g ?? ''}`;
   return (
     <>
       {runs.map(([group, list]) => (
         <div key={group ?? ''} className="doctrine-group">
-          {headed && <h4 className="doctrine-group-head">{group ?? t('doctrine.noGroup')}</h4>}
-          {list.map((d) => (
+          {headed && <FoldHeading className="doctrine-group-head" label={group ?? t('doctrine.noGroup')} count={list.length}
+            open={isOpen(key(group))} onToggle={() => toggle(key(group))} />}
+          {(!headed || isOpen(key(group))) && list.map((d) => (
             <div key={d.id} className="card">
               <div className="card-head">
                 <Link to={`/doctrines/${d.id}`} className="card-title">{d.name}</Link>
@@ -59,7 +65,7 @@ function DoctrineCards({ doctrines, check }: {
               </div>
               {d.description && <p className="muted small pre">{d.description}</p>}
               {d.fits.length > 0 && (
-                <FitList fits={d.fits} badges={check.data?.fits} checking={check.loading} showBadges={!check.error} />
+                <FitList foldKey={`d${d.id}`} fits={d.fits} badges={check.data?.fits} checking={check.loading} showBadges={!check.error} />
               )}
             </div>
           ))}
@@ -92,7 +98,7 @@ export function Doctrines() {
             <h3>{orgLabel(t, org)}</h3>
             {org.canManage && <NewDoctrine org={org} groups={[...new Set(mine.flatMap((d) => (d.category ? [d.category] : [])))].sort()} onCreated={(id) => navigate(`/doctrines/${id}`)} />}
             {mine.length === 0 && <p className="muted">{t('doctrines.empty')}</p>}
-            <DoctrineCards doctrines={mine} check={check} />
+            <DoctrineCards doctrines={mine} check={check} foldKey={`${org.kind}:${org.id}`} />
           </section>
         );
       })}

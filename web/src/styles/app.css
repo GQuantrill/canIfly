@@ -157,3 +157,10 @@ h3 { margin-top: 28px; }
 .resist-table th[scope=row] { text-align: left; color: var(--text-secondary); }
 .resist-table thead th { color: var(--text-secondary); }
 .resist { background: linear-gradient(to right, var(--surface-raised) var(--r), transparent var(--r)); }
+.fold-toggle { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.fold-toggle:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 2px; }
+.target-table { width: 100%; border-collapse: collapse; font-size: 0.85em; }
+.target-table th, .target-table td { padding: 2px 6px; text-align: left; border-bottom: 1px solid var(--border); font-weight: normal; }
+.target-table thead th { color: var(--text-secondary); }
+.target-table td.num { text-align: right; white-space: nowrap; }
+.fit-stats-targets { margin-top: 10px; }

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import type { FitStats as Stats, FitStatsResponse, StatBar, StatLayer } from '../api/types';
+import type { FitStats as Stats, FitStatsResponse, StatBar, StatLayer, TargetRow } from '../api/types';
 import { formatClock } from '../lib/format';
 
 /** The fitting window's numbers: fitting, capacitor, offense, defense, navigation, targeting, drones. */
@@ -42,6 +42,7 @@ export function FitStats({ data, skills, onSkills }: {
           <Block title={t('stats.offense')}>
             <Row label={t('stats.dps')} value={nf(s.offense.weaponDps + s.offense.droneDps, 1)} strong />
             <Row label={t('stats.weapons')} value={`${nf(s.offense.weaponDps, 1)} · ${t('stats.volley')} ${nf(s.offense.weaponVolley)}`} />
+            <Row label={t('stats.sustained')} value={nf(s.offense.weaponDpsSustained, 1)} />
             <Row label={t('stats.drones')} value={nf(s.offense.droneDps, 1)} />
           </Block>
           <Block title={t('stats.defense')}>
@@ -86,6 +87,7 @@ export function FitStats({ data, skills, onSkills }: {
           )}
         </div>
       )}
+      {s && s.targets.length > 0 && <Targets rows={s.targets} nf={nf} />}
       {s && <p className="muted small">{t('stats.note')}</p>}
     </section>
   );
@@ -125,5 +127,43 @@ function Layer({ label, l, nf }: { label: string; l: StatLayer; nf: Nf }) {
       <td>{nf(l.hp)}</td>
       {l.resists.map((r, i) => <td key={i} className="resist" style={{ ['--r' as string]: `${Math.max(0, Math.min(1, r)) * 100}%` }}>{nf(r * 100)}%</td>)}
     </tr>
+  );
+}
+
+const UNIT: Partial<Record<TargetRow['kind'], 'pct' | 'gj' | 'hp' | 'points'>> = {
+  web: 'pct', paint: 'pct', damp: 'pct', neut: 'gj', nos: 'gj', remoteCap: 'gj', remoteShield: 'hp', remoteArmor: 'hp', scram: 'points', ecm: 'points',
+};
+
+/** Weapons with their reach, e-war and remote modules: what the fit does to a target. */
+function Targets({ rows, nf }: { rows: TargetRow[]; nf: Nf }) {
+  const { t } = useTranslation();
+  const strength = (r: TargetRow) => {
+    if (r.value === null) return '';
+    switch (UNIT[r.kind]) {
+      case 'pct': return `${nf(r.value)}%`;
+      case 'gj': return `${nf(r.value, 1)} GJ/s`;
+      case 'hp': return `${nf(r.value, 1)} HP/s`;
+      case 'points': return t('stats.points', { n: nf(r.value, 1) });
+      default: return '';
+    }
+  };
+  const km = (m: number) => nf(m / 1000, m < 10_000 ? 1 : 0);
+  return (
+    <div className="fit-stats-targets stat-block">
+      <h4>{t('stats.onTarget')}</h4>
+      <table className="target-table">
+        <thead><tr><th>{t('stats.module')}</th><th>{t('stats.effect')}</th><th className="num">{t('stats.strength')}</th><th className="num">{t('stats.reach')}</th></tr></thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={`${r.typeId}:${r.kind}:${r.name}`}>
+              <td>{r.count > 1 && `${r.count}\u00d7 `}{r.name}</td>
+              <td className="muted">{t(`stats.kind.${r.kind}`)}</td>
+              <td className="num">{strength(r)}</td>
+              <td className="num">{r.range > 0 ? `${km(r.range)}${r.falloff > 0 ? ` + ${km(r.falloff)}` : ''} km` : ''}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

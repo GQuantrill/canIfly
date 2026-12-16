@@ -261,6 +261,30 @@
     "sensor": "センサー強度",
     "bandwidth": "帯域幅",
     "droneBay": "ドローンベイ",
-    "activeDrones": "展開中のドローン"
+    "activeDrones": "展開中のドローン",
+    "sustained": "リロード込み",
+    "onTarget": "対象への効果",
+    "module": "モジュール",
+    "effect": "効果",
+    "strength": "強さ",
+    "reach": "最適 + フォールオフ",
+    "points": "{{n}} pt",
+    "kind": {
+      "turret": "タレット",
+      "missile": "ミサイル",
+      "smartbomb": "スマートボム",
+      "web": "ウェビファイヤー",
+      "paint": "ターゲットペインター",
+      "neut": "ニュートラライザー",
+      "nos": "ノスフェラトゥ",
+      "scram": "ワープ妨害",
+      "damp": "センサーダンプナー",
+      "ecm": "ECM",
+      "remoteShield": "リモートシールド",
+      "remoteArmor": "リモートアーマー",
+      "remoteCap": "リモートキャパシタ",
+      "disruptor": "兵器妨害",
+      "other": "その他"
+    }
   }
 }

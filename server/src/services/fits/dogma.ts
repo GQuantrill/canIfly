@@ -21,6 +21,8 @@ export interface Effect {
   category: number;
   durationAttr: number | null;
   dischargeAttr: number | null;
+  rangeAttr?: number | null;
+  falloffAttr?: number | null;
   modifiers: Modifier[];
 }
 export interface TypeData { typeId: number; groupId: number; categoryId: number; attrs: Record<number, number>; effects: number[] }
