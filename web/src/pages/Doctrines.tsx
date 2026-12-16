@@ -9,6 +9,7 @@ import { FitList } from '../components/FitList';
 import { FoldHeading } from '../components/FoldHeading';
 import { FoldButton } from '../components/FoldButton';
 import { searchDoctrines, searchWords } from '../lib/search';
+import { anyCanFly } from '../lib/characters';
 import { useCollapsed } from '../lib/skills';
 import { LabelInput } from '../components/LabelInput';
 import { groupRuns, hasLabels } from '../lib/roles';
@@ -52,7 +53,9 @@ function DoctrineCard({ d, fits, open, onToggle, check, searching }: {
   searching: boolean;
 }) {
   const { t } = useTranslation();
-  const flyable = check.data && !check.data.error ? d.fits.filter((f) => check.data!.fits[f.id]?.status === 'can_fly').length : null;
+  // Counted for the whole account: a fit any of the pilot's characters can fly.
+  const flyable = d.fits.some((f) => anyCanFly(check.data, f.id) !== null)
+    ? d.fits.filter((f) => anyCanFly(check.data, f.id)).length : null;
   return (
     <div className="card">
       <div className="card-head">
