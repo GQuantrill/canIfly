@@ -1,0 +1,30 @@
+import type { TFunction } from 'i18next';
+
+/** Training time as "2d 4h 13m" in the reader's language. */
+export function formatDuration(t: TFunction, seconds: number): string {
+  if (seconds <= 0) return t('time.none');
+  if (seconds < 60) return t('time.underMinute');
+  const total = Math.ceil(seconds / 60);
+  const d = Math.floor(total / 1440);
+  const h = Math.floor((total % 1440) / 60);
+  const m = total % 60;
+  const parts: string[] = [];
+  if (d) parts.push(t('time.d', { n: d }));
+  if (h) parts.push(t('time.h', { n: h }));
+  if (m && d === 0) parts.push(t('time.m', { n: m }));
+  return parts.join(' ');
+}
+
+/** Roman numerals are how EVE writes skill levels. */
+export const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V'] as const;
+export const levelLabel = (n: number) => ROMAN[Math.max(0, Math.min(5, n))];
+
+export const shipRender = (typeId: number, size: 64 | 128 | 256 | 512 = 128) =>
+  `https://images.evetech.net/types/${typeId}/render?size=${size}`;
+export const typeIcon = (typeId: number, size: 32 | 64 = 32) =>
+  `https://images.evetech.net/types/${typeId}/icon?size=${size}`;
+
+/** An org's name, or "Corporation 98000001" while the name is unknown. */
+export function orgLabel(t: TFunction, o: { kind: string; id: number; name?: string | null }): string {
+  return o.name ?? `${t(o.kind === 'corp' ? 'doctrines.corp' : 'doctrines.alliance')} ${o.id}`;
+}

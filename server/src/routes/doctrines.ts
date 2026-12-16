@@ -10,6 +10,7 @@ import { EftError, MAX_EFT_CHARS } from '../services/fits/eft.js';
 import { FitError, resolveEft, type ResolvedFit } from '../services/fits/resolve.js';
 import { getPilotSkills, EsiError, type PilotSkills } from '../services/pilotSkills.js';
 import { checkFits, skillNames } from '../services/fitCheck.js';
+import { orgNames } from '../services/orgNames.js';
 import { esiLimiter } from '../middleware/rateLimits.js';
 import { EsiBackoffError } from '../utils/esi.js';
 import { ScopeMissingError, TokenInvalidError } from '../utils/eveToken.js';
@@ -92,7 +93,8 @@ const computedLevels = (r: ResolvedFit) => new Map(r.skills.map((s) => [s.skillI
 // GET /api/doctrines -> { orgs: [{ kind, id, canManage }], doctrines: [...] }
 doctrinesRouter.get('/', async (_req, res) => {
   const c = ctxOf(res);
-  const orgs = c.member.map((o) => ({ ...o, canManage: inOrgs(c.managed, o.kind, o.id) }));
+  const names = await orgNames(c.member.map((o) => o.id));
+  const orgs = c.member.map((o) => ({ ...o, name: names.get(o.id) ?? null, canManage: inOrgs(c.managed, o.kind, o.id) }));
   if (c.member.length === 0) { res.json({ orgs, doctrines: [] }); return; }
   const kinds = c.member.map((o) => o.kind);
   const ids = c.member.map((o) => o.id);
@@ -145,7 +147,8 @@ doctrinesRouter.get('/:id(\\d+)', async (req, res) => {
   const { rows } = await db.query<{ id: number }>(`SELECT id FROM fits WHERE doctrine_id = $1 ORDER BY name`, [d.id]);
   const fits = [];
   for (const r of rows) fits.push(await getFitDetail(r.id));
-  res.json({ ...d, canManage: canWrite(c, d), fits });
+  const orgName = (await orgNames([d.orgId])).get(d.orgId) ?? null;
+  res.json({ ...d, orgName, canManage: canWrite(c, d), fits });
 });
 
 // PATCH /api/doctrines/:id { name?, description? }

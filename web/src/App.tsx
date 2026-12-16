@@ -5,6 +5,8 @@ import { useAuth } from './context/AuthContext';
 import { Header } from './components/Header';
 import { Landing } from './pages/Landing';
 import { Doctrines } from './pages/Doctrines';
+import { DoctrinePage } from './pages/DoctrinePage';
+import { FitPage } from './pages/FitPage';
 import { Admin } from './pages/Admin';
 
 function Shell() {
@@ -17,6 +19,8 @@ function Shell() {
       <Header />
       <Routes>
         <Route path="/" element={<Doctrines />} />
+        <Route path="/doctrines/:id" element={<DoctrinePage />} />
+        <Route path="/fits/:fitId" element={<FitPage />} />
         <Route path="/admin" element={user.siteAdmin ? <Admin /> : <Navigate to="/" replace />} />
         <Route path="*" element={<main className="page muted">{t('app.notFound')}</main>} />
       </Routes>
