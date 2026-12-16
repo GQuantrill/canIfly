@@ -99,6 +99,56 @@ export const MIGRATIONS: { id: number; name: string; sql: string }[] = [
       );
     `,
   },
+  {
+    id: 3,
+    name: 'doctrines and fits',
+    // Type ids (ship, skills, items) are not foreign keys: the SDE tables are
+    // replaced wholesale on every import.
+    sql: `
+      CREATE TABLE doctrines (
+        id          SERIAL      PRIMARY KEY,
+        org_kind    TEXT        NOT NULL CHECK (org_kind IN ('corp', 'alliance')),
+        org_id      BIGINT      NOT NULL,
+        name        TEXT        NOT NULL CHECK (length(name) BETWEEN 1 AND 100),
+        description TEXT        NOT NULL DEFAULT '' CHECK (length(description) <= 4000),
+        created_by  INTEGER     REFERENCES users(id) ON DELETE SET NULL,
+        created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE UNIQUE INDEX idx_doctrines_org_name ON doctrines (org_kind, org_id, lower(name));
+
+      CREATE TABLE fits (
+        id           SERIAL      PRIMARY KEY,
+        doctrine_id  INTEGER     NOT NULL REFERENCES doctrines(id) ON DELETE CASCADE,
+        name         TEXT        NOT NULL CHECK (length(name) BETWEEN 1 AND 100),
+        ship_type_id INTEGER     NOT NULL,
+        eft_text     TEXT        NOT NULL CHECK (length(eft_text) <= 20000),
+        -- Resolved items: [{ typeId, name, categoryId, qty, countsForSkills }]
+        items        JSONB       NOT NULL,
+        created_by   INTEGER     REFERENCES users(id) ON DELETE SET NULL,
+        created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX idx_fits_doctrine ON fits (doctrine_id);
+
+      -- required_level: what the fit's items need (from the SDE), 0 for a
+      --   skill a manager added by hand.
+      -- min_level: the pilot must have this; a manager may raise it above
+      --   required_level, never lower.
+      -- recommended_level: optional target set by a manager.
+      CREATE TABLE fit_skill_levels (
+        fit_id            INTEGER  NOT NULL REFERENCES fits(id) ON DELETE CASCADE,
+        skill_type_id     INTEGER  NOT NULL,
+        required_level    SMALLINT NOT NULL CHECK (required_level BETWEEN 0 AND 5),
+        min_level         SMALLINT NOT NULL CHECK (min_level BETWEEN 0 AND 5),
+        recommended_level SMALLINT CHECK (recommended_level BETWEEN 1 AND 5),
+        PRIMARY KEY (fit_id, skill_type_id),
+        CHECK (min_level >= required_level),
+        CHECK (recommended_level IS NULL OR recommended_level >= min_level),
+        CHECK (min_level > 0 OR recommended_level IS NOT NULL)
+      );
+    `,
+  },
 ];
 
 const LOCK_KEY = 0x63_61_6e_31; // "can1"

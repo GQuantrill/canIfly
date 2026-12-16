@@ -50,6 +50,8 @@ server/   Express 4 + pg, TypeScript (NodeNext ESM, .js import suffixes)
   src/routes/auth.ts    EVE SSO login/callback/logout/me
   src/routes/admin.ts   site admin: users (siteAdmin/blocked), org managers
   src/routes/fits.ts    POST /api/fits/parse (EFT -> items + minimum skills)
+  src/routes/doctrines.ts  doctrine + fit CRUD, skill levels (org-checked)
+  src/services/doctrines.ts  mergeSkillLevels, fit detail, recomputeAllFits
   src/services/access.ts  login gate, managedOrgs(), memberOrgs()
   src/services/sde/     SDE: parse (pure JSONL parsers), importer (one-transaction
                         replace), zip (download/stream), update (lock, version
@@ -121,11 +123,19 @@ none is reachable (CANIFLY_TEST_DB=skip to skip the DB suites). Server gate is
    minimum skills from categories ship/module/charge/drone/subsystem/fighter
    (cargo junk, implants, boosters don't count). POST /api/fits/parse {eft}
    (signed in) returns { ship, fitName, items, unknown, skills }.
-3. **Doctrines schema** (new migration): doctrines (org_kind, org_id, name,
-   description, created_by), fits (doctrine_id, name, ship_type_id, eft_text,
-   items jsonb), fit_skill_levels (fit_id, skill_type_id, min_level,
-   recommended_level). Minimum = computed from the fit's items (ship + every
-   module/drone), editable upwards; recommended = set by managers.
+3. **Doctrines schema + API: DONE.** Migration 3: doctrines (org_kind,
+   org_id, name unique per org case-insensitive, description), fits
+   (doctrine_id, name, ship_type_id, eft_text, items jsonb), fit_skill_levels
+   (required_level from the SDE, 0 if hand-added; min_level >= required,
+   raised by managers; recommended_level >= min or null). mergeSkillLevels()
+   re-computes on a new EFT and keeps manager levels; recomputeAllFits() runs
+   after every SDE import that changed the build. routes/doctrines.ts under
+   /api/doctrines: GET / (pilot's orgs + doctrines), POST /, GET/PATCH/DELETE
+   /:id, POST /:id/fits {eft, name?, acceptUnknown?}, GET/PUT/DELETE
+   /fits/:fitId, PUT /fits/:fitId/skills {skills:[{skillId,min,recommended}]}.
+   Read = current corp/alliance member (else 404); write = managedOrgs (403).
+   The pilot is re-read from users each request (blocked -> 401). Caps: 200
+   doctrines per org, 50 fits per doctrine.
 4. **Manager UI**: org managers create doctrines, paste fits, review computed
    minimum skills, set recommended levels. Routes check managedOrgs().
 5. **Pilot skills**: GET /characters/{id}/skills/ via getValidToken(userId,
