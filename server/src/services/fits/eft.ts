@@ -28,6 +28,8 @@ export interface EftLine {
   section: number;    // 0-based rack/section index (blank-line separated)
   name: string;       // as written, maybe "Module, Charge" (split in resolve.ts)
   qty: number;
+  /** Written with an "xN" quantity: a drone bay or cargo line, not fitted. */
+  stacked: boolean;
   offline: boolean;
 }
 
@@ -129,6 +131,7 @@ export function parseEft(text: string): EftParsed {
     s = stripMutationRef(s);
 
     let qty = 1;
+    let stacked = false;
     const sp = s.lastIndexOf(' ');
     const last = sp === -1 ? '' : s.slice(sp + 1);
     if (last.length > 1 && (last[0] === 'x' || last[0] === 'X') && isDigits(last.slice(1))) {
@@ -138,9 +141,10 @@ export function parseEft(text: string): EftParsed {
         continue;
       }
       s = s.slice(0, sp).trimEnd();
+      stacked = true;
     }
     if (!s) continue;
-    lines.push({ lineNo, section, name: s, qty, offline });
+    lines.push({ lineNo, section, name: s, qty, stacked, offline });
   }
 
   return { shipName, fitName, lines, problems };

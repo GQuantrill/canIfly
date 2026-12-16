@@ -70,7 +70,7 @@ describe('parseEft', () => {
 
   it('only treats a trailing xN token as a quantity', () => {
     const p = parseEft('[Rifter, x]\nHail S x\nTwo x Four\nHail S X5');
-    expect(p.lines.map((l) => [l.name, l.qty])).toEqual([['Hail S x', 1], ['Two x Four', 1], ['Hail S', 5]]);
+    expect(p.lines.map((l) => [l.name, l.qty, l.stacked])).toEqual([['Hail S x', 1, false], ['Two x Four', 1, false], ['Hail S', 5, true]]);
   });
 
   it('is fast on hostile input', () => {

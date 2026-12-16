@@ -24,7 +24,10 @@ export interface ImportResult {
 // Bump when the importer starts storing something new: installs whose stored
 // format differs re-import on their next check even if CCP's build is the
 // same. 2 = alpha clone caps.
-export const IMPORT_FORMAT = '2';
+// Also bumped when the fit skill rules change: recomputeAllFits runs after
+// every import, so this re-checks stored fits on every install. 3 = cargo
+// spares stopped counting.
+export const IMPORT_FORMAT = '3';
 
 // A real SDE has ~50k types. Far fewer means a truncated or wrong file, and
 // importing it would wipe good data, so refuse. Tests pass a lower floor.

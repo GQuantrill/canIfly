@@ -7,13 +7,29 @@ export const CATEGORY_SHIP = 6;
 // ship, module, charge, drone, implant (implants and boosters), subsystem,
 // fighter. Anything else (cargo junk, commodities) is listed but adds none.
 export const SKILL_CATEGORIES = new Set([6, 7, 8, 18, 20, 32, 87]);
+const CATEGORY_CHARGE = 8;
+const BAY_CATEGORIES = new Set([18, 87]); // drones, fighters
+
+/**
+ * Whether one EFT line's item counts towards the minimum skills. Fitted lines
+ * (no "xN") count by category. "xN" lines are the drone bay or the cargo
+ * hold: drones and fighters count when their whole section is drones and
+ * fighters (the bay), ammo counts wherever it is (the fit is meant to fire
+ * it), and anything else stacked is cargo (refit spares, drugs) and doesn't.
+ */
+function lineCounts(categoryId: number, stacked: boolean, inBay: boolean): boolean {
+  if (!SKILL_CATEGORIES.has(categoryId)) return false;
+  if (!stacked) return true;
+  if (categoryId === CATEGORY_CHARGE) return true;
+  return inBay && BAY_CATEGORIES.has(categoryId);
+}
 
 export interface FitItem {
   typeId: number;
   name: string;      // CCP's spelling
   categoryId: number;
   qty: number;       // summed over every line naming this type
-  countsForSkills: boolean;
+  countsForSkills: boolean; // true if ANY line naming this type counts (see lineCounts)
 }
 
 export interface UnknownLine {
@@ -85,24 +101,33 @@ export async function resolveParsed(p: EftParsed): Promise<ResolvedFit> {
 
   const unknown: UnknownLine[] = p.problems.map((x) => ({ lineNo: x.lineNo, text: x.text, reason: x.reason }));
   const byType = new Map<number, FitItem>();
-  const add = (hit: TypeHit, qty: number) => {
+  const add = (hit: TypeHit, qty: number, counts: boolean) => {
     const cur = byType.get(hit.id);
-    if (cur) cur.qty += qty;
-    else byType.set(hit.id, { typeId: hit.id, name: hit.name, categoryId: hit.categoryId, qty, countsForSkills: SKILL_CATEGORIES.has(hit.categoryId) });
+    if (cur) { cur.qty += qty; cur.countsForSkills ||= counts; }
+    else byType.set(hit.id, { typeId: hit.id, name: hit.name, categoryId: hit.categoryId, qty, countsForSkills: counts });
   };
 
+  // A drone bay: a section of "xN" lines that are all drones or fighters.
+  const notBay = new Set<number>();
   for (const l of p.lines) {
     const whole = find(l.name);
-    if (whole) { add(whole, l.qty); continue; }
+    if (!l.stacked || !whole || !BAY_CATEGORIES.has(whole.categoryId)) notBay.add(l.section);
+  }
+
+  for (const l of p.lines) {
+    const inBay = !notBay.has(l.section);
+    const whole = find(l.name);
+    if (whole) { add(whole, l.qty, lineCounts(whole.categoryId, l.stacked, inBay)); continue; }
     const split = splitCharge(l.name);
     const mod = split && find(split[0]);
     if (!split || !mod) {
       unknown.push({ lineNo: l.lineNo, text: l.name, reason: 'unknown_item' });
       continue;
     }
-    add(mod, l.qty);
+    add(mod, l.qty, lineCounts(mod.categoryId, l.stacked, inBay));
     const charge = find(split[1]);
-    if (charge) add(charge, 1);
+    // A loaded charge: fitted, so it counts like one.
+    if (charge) add(charge, 1, lineCounts(charge.categoryId, false, false));
     else unknown.push({ lineNo: l.lineNo, text: split[1], reason: 'unknown_charge' });
   }
 

@@ -1,7 +1,8 @@
 import type { PoolClient } from 'pg';
 import { db } from '../db.js';
 import type { Org, OrgKind } from './access.js';
-import { SKILL_CATEGORIES, type FitItem } from './fits/resolve.js';
+import { FitError, resolveEft, type FitItem } from './fits/resolve.js';
+import { EftError } from './fits/eft.js';
 import { resolveRequiredSkills } from './sde/requirements.js';
 
 export const MAX_DOCTRINES_PER_ORG = 200;
@@ -138,23 +139,31 @@ export async function getFitDetail(fitId: number): Promise<FitDetail | null> {
  * transaction per fit. Returns how many fits changed.
  */
 export async function recomputeAllFits(): Promise<number> {
-  const { rows } = await db.query<{ id: number; name: string; ship_type_id: number; items: FitItem[]; doctrine_id: number; org_kind: string; org_id: string }>(
-    `SELECT f.id, f.name, f.ship_type_id, f.items, d.id AS doctrine_id, d.org_kind, d.org_id
+  const { rows } = await db.query<{ id: number; name: string; ship_type_id: number; items: FitItem[]; eft_text: string; doctrine_id: number; org_kind: string; org_id: string }>(
+    `SELECT f.id, f.name, f.ship_type_id, f.items, f.eft_text, d.id AS doctrine_id, d.org_kind, d.org_id
        FROM fits f JOIN doctrines d ON d.id = f.doctrine_id ORDER BY f.id`);
   let changed = 0;
   for (const f of rows) {
-    // By category, not the stored flag: the counted categories can change
-    // between releases (implants were added), and old fits must follow.
-    const counted = f.items.filter((i) => SKILL_CATEGORIES.has(i.categoryId));
-    const items = f.items.map((i) => ({ ...i, countsForSkills: SKILL_CATEGORIES.has(i.categoryId) }));
-    const typeIds = [f.ship_type_id, ...counted.map((i) => i.typeId)];
+    // Re-read the saved EFT, not the stored flags: which items count can
+    // change between releases (implants added, cargo spares dropped) and
+    // old fits must follow. A fit whose ship left the SDE keeps its levels.
+    let items: FitItem[];
+    try {
+      items = (await resolveEft(f.eft_text)).items;
+    } catch (err) {
+      if (err instanceof FitError || err instanceof EftError) continue;
+      throw err;
+    }
+    const typeIds = [f.ship_type_id, ...items.filter((i) => i.countsForSkills).map((i) => i.typeId)];
     const computed = await resolveRequiredSkills(typeIds);
     const did = await withTx(async (tx) => {
       await tx.query(`SELECT 1 FROM fits WHERE id = $1 FOR UPDATE`, [f.id]);
       const old = await readLevels(tx, f.id);
       const next = mergeSkillLevels(old, computed);
       const key = (r: LevelRow[]) => JSON.stringify([...r].sort((a, b) => a.skillId - b.skillId).map((x) => [x.skillId, x.required, x.min, x.recommended]));
-      const flagsChanged = items.some((i, n) => i.countsForSkills !== f.items[n].countsForSkills);
+      // Field by field: jsonb reorders object keys, so whole-JSON compares never match.
+      const itemKey = (xs: FitItem[]) => JSON.stringify(xs.map((i) => [i.typeId, i.qty, i.countsForSkills, i.categoryId, i.name]));
+      const flagsChanged = itemKey(items) !== itemKey(f.items);
       if (key(old) === key(next) && !flagsChanged) return false;
       if (flagsChanged) await tx.query(`UPDATE fits SET items = $2 WHERE id = $1`, [f.id, JSON.stringify(items)]);
       await writeLevels(tx, f.id, next);
