@@ -173,7 +173,6 @@
       "offline": "Offline"
     },
     "clickToCycle": "Clique para alternar: ativo, superaquecido, online, offline",
-    "burnsOut": "Pode queimar após {{time}} (pior caso)",
     "section": {
       "fitting": "Fitting",
       "skills": "Habilidades",

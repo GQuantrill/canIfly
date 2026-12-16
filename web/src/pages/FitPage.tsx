@@ -248,7 +248,7 @@ export function FitPage() {
 
   return (
     <main className="page">
-      <Link to={`/doctrines/${f.doctrineId}`} className="small">{doctrine.data?.name ?? t('doctrine.backToDoctrine')}</Link>
+      <Link to={`/doctrines/${f.doctrineId}`} className="fit-doctrine">{doctrine.data?.name ?? t('doctrine.backToDoctrine')}</Link>
       <div className="fit-title">
         <img className="type-icon-lg" alt="" src={typeIcon(f.ship.typeId, 64)} />
         <div className="fit-title-text">
@@ -291,8 +291,7 @@ export function FitPage() {
       <div className="fit-head">
         {f.layout
           ? <FittingRing shipTypeId={f.ship.typeId} shipName={f.ship.name} layout={f.layout} missing={stats.data?.missing}
-              states={states} onCycle={(key) => cycleState(f.layout!, key)}
-              heat={Object.fromEntries((stats.data?.stats?.heat ?? []).map((h) => [h.key, h.seconds]))} />
+              states={states} onCycle={(key) => cycleState(f.layout!, key)} />
           : <img className="ship-render" alt="" src={shipRender(f.ship.typeId, 128)} />}
         <div className="fit-head-main">
           {stats.error ? <ApiMessage code={stats.error} />

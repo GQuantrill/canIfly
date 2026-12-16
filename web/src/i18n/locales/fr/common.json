@@ -173,7 +173,6 @@
       "offline": "Hors ligne"
     },
     "clickToCycle": "Cliquez pour changer : actif, surchauffé, en ligne, hors ligne",
-    "burnsOut": "Peut griller après {{time}} (au pire)",
     "section": {
       "fitting": "Fitting",
       "skills": "Compétences",

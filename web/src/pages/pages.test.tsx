@@ -270,15 +270,6 @@ describe('FittingRing module states', () => {
   });
 });
 
-describe('FittingRing heat', () => {
-  it('shows how soon an overheated module can burn out', () => {
-    render(<FittingRing shipTypeId={587} shipName="Rifter" states={{ '1.0': 'overheated' }} heat={{ '1.0': 95 }} onCycle={() => {}}
-      layout={{ slots: { high: 1, mid: 0, low: 0, rig: 0, subsystem: 0 }, modules: { high: [{ ...rm(1, 'Gun'), canOverheat: true }], mid: [], low: [], rig: [], subsystem: [] } }} />);
-    fireEvent.mouseEnter(screen.getByLabelText('Gun, Overheated'));
-    expect(screen.getByRole('tooltip').textContent).toContain('Can burn out after 1m 35s (worst case)');
-  });
-});
-
 describe('FitStats', () => {
   const bar = (used: number, total: number) => ({ used, total });
   const layer = { hp: 1000, resists: [0.5, 0.4, 0.3, 0.2] as [number, number, number, number] };
@@ -294,7 +285,6 @@ describe('FitStats', () => {
       drones: { bandwidth: bar(0, 0), bay: bar(0, 0), active: 0 },
       fighters: { tubes: bar(0, 0), squadrons: 0 },
       boosts: [],
-      heat: [],
       targets: [
         { typeId: 3, name: 'Mutadaptive Remote Armor Repairer', count: 1, kind: 'remoteArmor', value: 100, valueSpooled: 280, range: 5000, falloff: 0 },
         { typeId: 1, name: 'Stasis Webifier II', count: 2, kind: 'web', value: 60, valueSpooled: null, range: 10000, falloff: 0 },

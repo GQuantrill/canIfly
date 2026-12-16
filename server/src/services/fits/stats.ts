@@ -129,11 +129,6 @@ export interface FitStats {
   targeting: { maxRange: number; scanResolution: number; maxTargets: number; sensorStrength: number };
   drones: { bandwidth: Bar; bay: Bar; active: number };
   fighters: { tubes: Bar; squadrons: number };
-  /**
-   * Overheated modules: seconds until heat damage could burn one out, worst
-   * case (heat damage every cycle). Keyed like module states.
-   */
-  heat: { key: string; seconds: number }[];
   /** Fleet boosts applied, by buff id: the combined value. */
   boosts: { buffId: number; value: number }[];
   /** What the fit's modules do to a target, one row per module type. */
@@ -193,7 +188,6 @@ const F = {
   missiles: { effect: 6431, mult: 2130, dmg: [2131, 2132, 2133, 2134], dur: 2182 },
 };
 const SPOOL_PER_CYCLE = 2733;
-const HEAT_DAMAGE = 1211;
 const REP_SPOOL_PER_CYCLE = 2796;
 const REP_SPOOL_MAX = 2797;
 
@@ -236,7 +230,6 @@ export async function fitStats(shipTypeId: number, eftText: string, skillLevels:
   let propActive = false;
   const modules: Item[] = [];
   const moduleNames: string[] = [];
-  const moduleKeys: string[] = [];
   for (const m of contents.modules) {
     const t = types.get(m.typeId);
     if (!t) continue;
@@ -247,7 +240,6 @@ export async function fitStats(shipTypeId: number, eftText: string, skillLevels:
     if (isProp && active) propActive = true;
     const item = fit.add('module', t, { online: state !== 'offline', active, overheated: state === 'overheated' });
     moduleNames.push(m.name);
-    moduleKeys.push(m.key);
     const ct = m.chargeTypeId ? types.get(m.chargeTypeId) : undefined;
     if (ct) fit.load(item, ct);
     modules.push(item);
@@ -428,14 +420,6 @@ export async function fitStats(shipTypeId: number, eftText: string, skillLevels:
     },
     drones: { bandwidth: { used: bwUsed, total: bandwidthTotal }, bay: { used: bayUsed, total: at(ship, A.droneCapacity) }, active },
     fighters: { tubes: { used: squadrons, total: tubes }, squadrons },
-    heat: modules.flatMap((m, i) => {
-      if (!m.overheated) return [];
-      const e = fit.effectsOf(m).find((x) => (x.category === 1 || x.category === 2) && x.durationAttr);
-      const cycle = e ? at(m, e.durationAttr!) / 1000 : 0;
-      const dmg = at(m, HEAT_DAMAGE);
-      const hp = at(m, A.hp);
-      return dmg > 0 && hp > 0 && cycle > 0 ? [{ key: moduleKeys[i], seconds: Math.ceil(hp / dmg - 1e-9) * cycle }] : [];
-    }),
     boosts,
     targets: targetRows(fit, modules, moduleNames),
   };

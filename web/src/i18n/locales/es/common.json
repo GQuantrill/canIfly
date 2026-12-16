@@ -173,7 +173,6 @@
       "offline": "Desconectado"
     },
     "clickToCycle": "Haz clic para cambiar: activo, sobrecalentado, en línea, desconectado",
-    "burnsOut": "Puede quemarse tras {{time}} (en el peor caso)",
     "section": {
       "fitting": "Fitting",
       "skills": "Habilidades",

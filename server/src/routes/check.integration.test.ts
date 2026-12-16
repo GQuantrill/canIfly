@@ -104,7 +104,7 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
     await db.query(`INSERT INTO sde_type_dogma VALUES
       (1373,'{}','{}'),
       (587,'{"48":130,"11":41}','{}'),
-      (2873,'{"50":10,"30":5,"51":3000,"64":2,"182":3301,"183":3300,"54":1200,"158":5000,"38":1,"1795":10000,"2733":0.1,"2734":0.5,"1211":4,"9":40}','{42,10}'),
+      (2873,'{"50":10,"30":5,"51":3000,"64":2,"182":3301,"183":3300,"54":1200,"158":5000,"38":1,"1795":10000,"2733":0.1,"2734":0.5}','{42,10}'),
       (12608,'{"117":10,"116":5,"161":0.0125}','{}'),
       (2046,'{"50":25,"30":1}','{16}'),
       (3300,'{"441":-2}','{9001,9002}')`);
@@ -128,7 +128,6 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
     expect(r.body.stats.offense.spoolSeconds).toBeCloseTo(5 * 2.94);
     expect(r.body.stats.targets).toEqual([
       { typeId: 2873, name: '200mm AutoCannon II', count: 1, kind: 'turret', value: null, valueSpooled: null, range: 1200, falloff: 5000 }]);
-    expect(r.body.stats.heat).toEqual([]); // nothing overheated
 
     const all5 = await request(app).get(`/api/doctrines/fits/${fitId}/stats?skills=all5`);
     expect(all5.body.skills).toBe('all5');
@@ -147,9 +146,6 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
     const off = await request(app).get(`/api/doctrines/fits/${fitId}/stats?states=2.0:f,4.0:o`);
     expect(off.body.stats.fitting.cpu.used).toBe(10);
     expect(off.body.stats.offense.weaponDps).toBe(0);
-    // Overheated: 40 hp at 4 heat damage a cycle burns out after 10 cycles at worst.
-    const hot = await request(app).get(`/api/doctrines/fits/${fitId}/stats?states=4.0:h`);
-    expect(hot.body.stats.heat).toEqual([{ key: '4.0', seconds: expect.closeTo(10 * 2.94, 5) }]);
     const junk = await request(app).get(`/api/doctrines/fits/${fitId}/stats?states=x.y:z,2.0:q,,4:f`);
     expect(junk.status).toBe(200);
     expect(junk.body.stats.fitting.cpu.used).toBe(35); // nothing valid: defaults

@@ -173,7 +173,6 @@
       "offline": "离线"
     },
     "clickToCycle": "点击切换：激活、超载、在线、离线",
-    "burnsOut": "最坏情况下 {{time}} 后可能烧毁",
     "section": {
       "fitting": "装配",
       "skills": "技能",

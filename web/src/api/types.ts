@@ -146,8 +146,6 @@ export interface FitStats {
   targeting: { maxRange: number; scanResolution: number; maxTargets: number; sensorStrength: number };
   drones: { bandwidth: StatBar; bay: StatBar; active: number };
   fighters: { tubes: StatBar; squadrons: number };
-  /** Overheated modules: worst-case seconds until heat could burn one out. */
-  heat: { key: string; seconds: number }[];
   boosts: { buffId: number; value: number }[];
   targets: TargetRow[];
 }

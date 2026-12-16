@@ -173,7 +173,6 @@
       "offline": "オフライン"
     },
     "clickToCycle": "クリックで切替: 起動、オーバーヒート、オンライン、オフライン",
-    "burnsOut": "最悪 {{time}} で焼損する可能性",
     "section": {
       "fitting": "フィッティング",
       "skills": "スキル",

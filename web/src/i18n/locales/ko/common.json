@@ -173,7 +173,6 @@
       "offline": "오프라인"
     },
     "clickToCycle": "클릭하여 전환: 활성, 과열, 온라인, 오프라인",
-    "burnsOut": "최악의 경우 {{time}} 후 손상될 수 있음",
     "section": {
       "fitting": "피팅",
       "skills": "스킬",
