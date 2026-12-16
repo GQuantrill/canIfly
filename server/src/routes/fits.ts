@@ -1,0 +1,26 @@
+import { Router } from 'express';
+import { requireAuth } from '../middleware/requireAuth.js';
+import { getInstalledSde } from '../services/sde/update.js';
+import { EftError, MAX_EFT_CHARS } from '../services/fits/eft.js';
+import { FitError, resolveEft } from '../services/fits/resolve.js';
+
+// Fit tools for signed-in pilots. Nothing here reads or writes org data: it
+// only resolves pasted text against the public SDE, so there is no org check.
+export const fitsRouter = Router();
+fitsRouter.use(requireAuth);
+
+// POST /api/fits/parse  { eft }
+// -> { ship, fitName, items, unknown, skills }   (skills = computed minimum)
+fitsRouter.post('/parse', async (req, res) => {
+  const eft = (req.body ?? {}).eft;
+  if (typeof eft !== 'string') { res.status(400).json({ error: 'empty' }); return; }
+  if (eft.length > MAX_EFT_CHARS) { res.status(413).json({ error: 'too_large' }); return; }
+  if (!(await getInstalledSde()).version) { res.status(503).json({ error: 'sde_missing' }); return; }
+  try {
+    res.json(await resolveEft(eft));
+  } catch (err) {
+    if (err instanceof EftError) { res.status(err.code === 'too_large' ? 413 : 400).json({ error: err.code }); return; }
+    if (err instanceof FitError) { res.status(422).json({ error: err.code, detail: err.detail }); return; }
+    throw err;
+  }
+});

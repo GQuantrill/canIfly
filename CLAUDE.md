@@ -49,10 +49,12 @@ server/   Express 4 + pg, TypeScript (NodeNext ESM, .js import suffixes)
   src/migrate.ts        numbered migrations (append only; never edit a shipped one)
   src/routes/auth.ts    EVE SSO login/callback/logout/me
   src/routes/admin.ts   site admin: users (siteAdmin/blocked), org managers
+  src/routes/fits.ts    POST /api/fits/parse (EFT -> items + minimum skills)
   src/services/access.ts  login gate, managedOrgs(), memberOrgs()
   src/services/sde/     SDE: parse (pure JSONL parsers), importer (one-transaction
                         replace), zip (download/stream), update (lock, version
                         check, daily schedule), requirements (recursive skills)
+  src/services/fits/    eft (pure EFT parser), resolve (names -> SDE, skills)
   src/scripts/sde-import.ts  one-shot import CLI (`importer` compose service)
   src/utils/            eveJwt (SSO token verification), eveToken (refresh +
                         scope check), tokenCrypto (AES-GCM at rest), esi (UA), logger
@@ -111,10 +113,14 @@ none is reachable (CANIFLY_TEST_DB=skip to skip the DB suites). Server gate is
    lock allows one import at a time. Docker: `importer` service runs first,
    the server checks daily at SDE_CHECK_UTC (default 11:30) and ~60s after
    boot; SDE_AUTO_UPDATE=0 turns that off. `yarn sde:import [zip]` locally.
-2. **Fit parsing**: accept EFT text (in-game "Copy to clipboard" format:
-   `[Ship, Fit name]`, then modules, empty lines between racks, `Item xN` for
-   cargo/drones). Resolve names to type ids against the SDE; report unknown lines
-   instead of dropping them. Cap input size; no regex with catastrophic backtracking.
+2. **Fit parsing: DONE.** services/fits/eft.ts parses EFT text (no regex on
+   input; caps 20k chars, 500 lines, 400 chars/line; skips empty slots and
+   pyfa mutation blocks; /OFFLINE; xN). resolve.ts matches names to the SDE
+   (case-insensitive, published wins), splits "Module, Charge" only when the
+   whole name is unknown, reports unknown items/charges by line, and computes
+   minimum skills from categories ship/module/charge/drone/subsystem/fighter
+   (cargo junk, implants, boosters don't count). POST /api/fits/parse {eft}
+   (signed in) returns { ship, fitName, items, unknown, skills }.
 3. **Doctrines schema** (new migration): doctrines (org_kind, org_id, name,
    description, created_by), fits (doctrine_id, name, ship_type_id, eft_text,
    items jsonb), fit_skill_levels (fit_id, skill_type_id, min_level,
