@@ -104,7 +104,7 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
     await db.query(`INSERT INTO sde_type_dogma VALUES
       (1373,'{}','{}'),
       (587,'{"48":130,"11":41}','{}'),
-      (2873,'{"50":10,"30":5,"51":3000,"64":2,"182":3301,"183":3300,"54":1200,"158":5000,"38":1,"1795":10000,"2733":0.1,"2734":0.5}','{42,10}'),
+      (2873,'{"50":10,"30":5,"51":3000,"64":2,"182":3301,"183":3300,"54":1200,"158":5000,"38":1,"1795":10000,"2733":0.1,"2734":0.5,"1211":4,"9":40}','{42,10}'),
       (12608,'{"117":10,"116":5,"161":0.0125}','{}'),
       (2046,'{"50":25,"30":1}','{16}'),
       (3300,'{"441":-2}','{9001,9002}')`);
@@ -127,7 +127,8 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
     expect(r.body.stats.offense.weaponDpsSpooled).toBeCloseTo(1.5 * 30 / 2.94);
     expect(r.body.stats.offense.spoolSeconds).toBeCloseTo(5 * 2.94);
     expect(r.body.stats.targets).toEqual([
-      { typeId: 2873, name: '200mm AutoCannon II', count: 1, kind: 'turret', value: null, range: 1200, falloff: 5000 }]);
+      { typeId: 2873, name: '200mm AutoCannon II', count: 1, kind: 'turret', value: null, valueSpooled: null, range: 1200, falloff: 5000 }]);
+    expect(r.body.stats.heat).toEqual([]); // nothing overheated
 
     const all5 = await request(app).get(`/api/doctrines/fits/${fitId}/stats?skills=all5`);
     expect(all5.body.skills).toBe('all5');
@@ -146,6 +147,9 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
     const off = await request(app).get(`/api/doctrines/fits/${fitId}/stats?states=2.0:f,4.0:o`);
     expect(off.body.stats.fitting.cpu.used).toBe(10);
     expect(off.body.stats.offense.weaponDps).toBe(0);
+    // Overheated: 40 hp at 4 heat damage a cycle burns out after 10 cycles at worst.
+    const hot = await request(app).get(`/api/doctrines/fits/${fitId}/stats?states=4.0:h`);
+    expect(hot.body.stats.heat).toEqual([{ key: '4.0', seconds: expect.closeTo(10 * 2.94, 5) }]);
     const junk = await request(app).get(`/api/doctrines/fits/${fitId}/stats?states=x.y:z,2.0:q,,4:f`);
     expect(junk.status).toBe(200);
     expect(junk.body.stats.fitting.cpu.used).toBe(35); // nothing valid: defaults
@@ -178,7 +182,8 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
     await db.query(`INSERT INTO sde_categories VALUES (87,'Fighter',true)`);
     await db.query(`INSERT INTO sde_groups VALUES (1652,87,'Light Fighter',true)`);
     await db.query(`INSERT INTO sde_types (id, group_id, name, published) VALUES (40556,1652,'Templar II',true)`);
-    await db.query(`INSERT INTO sde_type_dogma VALUES (40556,'{"2212":1,"2215":6,"2226":1,"2227":108,"2233":5000}','{6465}')`);
+    await db.query(`INSERT INTO sde_type_dogma VALUES (40556,'{"2212":1,"2215":6,"2226":1,"2227":108,"2233":5000,"2130":1,"2131":196.5,"2182":14000}','{6465,6431}')`);
+    await db.query(`INSERT INTO sde_fighter_charges VALUES (40556, 18, 4)`);
     await db.query(`UPDATE sde_type_dogma SET attrs = attrs || '{"2216":1,"2217":1}' WHERE type_id = 587`);
     clearDogmaCache();
     sessionUserId = mgr;
@@ -187,7 +192,10 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
     sessionUserId = pilot;
     const r = await request(app).get(`/api/doctrines/fits/${f}/stats`);
     expect(r.body.stats.fighters).toEqual({ tubes: { used: 1, total: 1 }, squadrons: 1 }); // one tube
-    expect(r.body.stats.offense.fighterDps).toBeCloseTo(108 / 5 * 6);
+    const attack = 108 / 5, missiles = 196.5 / 14;
+    expect(r.body.stats.offense.fighterDps).toBeCloseTo((attack + missiles) * 6);
+    // Each missile charge takes 4 s to rearm after its 14 s cycle.
+    expect(r.body.stats.offense.fighterDpsSustained).toBeCloseTo((attack + missiles * 14 / 18) * 6);
   });
 
   it('falls back to all skills at V when ESI fails, flagging nothing', async () => {

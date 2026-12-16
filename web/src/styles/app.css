@@ -169,7 +169,9 @@ h3 { margin-top: 28px; }
 .fitting-slot-online img { opacity: 0.55; }
 .fitting-slot-offline img { opacity: 0.25; filter: grayscale(1); }
 .fitting-slot-offline:not(.fitting-slot-empty) { border-style: dashed; }
-.fitting-slot-overheated:not(.fitting-slot-blocked) { border: 2px solid var(--warning); box-shadow: 0 0 6px var(--warning); }
+/* Overheated: red, with a red wash over the icon (can't-use is red too, but greys the icon). */
+.fitting-slot-overheated:not(.fitting-slot-empty) { border: 2px solid var(--danger-strong); box-shadow: 0 0 8px var(--danger-strong), inset 0 0 10px var(--danger-strong); }
+.fitting-slot-overheated img { filter: sepia(1) saturate(4) hue-rotate(-30deg); }
 .fitting-tip-hint { margin-top: 4px; }
 .boosts { margin-top: 10px; }
 .boosts summary { cursor: pointer; color: var(--text-secondary); font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.05em; }

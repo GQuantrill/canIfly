@@ -172,7 +172,8 @@
       "online": "Online",
       "offline": "Offline"
     },
-    "clickToCycle": "Klik om te wisselen: actief, oververhit, online, offline"
+    "clickToCycle": "Klik om te wisselen: actief, oververhit, online, offline",
+    "burnsOut": "Kan na {{time}} doorbranden (slechtste geval)"
   },
   "apiErrors": {
     "scope_missing": "canIfly heeft geen toestemming om je skills te lezen. Log uit en weer in om die te geven.",
@@ -309,6 +310,7 @@
     "boosterShip": "Booster",
     "noHullBonus": "Geen rompbonus",
     "mindlink": "Mindlink",
-    "boostNote": "De booster heeft alle skills op V en Tech II-bursts."
+    "boostNote": "De booster heeft alle skills op V en Tech II-bursts.",
+    "withRearm": "met herbewapenen"
   }
 }

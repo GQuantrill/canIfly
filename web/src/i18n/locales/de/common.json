@@ -172,7 +172,8 @@
       "online": "Online",
       "offline": "Offline"
     },
-    "clickToCycle": "Klicken zum Umschalten: aktiv, überhitzt, online, offline"
+    "clickToCycle": "Klicken zum Umschalten: aktiv, überhitzt, online, offline",
+    "burnsOut": "Kann nach {{time}} durchbrennen (schlimmster Fall)"
   },
   "apiErrors": {
     "scope_missing": "canIfly darf deine Skills nicht lesen. Melde dich ab und wieder an, um es zu erlauben.",
@@ -309,6 +310,7 @@
     "boosterShip": "Booster",
     "noHullBonus": "Ohne Rumpfbonus",
     "mindlink": "Mindlink",
-    "boostNote": "Der Booster hat alle Skills auf V und Tech-II-Bursts."
+    "boostNote": "Der Booster hat alle Skills auf V und Tech-II-Bursts.",
+    "withRearm": "mit Nachladen"
   }
 }

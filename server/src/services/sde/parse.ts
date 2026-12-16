@@ -210,6 +210,28 @@ export function parseDbuff(line: string): DbuffRow | null {
   };
 }
 
+export interface FighterCharges { typeId: number; chargeCount: number; rearmSeconds: number }
+
+/**
+ * fighterAbilitiesByType.jsonl: a fighter's ability slots. Keeps the first slot that
+ * has limited charges (a light fighter's missiles, a heavy's torpedoes or
+ * bombs), for sustained fighter DPS. Null when no slot has charges.
+ */
+export function parseFighterAbilities(line: string): FighterCharges | null {
+  const o = parseObj(line);
+  const typeId = o && nonNegInt(o._key);
+  if (typeId == null) return null;
+  for (const k of ['abilitySlot0', 'abilitySlot1', 'abilitySlot2']) {
+    const slot = o![k];
+    const ch = slot && typeof slot === 'object' ? (slot as Obj).charges : null;
+    if (!ch || typeof ch !== 'object') continue;
+    const count = posInt((ch as Obj).chargeCount);
+    const rearm = (ch as Obj).rearmTimeSeconds;
+    if (count && typeof rearm === 'number' && Number.isFinite(rearm) && rearm >= 0) return { typeId, chargeCount: count, rearmSeconds: rearm };
+  }
+  return null;
+}
+
 export interface TypeDogmaRaw { typeId: number; attrs: Record<number, number>; effects: number[] }
 
 /** Every attribute and effect of one typeDogma line, for the stats engine. */

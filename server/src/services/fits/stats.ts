@@ -119,6 +119,8 @@ export interface FitStats {
   capacitor: { capacity: number; rechargeSeconds: number; usePerSecond: number; stable: boolean; stablePercent: number | null; lastsSeconds: number | null };
   offense: {
     weaponDps: number; weaponDpsSustained: number; weaponVolley: number; droneDps: number; fighterDps: number;
+    /** Fighters with their charged ability's rearm time counted. */
+    fighterDpsSustained: number;
     /** Spool-up weapons (disintegrators) at full spool, and how long that takes; null without any. */
     weaponDpsSpooled: number | null; spoolSeconds: number | null;
   };
@@ -127,6 +129,11 @@ export interface FitStats {
   targeting: { maxRange: number; scanResolution: number; maxTargets: number; sensorStrength: number };
   drones: { bandwidth: Bar; bay: Bar; active: number };
   fighters: { tubes: Bar; squadrons: number };
+  /**
+   * Overheated modules: seconds until heat damage could burn one out, worst
+   * case (heat damage every cycle). Keyed like module states.
+   */
+  heat: { key: string; seconds: number }[];
   /** Fleet boosts applied, by buff id: the combined value. */
   boosts: { buffId: number; value: number }[];
   /** What the fit's modules do to a target, one row per module type. */
@@ -142,6 +149,8 @@ export interface TargetRow {
   kind: TargetKind;
   /** Strength per module: % for webs/painters/damps, GJ or HP per second, points for scrams and ECM; null if none shown. */
   value: number | null;
+  /** Spool-up remote repairers at full spool; null otherwise. */
+  valueSpooled: number | null;
   /** Optimal range and falloff in metres (0 = none). */
   range: number;
   falloff: number;
@@ -184,6 +193,16 @@ const F = {
   missiles: { effect: 6431, mult: 2130, dmg: [2131, 2132, 2133, 2134], dur: 2182 },
 };
 const SPOOL_PER_CYCLE = 2733;
+const HEAT_DAMAGE = 1211;
+const REP_SPOOL_PER_CYCLE = 2796;
+const REP_SPOOL_MAX = 2797;
+
+async function fighterCharges(ids: number[]): Promise<Map<number, { chargeCount: number; rearmSeconds: number }>> {
+  if (ids.length === 0) return new Map();
+  const { rows } = await db.query<{ type_id: number; charge_count: number; rearm_seconds: number }>(
+    `SELECT type_id, charge_count, rearm_seconds FROM sde_fighter_charges WHERE type_id = ANY($1::int[])`, [ids]);
+  return new Map(rows.map((r) => [r.type_id, { chargeCount: r.charge_count, rearmSeconds: r.rearm_seconds }]));
+}
 const SPOOL_MAX = 2734;
 
 /**
@@ -217,6 +236,7 @@ export async function fitStats(shipTypeId: number, eftText: string, skillLevels:
   let propActive = false;
   const modules: Item[] = [];
   const moduleNames: string[] = [];
+  const moduleKeys: string[] = [];
   for (const m of contents.modules) {
     const t = types.get(m.typeId);
     if (!t) continue;
@@ -227,6 +247,7 @@ export async function fitStats(shipTypeId: number, eftText: string, skillLevels:
     if (isProp && active) propActive = true;
     const item = fit.add('module', t, { online: state !== 'offline', active, overheated: state === 'overheated' });
     moduleNames.push(m.name);
+    moduleKeys.push(m.key);
     const ct = m.chargeTypeId ? types.get(m.chargeTypeId) : undefined;
     if (ct) fit.load(item, ct);
     modules.push(item);
@@ -341,16 +362,23 @@ export async function fitStats(shipTypeId: number, eftText: string, skillLevels:
     const dur = at(item, a.dur) / 1000;
     return dur > 0 ? a.dmg.reduce((s, x) => s + at(item, x), 0) * at(item, a.mult) / dur : 0;
   };
+  const charged = await fighterCharges(fighters.map((f) => f.item.type.typeId));
   const squads = fighters.map(({ item, qty }) => {
     const size = Math.min(qty, Math.max(1, at(item, F.maxSize)));
     const kind = at(item, F.isHeavy) ? 'heavy' : at(item, F.isSupport) ? 'support' : 'light';
-    return { kind: kind as keyof typeof caps, dps: (ability(item, F.attack) + ability(item, F.missiles)) * size };
+    const missiles = ability(item, F.missiles);
+    // A charged ability fires its charges, then waits to rearm each one.
+    const c = charged.get(item.type.typeId);
+    const dur = at(item, F.missiles.dur) / 1000;
+    const missilesSustained = c && missiles > 0 && dur > 0 ? missiles * dur / (dur + c.rearmSeconds) : missiles;
+    const attack = ability(item, F.attack);
+    return { kind: kind as keyof typeof caps, dps: (attack + missiles) * size, sustained: (attack + missilesSustained) * size };
   }).sort((a, b) => b.dps - a.dps);
-  let fighterDps = 0, squadrons = 0;
+  let fighterDps = 0, fighterDpsSustained = 0, squadrons = 0;
   const usedKind = { light: 0, support: 0, heavy: 0 };
   for (const q of squads) {
     if (squadrons >= tubes || usedKind[q.kind] >= caps[q.kind]) continue;
-    squadrons++; usedKind[q.kind]++; fighterDps += q.dps;
+    squadrons++; usedKind[q.kind]++; fighterDps += q.dps; fighterDpsSustained += q.sustained;
   }
 
   // Defense.
@@ -373,7 +401,7 @@ export async function fitStats(shipTypeId: number, eftText: string, skillLevels:
     fitting,
     capacitor,
     offense: {
-      weaponDps, weaponDpsSustained, weaponVolley, droneDps, fighterDps,
+      weaponDps, weaponDpsSustained, weaponVolley, droneDps, fighterDps, fighterDpsSustained,
       weaponDpsSpooled: spoolSeconds === null ? null : weaponDps + spooledExtra, spoolSeconds,
     },
     defense: {
@@ -400,6 +428,14 @@ export async function fitStats(shipTypeId: number, eftText: string, skillLevels:
     },
     drones: { bandwidth: { used: bwUsed, total: bandwidthTotal }, bay: { used: bayUsed, total: at(ship, A.droneCapacity) }, active },
     fighters: { tubes: { used: squadrons, total: tubes }, squadrons },
+    heat: modules.flatMap((m, i) => {
+      if (!m.overheated) return [];
+      const e = fit.effectsOf(m).find((x) => (x.category === 1 || x.category === 2) && x.durationAttr);
+      const cycle = e ? at(m, e.durationAttr!) / 1000 : 0;
+      const dmg = at(m, HEAT_DAMAGE);
+      const hp = at(m, A.hp);
+      return dmg > 0 && hp > 0 && cycle > 0 ? [{ key: moduleKeys[i], seconds: Math.ceil(hp / dmg - 1e-9) * cycle }] : [];
+    }),
     boosts,
     targets: targetRows(fit, modules, moduleNames),
   };
@@ -477,11 +513,11 @@ function targetRows(fit: Fit, modules: Item[], names: string[]): TargetRow[] {
     if (m.type.effects.includes(E.useMissiles)) {
       // A missile flies velocity x flight time; no falloff.
       const range = m.other ? at(m.other, A.maxVelocity) * at(m.other, 281) / 1000 : 0;
-      row = { ...base, kind: 'missile', value: null, range, falloff: 0 };
+      row = { ...base, kind: 'missile', value: null, valueSpooled: null, range, falloff: 0 };
     } else if (m.type.effects.includes(E.empWave)) {
-      row = { ...base, kind: 'smartbomb', value: null, range: at(m, 99), falloff: 0 }; // empFieldRange
+      row = { ...base, kind: 'smartbomb', value: null, valueSpooled: null, range: at(m, 99), falloff: 0 }; // empFieldRange
     } else if (m.type.effects.some((e) => e === E.targetAttack || e === E.projectileFired)) {
-      row = { ...base, kind: 'turret', value: null, range: at(m, 54), falloff: at(m, 158) };
+      row = { ...base, kind: 'turret', value: null, valueSpooled: null, range: at(m, 54), falloff: at(m, 158) };
     } else {
       for (const e of effects) {
         if (e.category !== 2 || !e.rangeAttr) continue;
@@ -496,13 +532,15 @@ function targetRows(fit: Fit, modules: Item[], names: string[]): TargetRow[] {
             const cycle = e.durationAttr ? at(m, e.durationAttr) / 1000 : 0;
             value = known.perSecond ? (cycle > 0 ? v / cycle : null) : known.percent ? Math.abs(v) : v;
           }
-          row = { ...base, kind: known.kind, value, range, falloff };
+          // Mutadaptive remote repairers climb each cycle up to a cap.
+          const spoolMax = at(m, REP_SPOOL_PER_CYCLE) > 0 ? at(m, REP_SPOOL_MAX) : 0;
+          row = { ...base, kind: known.kind, value, valueSpooled: spoolMax > 0 && value !== null ? value * (1 + spoolMax) : null, range, falloff };
         } else if (m.type.attrs[SCRAM_ATTR] !== undefined) {
-          row = { ...base, kind: 'scram', value: at(m, SCRAM_ATTR), range, falloff: 0 };
+          row = { ...base, kind: 'scram', value: at(m, SCRAM_ATTR), valueSpooled: null, range, falloff: 0 };
         } else if (/disrupt/i.test(e.name)) {
-          row = { ...base, kind: 'disruptor', value: null, range, falloff };
+          row = { ...base, kind: 'disruptor', value: null, valueSpooled: null, range, falloff };
         } else {
-          row = { ...base, kind: 'other', value: null, range, falloff };
+          row = { ...base, kind: 'other', value: null, valueSpooled: null, range, falloff };
         }
         break;
       }

@@ -1,9 +1,9 @@
 import type { PoolClient } from 'pg';
 import {
   parseCategory, parseGroup, parseType, parseTypeDogma, parseSdeInfo, parseCloneGrade, SKILL_CATEGORY_ID,
-  parseDogmaAttribute, parseDogmaEffect, parseTypeDogmaRaw, parseDbuff,
+  parseDogmaAttribute, parseDogmaEffect, parseTypeDogmaRaw, parseDbuff, parseFighterAbilities,
   type CategoryRow, type GroupRow, type TypeRow, type SkillReq, type SlotKind, type SlotCounts,
-  type DogmaAttributeRow, type DogmaEffectRow, type TypeDogmaRaw, type DbuffRow,
+  type DogmaAttributeRow, type DogmaEffectRow, type TypeDogmaRaw, type DbuffRow, type FighterCharges,
 } from './parse.js';
 
 // Categories whose dogma the stats engine needs: ship, module, charge, skill,
@@ -39,7 +39,8 @@ export interface ImportResult {
 // every import, so this re-checks stored fits on every install. 3 = cargo
 // spares stopped counting. 4 = module slots and hull slot counts. 5 = dogma
 // for the fitting stats. 6 = effect range/falloff attributes. 7 = fleet buffs.
-export const IMPORT_FORMAT = '7';
+// 8 = fighter ability charges.
+export const IMPORT_FORMAT = '8';
 
 // A real SDE has ~50k types. Far fewer means a truncated or wrong file, and
 // importing it would wipe good data, so refuse. Tests pass a lower floor.
@@ -59,6 +60,7 @@ interface Parsed {
   dogmaEffects: DogmaEffectRow[];
   typeDogma: TypeDogmaRaw[];
   dbuffs: DbuffRow[];
+  fighterCharges: FighterCharges[];
   badLines: number;
 }
 
@@ -130,10 +132,16 @@ export async function parseSde(source: SdeSource, minTypes = MIN_TYPES): Promise
   const dogmaAttributes = await collect(source.lines('dogmaAttributes.jsonl'), parseDogmaAttribute, bad);
   const dogmaEffects = await collect(source.lines('dogmaEffects.jsonl'), parseDogmaEffect, bad);
   const dbuffs = await collect(source.lines('dbuffCollections.jsonl'), parseDbuff, bad);
+  // Most fighters have a charged ability; those without return null by design.
+  const fighterCharges: FighterCharges[] = [];
+  for await (const line of source.lines('fighterAbilitiesByType.jsonl')) {
+    const f = line.trim() ? parseFighterAbilities(line) : null;
+    if (f && typeIds.has(f.typeId)) fighterCharges.push(f);
+  }
 
   return {
     build, categories, groups, types, typeSkills, skills, alphaCaps, typeSlots, slotCounts,
-    dogmaAttributes, dogmaEffects, typeDogma, dbuffs, badLines,
+    dogmaAttributes, dogmaEffects, typeDogma, dbuffs, fighterCharges, badLines,
   };
 }
 
@@ -152,7 +160,7 @@ async function insertBatched(client: PoolClient, table: string, cols: string[], 
 export async function writeSde(client: PoolClient, p: Parsed): Promise<void> {
   await client.query('BEGIN');
   try {
-    for (const t of ['sde_dbuffs', 'sde_type_dogma', 'sde_dogma_effects', 'sde_dogma_attributes', 'sde_type_slots', 'sde_slot_counts', 'sde_alpha_caps', 'sde_type_skills', 'sde_skills', 'sde_types', 'sde_groups', 'sde_categories']) {
+    for (const t of ['sde_fighter_charges', 'sde_dbuffs', 'sde_type_dogma', 'sde_dogma_effects', 'sde_dogma_attributes', 'sde_type_slots', 'sde_slot_counts', 'sde_alpha_caps', 'sde_type_skills', 'sde_skills', 'sde_types', 'sde_groups', 'sde_categories']) {
       await client.query(`DELETE FROM ${t}`);
     }
     await insertBatched(client, 'sde_categories', ['id', 'name', 'published'],
@@ -179,6 +187,8 @@ export async function writeSde(client: PoolClient, p: Parsed): Promise<void> {
     await insertBatched(client, 'sde_dbuffs', ['id', 'aggregate', 'operation', 'modifiers'],
       p.dbuffs.map((b) => [b.id, b.aggregate, b.operation,
         JSON.stringify({ item: b.item, location: b.location, locationGroup: b.locationGroup, locationSkill: b.locationSkill })]));
+    await insertBatched(client, 'sde_fighter_charges', ['type_id', 'charge_count', 'rearm_seconds'],
+      p.fighterCharges.map((f) => [f.typeId, f.chargeCount, f.rearmSeconds]));
     await client.query(
       `INSERT INTO sde_meta (key, value, updated_at) VALUES ('sde_version', $1, NOW()), ('import_format', $2, NOW())
          ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,

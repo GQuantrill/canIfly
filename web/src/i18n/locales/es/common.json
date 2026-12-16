@@ -172,7 +172,8 @@
       "online": "En línea",
       "offline": "Desconectado"
     },
-    "clickToCycle": "Haz clic para cambiar: activo, sobrecalentado, en línea, desconectado"
+    "clickToCycle": "Haz clic para cambiar: activo, sobrecalentado, en línea, desconectado",
+    "burnsOut": "Puede quemarse tras {{time}} (en el peor caso)"
   },
   "apiErrors": {
     "scope_missing": "canIfly no tiene permiso para leer tus habilidades. Cierra sesión y vuelve a entrar para concederlo.",
@@ -309,6 +310,7 @@
     "boosterShip": "Booster",
     "noHullBonus": "Sin bonificación de casco",
     "mindlink": "Mindlink",
-    "boostNote": "El booster tiene todas las habilidades a V y bursts Tech II."
+    "boostNote": "El booster tiene todas las habilidades a V y bursts Tech II.",
+    "withRearm": "con rearme"
   }
 }

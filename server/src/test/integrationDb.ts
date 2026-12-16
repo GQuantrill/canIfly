@@ -32,7 +32,7 @@ export function ensureIntegrationDb(): Promise<boolean> {
 const TABLES = [
   'fit_skill_levels', 'fits', 'doctrines', 'org_managers', 'sessions', 'users',
   'sde_categories', 'sde_groups', 'sde_types', 'sde_type_skills', 'sde_skills', 'sde_meta',
-  'sde_alpha_caps', 'sde_dbuffs', 'sde_type_dogma', 'sde_dogma_effects', 'sde_dogma_attributes', 'sde_type_slots', 'sde_slot_counts', 'doctrine_history',
+  'sde_alpha_caps', 'sde_fighter_charges', 'sde_dbuffs', 'sde_type_dogma', 'sde_dogma_effects', 'sde_dogma_attributes', 'sde_type_slots', 'sde_slot_counts', 'doctrine_history',
 ];
 
 export async function truncateAll(): Promise<void> {

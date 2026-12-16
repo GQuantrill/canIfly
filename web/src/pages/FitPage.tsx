@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
-import { nextState, defaultState, statsQuery } from '../lib/fitting';
+import { nextState, defaultState, statsQuery, readFitParams, writeFitParams, validStates } from '../lib/fitting';
 import type { DoctrineDetail, FitCheck, FitDetail, Gap, SkillLevel, FitStatsResponse, BoostChoice, FitLayout, ModuleState } from '../api/types';
 import { groupSkills, useCollapsed } from '../lib/skills';
 import { useApi, errorCode, type ApiState } from '../lib/useApi';
@@ -203,9 +203,16 @@ export function FitPage() {
   const [error, setError] = useState<string | null>(null);
   const check = useApi<FitCheck>(`/api/doctrines/fits/${fitId}/check`);
   const [statSkills, setStatSkills] = useState<'pilot' | 'all5'>('pilot');
-  const [states, setStates] = useState<Record<string, ModuleState>>({});
-  const [boosts, setBoosts] = useState<BoostChoice>({ charges: [], booster: null, mindlink: false });
-  const stats = useApi<FitStatsResponse>(`/api/doctrines/fits/${fitId}/stats?skills=${statSkills}${statsQuery(states, boosts)}`);
+  // Module states and boosts live in the address, so a reload or a shared link keeps them.
+  const [params, setParams] = useSearchParams();
+  const fromAddress = useMemo(() => readFitParams(params), [params]);
+  const { boosts } = fromAddress;
+  const states = validStates(fit.data?.layout ?? null, fromAddress.states);
+  const setStates = (next: Record<string, ModuleState> | ((s: Record<string, ModuleState>) => Record<string, ModuleState>)) =>
+    setParams(writeFitParams(typeof next === 'function' ? next(states) : next, boosts), { replace: true });
+  const setBoosts = (b: BoostChoice) => setParams(writeFitParams(states, b), { replace: true });
+  // Waits for the fit: its layout decides which states from the address count.
+  const stats = useApi<FitStatsResponse>(fit.data ? `/api/doctrines/fits/${fitId}/stats?skills=${statSkills}${statsQuery(states, boosts)}` : null);
 
   const items = useMemo(() => fit.data?.items ?? [], [fit.data]);
   if (fit.error) return <main className="page"><ApiMessage code={fit.error} /><Link to="/">{t('doctrine.back')}</Link></main>;
@@ -244,7 +251,8 @@ export function FitPage() {
       <div className="fit-head">
         {f.layout
           ? <FittingRing shipTypeId={f.ship.typeId} shipName={f.ship.name} layout={f.layout} missing={stats.data?.missing}
-              states={states} onCycle={(key) => cycleState(f.layout!, key)} />
+              states={states} onCycle={(key) => cycleState(f.layout!, key)}
+              heat={Object.fromEntries((stats.data?.stats?.heat ?? []).map((h) => [h.key, h.seconds]))} />
           : <img className="ship-render" alt="" src={shipRender(f.ship.typeId, 128)} />}
         <div>
           {mode === 'rename' ? (

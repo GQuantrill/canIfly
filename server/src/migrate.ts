@@ -272,6 +272,19 @@ export const MIGRATIONS: { id: number; name: string; sql: string }[] = [
       );
     `,
   },
+  {
+    id: 11,
+    name: 'sde fighter charges',
+    // A fighter's limited-charge ability (missiles, torpedoes, bombs): how
+    // many charges and the rearm time per charge, for sustained fighter DPS.
+    sql: `
+      CREATE TABLE sde_fighter_charges (
+        type_id       INTEGER PRIMARY KEY,
+        charge_count  SMALLINT NOT NULL,
+        rearm_seconds DOUBLE PRECISION NOT NULL
+      );
+    `,
+  },
 ];
 
 const LOCK_KEY = 0x63_61_6e_31; // "can1"

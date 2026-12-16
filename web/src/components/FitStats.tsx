@@ -57,7 +57,9 @@ export function FitStats({ data, skills, onSkills, boosts, onBoosts, statesChang
               <Row label={t('stats.spooled')} value={t('stats.spooledValue', { dps: nf(s.offense.weaponDpsSpooled, 1), time: nf(s.offense.spoolSeconds ?? 0, 0) })} />
             )}
             <Row label={t('stats.drones')} value={nf(s.offense.droneDps, 1)} />
-            {s.fighters.tubes.total > 0 && <Row label={t('stats.fighters')} value={nf(s.offense.fighterDps, 1)} />}
+            {s.fighters.tubes.total > 0 && (
+              <Row label={t('stats.fighters')} value={`${nf(s.offense.fighterDps, 1)} · ${t('stats.withRearm')} ${nf(s.offense.fighterDpsSustained, 1)}`} />
+            )}
           </Block>
           <Block title={t('stats.defense')}>
             <Row label={t('stats.ehp')} value={nf(s.defense.ehp)} strong />
@@ -162,7 +164,9 @@ function Targets({ rows, nf }: { rows: TargetRow[]; nf: Nf }) {
     switch (UNIT[r.kind]) {
       case 'pct': return `${nf(r.value)}%`;
       case 'gj': return `${nf(r.value, 1)} GJ/s`;
-      case 'hp': return `${nf(r.value, 1)} HP/s`;
+      case 'hp': return r.valueSpooled !== null
+        ? `${nf(r.value, 1)}–${nf(r.valueSpooled, 1)} HP/s`
+        : `${nf(r.value, 1)} HP/s`;
       case 'points': return t('stats.points', { n: nf(r.value, 1) });
       default: return '';
     }

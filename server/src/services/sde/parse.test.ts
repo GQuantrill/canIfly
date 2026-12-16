@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  parseCategory, parseGroup, parseType, parseTypeDogma, parseBuildFromUrl, parseSdeInfo, parseDogmaAttribute, parseDogmaEffect, parseTypeDogmaRaw } from './parse.js';
+  parseCategory, parseGroup, parseType, parseTypeDogma, parseBuildFromUrl, parseSdeInfo, parseDogmaAttribute, parseDogmaEffect, parseTypeDogmaRaw, parseFighterAbilities } from './parse.js';
 
 const dogma = (typeId: number, attrs: [number, number][]) =>
   JSON.stringify({ _key: typeId, dogmaAttributes: attrs.map(([attributeID, value]) => ({ attributeID, value })) });
@@ -131,5 +131,14 @@ describe('dogma lines', () => {
   it('reads every attribute and effect of a type', () => {
     expect(parseTypeDogmaRaw('{"_key": 434, "dogmaAttributes": [{"attributeID": 20, "value": 500}, {"attributeID": 1, "value": "x"}], "dogmaEffects": [{"effectID": 6730, "isDefault": true}]}'))
       .toEqual({ typeId: 434, attrs: { 20: 500 }, effects: [6730] });
+  });
+});
+
+describe('parseFighterAbilities', () => {
+  it('keeps the first ability with charges', () => {
+    expect(parseFighterAbilities('{"_key": 40556, "abilitySlot0": {"abilityID": 22}, "abilitySlot2": {"abilityID": 33, "charges": {"chargeCount": 18, "rearmTimeSeconds": 4}}}'))
+      .toEqual({ typeId: 40556, chargeCount: 18, rearmSeconds: 4 });
+    expect(parseFighterAbilities('{"_key": 1, "abilitySlot0": {"abilityID": 22}}')).toBeNull();
+    expect(parseFighterAbilities('{"_key": 1, "abilitySlot0": {"charges": {"chargeCount": -1, "rearmTimeSeconds": 4}}}')).toBeNull();
   });
 });

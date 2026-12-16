@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FitLayout, ItemGap, ModuleState } from '../api/types';
 import { defaultState, ringSlots } from '../lib/fitting';
-import { levelLabel, shipRender, typeIcon } from '../lib/format';
+import { formatClock, levelLabel, shipRender, typeIcon } from '../lib/format';
 
 /**
  * The fit as a ring of slots around the ship, like the in-game fitting
@@ -10,13 +10,15 @@ import { levelLabel, shipRender, typeIcon } from '../lib/format';
  * hovering or focusing a slot shows what it is and what's missing. With
  * onCycle, clicking a module (or Enter/Space) steps its state for the stats.
  */
-export function FittingRing({ shipTypeId, shipName, layout, missing, states, onCycle }: {
+export function FittingRing({ shipTypeId, shipName, layout, missing, states, onCycle, heat }: {
   shipTypeId: number;
   shipName: string;
   layout: FitLayout;
   missing?: Record<number, ItemGap[]>;
   states?: Record<string, ModuleState>;
   onCycle?: (key: string) => void;
+  /** Overheated modules: worst-case seconds to burn out, by key. */
+  heat?: Record<string, number>;
 }) {
   const { t } = useTranslation();
   const { slots, spacing } = ringSlots(layout);
@@ -61,6 +63,9 @@ export function FittingRing({ shipTypeId, shipName, layout, missing, states, onC
               </div>
             </div>
           </div>
+          {tip.module && heat?.[tip.module.key] !== undefined && (
+            <div className="stat-bad small fitting-tip-hint">{t('fit.burnsOut', { time: formatClock(t, heat[tip.module.key]) })}</div>
+          )}
           {tip.module && onCycle && <div className="muted small fitting-tip-hint">{t('fit.clickToCycle')}</div>}
           {tipGaps.length > 0 && (
             <div className="fitting-tip-gaps">

@@ -172,7 +172,8 @@
       "online": "オンライン",
       "offline": "オフライン"
     },
-    "clickToCycle": "クリックで切替: 起動、オーバーヒート、オンライン、オフライン"
+    "clickToCycle": "クリックで切替: 起動、オーバーヒート、オンライン、オフライン",
+    "burnsOut": "最悪 {{time}} で焼損する可能性"
   },
   "apiErrors": {
     "scope_missing": "canIfly にスキルを読む権限がありません。ログアウトして再度ログインし、許可してください。",
@@ -309,6 +310,7 @@
     "boosterShip": "ブースター",
     "noHullBonus": "船体ボーナスなし",
     "mindlink": "マインドリンク",
-    "boostNote": "ブースターは全スキル V、T2 バーストで計算します。"
+    "boostNote": "ブースターは全スキル V、T2 バーストで計算します。",
+    "withRearm": "再装填込み"
   }
 }

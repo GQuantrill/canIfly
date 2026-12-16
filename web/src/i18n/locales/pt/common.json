@@ -172,7 +172,8 @@
       "online": "Online",
       "offline": "Offline"
     },
-    "clickToCycle": "Clique para alternar: ativo, superaquecido, online, offline"
+    "clickToCycle": "Clique para alternar: ativo, superaquecido, online, offline",
+    "burnsOut": "Pode queimar após {{time}} (pior caso)"
   },
   "apiErrors": {
     "scope_missing": "O canIfly não tem permissão para ler suas habilidades. Saia e entre novamente para concedê-la.",
@@ -309,6 +310,7 @@
     "boosterShip": "Booster",
     "noHullBonus": "Sem bônus de casco",
     "mindlink": "Mindlink",
-    "boostNote": "O booster tem todas as habilidades em V e bursts Tech II."
+    "boostNote": "O booster tem todas as habilidades em V e bursts Tech II.",
+    "withRearm": "com rearmamento"
   }
 }

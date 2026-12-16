@@ -71,7 +71,7 @@ describe('ringSlots order', () => {
   });
 });
 
-import { defaultState, nextState, statsQuery } from './fitting';
+import { defaultState, nextState, readFitParams, statsQuery, validStates, writeFitParams } from './fitting';
 
 describe('module states', () => {
   const act = { ...rm(1, 'Web'), canOverheat: true };
@@ -89,5 +89,28 @@ describe('module states', () => {
     expect(statsQuery({}, { charges: [], booster: 5, mindlink: true })).toBe('');
     expect(statsQuery({ '4.0': 'overheated', '2.1': 'offline' }, { charges: [42695, 42696], booster: 22468, mindlink: true }))
       .toBe('&states=4.0%3Ah%2C2.1%3Af&boosts=42695%2C42696&booster=22468&mindlink=1');
+  });
+});
+
+describe('fit page address', () => {
+  it('round-trips states and boosts, and drops junk', () => {
+    const states = { '4.0': 'overheated' as const, '2.1': 'offline' as const };
+    const boosts = { charges: [42695], booster: 22468, mindlink: true };
+    expect(readFitParams(writeFitParams(states, boosts))).toEqual({ states, boosts });
+    expect(readFitParams(new URLSearchParams('st=4.0:h,x.y:a,5.0:z,6:f&boosts=1,abc,2&booster=oops'))).toEqual({
+      states: { '4.0': 'overheated' }, boosts: { charges: [1, 2], booster: null, mindlink: false },
+    });
+    expect(writeFitParams({}, { charges: [], booster: null, mindlink: false }).toString()).toBe('');
+  });
+});
+
+describe('validStates', () => {
+  it('keeps only states a module can be in, and drops defaults and unknown keys', () => {
+    const gun = { ...rm(1, 'Gun'), key: '3.0', canOverheat: true };
+    const plate = { ...rm(2, 'Plate'), key: '5.0', canActivate: false };
+    const layout = { slots: { high: 1, mid: 0, low: 1, rig: 0, subsystem: 0 }, modules: { high: [gun], mid: [], low: [plate], rig: [], subsystem: [] } };
+    expect(validStates(layout, { '3.0': 'overheated', '5.0': 'overheated', '9.0': 'offline' })).toEqual({ '3.0': 'overheated' });
+    expect(validStates(layout, { '3.0': 'active', '5.0': 'offline' })).toEqual({ '5.0': 'offline' });
+    expect(validStates(null, { '3.0': 'offline' })).toEqual({});
   });
 });

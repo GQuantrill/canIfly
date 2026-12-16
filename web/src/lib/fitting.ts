@@ -47,10 +47,14 @@ export function defaultState(m: RingModule): ModuleState {
 }
 
 /** Click order, like the fitting window: active, overheated, online, offline (passive modules: online, offline). */
-export function nextState(m: RingModule, s: ModuleState): ModuleState {
-  const order: ModuleState[] = m.canActivate
+export function allowedStates(m: RingModule): ModuleState[] {
+  return m.canActivate
     ? (m.canOverheat ? ['active', 'overheated', 'online', 'offline'] : ['active', 'online', 'offline'])
     : ['online', 'offline'];
+}
+
+export function nextState(m: RingModule, s: ModuleState): ModuleState {
+  const order = allowedStates(m);
   const i = order.indexOf(s);
   return order[(i + 1) % order.length];
 }
@@ -69,4 +73,39 @@ export function statsQuery(states: Record<string, ModuleState>, boosts: BoostCho
   }
   const q = p.toString();
   return q ? `&${q}` : '';
+}
+
+const STATE_OF: Record<string, ModuleState> = { a: 'active', h: 'overheated', o: 'online', f: 'offline' };
+
+/** Only states the fit's modules can be in (an edited or stale address can name others), minus defaults. */
+export function validStates(layout: FitLayout | null, states: Record<string, ModuleState>): Record<string, ModuleState> {
+  if (!layout) return {};
+  const byKey = new Map(Object.values(layout.modules).flat().flatMap((m) => (m ? [[m.key, m] as const] : [])));
+  return Object.fromEntries(Object.entries(states).filter(([k, v]) => {
+    const m = byKey.get(k);
+    return !!m && v !== defaultState(m) && allowedStates(m).includes(v);
+  }));
+}
+
+/** Module states and boosts from the page address (?st=4.0:h&boosts=1,2&booster=3&mindlink=1); bad parts are dropped. */
+export function readFitParams(p: URLSearchParams): { states: Record<string, ModuleState>; boosts: BoostChoice } {
+  const states: Record<string, ModuleState> = {};
+  for (const part of (p.get('st') ?? '').split(',').slice(0, 300)) {
+    const [key, code] = part.split(':');
+    if (key && /^\d{1,9}\.\d{1,9}$/.test(key) && code && STATE_OF[code]) states[key] = STATE_OF[code];
+  }
+  const charges = (p.get('boosts') ?? '').split(',').filter((x) => /^\d{1,9}$/.test(x)).map(Number).slice(0, 20);
+  const booster = /^\d{1,9}$/.test(p.get('booster') ?? '') ? Number(p.get('booster')) : null;
+  return { states, boosts: { charges, booster, mindlink: p.get('mindlink') === '1' } };
+}
+
+/** The page address parameters for module states and boosts (empty = defaults). */
+export function writeFitParams(states: Record<string, ModuleState>, boosts: BoostChoice): URLSearchParams {
+  const p = new URLSearchParams();
+  const s = Object.entries(states).map(([k, v]) => `${k}:${CODE[v]}`).join(',');
+  if (s) p.set('st', s);
+  if (boosts.charges.length) p.set('boosts', boosts.charges.join(','));
+  if (boosts.booster) p.set('booster', String(boosts.booster));
+  if (boosts.mindlink) p.set('mindlink', '1');
+  return p;
 }

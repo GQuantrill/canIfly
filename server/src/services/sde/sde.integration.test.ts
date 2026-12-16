@@ -59,6 +59,10 @@ function fakeSde(build: number, extra: { types?: string[] } = {}): SdeSource {
         locationGroupModifiers: [{ dogmaAttributeID: 20, groupID: 46 }] }),
       j({ _key: 11, aggregateMode: 'Maximum', operationName: 'Teleport' }), // unknown operation: skipped
     ],
+    'fighterAbilitiesByType.jsonl': [
+      j({ _key: 500, abilitySlot0: { abilityID: 22 }, abilitySlot2: { abilityID: 33, charges: { chargeCount: 18, rearmTimeSeconds: 4 } } }),
+      j({ _key: 600, abilitySlot0: { abilityID: 22 } }), // no charged ability
+    ],
     'cloneGrades.jsonl': [
       j({ _key: 1, name: 'Alpha Caldari', skills: [{ typeID: 11, level: 4 }, { typeID: 12, level: 2 }] }),
       j({ _key: 2, name: 'Alpha Minmatar', skills: [{ typeID: 11, level: 3 }, { typeID: 10, level: 5 }] }),
@@ -91,6 +95,8 @@ describe.skipIf(!dbReady)('SDE import (integration)', () => {
     const { rows: buffs } = await db.query(`SELECT id, aggregate, operation, modifiers FROM sde_dbuffs`);
     expect(buffs).toEqual([{ id: 10, aggregate: 'min', operation: 6,
       modifiers: { item: [271], location: [], locationGroup: [{ attr: 20, groupId: 46 }], locationSkill: [] } }]);
+    const { rows: fc } = await db.query(`SELECT type_id, charge_count, rearm_seconds FROM sde_fighter_charges`);
+    expect(fc).toEqual([{ type_id: 500, charge_count: 18, rearm_seconds: 4 }]);
     const { rows: attrs } = await db.query(`SELECT id, stackable FROM sde_dogma_attributes ORDER BY id`);
     expect(attrs).toEqual([{ id: 4, stackable: false }, { id: 37, stackable: false }]);
   });

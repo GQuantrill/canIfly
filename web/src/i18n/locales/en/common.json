@@ -172,7 +172,8 @@
       "online": "Online",
       "offline": "Offline"
     },
-    "clickToCycle": "Click to switch: active, overheated, online, offline"
+    "clickToCycle": "Click to switch: active, overheated, online, offline",
+    "burnsOut": "Can burn out after {{time}} (worst case)"
   },
   "apiErrors": {
     "scope_missing": "canIfly doesn't have permission to read your skills. Log out and log in again to grant it.",
@@ -309,6 +310,7 @@
     "boosterShip": "Booster",
     "noHullBonus": "No hull bonus",
     "mindlink": "Mindlink",
-    "boostNote": "Booster has every skill at V and Tech II bursts."
+    "boostNote": "Booster has every skill at V and Tech II bursts.",
+    "withRearm": "with rearming"
   }
 }

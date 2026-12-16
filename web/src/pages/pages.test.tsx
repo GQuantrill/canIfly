@@ -270,6 +270,15 @@ describe('FittingRing module states', () => {
   });
 });
 
+describe('FittingRing heat', () => {
+  it('shows how soon an overheated module can burn out', () => {
+    render(<FittingRing shipTypeId={587} shipName="Rifter" states={{ '1.0': 'overheated' }} heat={{ '1.0': 95 }} onCycle={() => {}}
+      layout={{ slots: { high: 1, mid: 0, low: 0, rig: 0, subsystem: 0 }, modules: { high: [{ ...rm(1, 'Gun'), canOverheat: true }], mid: [], low: [], rig: [], subsystem: [] } }} />);
+    fireEvent.mouseEnter(screen.getByLabelText('Gun, Overheated'));
+    expect(screen.getByRole('tooltip').textContent).toContain('Can burn out after 1m 35s (worst case)');
+  });
+});
+
 describe('FitStats', () => {
   const bar = (used: number, total: number) => ({ used, total });
   const layer = { hp: 1000, resists: [0.5, 0.4, 0.3, 0.2] as [number, number, number, number] };
@@ -278,16 +287,18 @@ describe('FitStats', () => {
     stats: {
       fitting: { cpu: bar(170, 162.5), power: bar(40, 51.25), calibration: bar(0, 400), turrets: bar(3, 3), launchers: bar(0, 2) },
       capacitor: { capacity: 312.5, rechargeSeconds: 93.75, usePerSecond: 10, stable: false, stablePercent: null, lastsSeconds: 95 },
-      offense: { weaponDps: 100, weaponDpsSustained: 90, weaponVolley: 300, droneDps: 20, fighterDps: 0, weaponDpsSpooled: 150, spoolSeconds: 12 },
+      offense: { weaponDps: 100, weaponDpsSustained: 90, weaponVolley: 300, droneDps: 20, fighterDps: 0, fighterDpsSustained: 0, weaponDpsSpooled: 150, spoolSeconds: 12 },
       defense: { ehp: 5000, shield: layer, armor: layer, hull: layer, shieldRechargePerSecond: 15, repairPerSecond: { shield: 0, armor: 0, hull: 0 } },
       navigation: { maxVelocity: 456.25, alignSeconds: 3.2, warpSpeed: 5, signatureRadius: 35, mass: 1067000 },
       targeting: { maxRange: 28125, scanResolution: 825, maxTargets: 4, sensorStrength: 9.6 },
       drones: { bandwidth: bar(0, 0), bay: bar(0, 0), active: 0 },
       fighters: { tubes: bar(0, 0), squadrons: 0 },
       boosts: [],
+      heat: [],
       targets: [
-        { typeId: 1, name: 'Stasis Webifier II', count: 2, kind: 'web', value: 60, range: 10000, falloff: 0 },
-        { typeId: 2, name: '200mm AutoCannon II', count: 3, kind: 'turret', value: null, range: 1200, falloff: 5000 },
+        { typeId: 3, name: 'Mutadaptive Remote Armor Repairer', count: 1, kind: 'remoteArmor', value: 100, valueSpooled: 280, range: 5000, falloff: 0 },
+        { typeId: 1, name: 'Stasis Webifier II', count: 2, kind: 'web', value: 60, valueSpooled: null, range: 10000, falloff: 0 },
+        { typeId: 2, name: '200mm AutoCannon II', count: 3, kind: 'turret', value: null, valueSpooled: null, range: 1200, falloff: 5000 },
       ],
     },
   };
@@ -306,6 +317,7 @@ describe('FitStats', () => {
     expect(web.textContent).toContain('60%');
     expect(web.textContent).toContain('10 km');
     expect(screen.getByText(/200mm AutoCannon II/).closest('tr')!.textContent).toContain('1.2 + 5.0 km');
+    expect(screen.getByText(/Mutadaptive/).closest('tr')!.textContent).toContain('100.0–280.0 HP/s');
     fireEvent.click(screen.getByText('All skills V'));
     expect(onSkills).toHaveBeenCalledWith('all5');
   });

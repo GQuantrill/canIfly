@@ -172,7 +172,8 @@
       "online": "在线",
       "offline": "离线"
     },
-    "clickToCycle": "点击切换：激活、超载、在线、离线"
+    "clickToCycle": "点击切换：激活、超载、在线、离线",
+    "burnsOut": "最坏情况下 {{time}} 后可能烧毁"
   },
   "apiErrors": {
     "scope_missing": "canIfly 没有读取你技能的权限。请退出后重新登录以授权。",
@@ -309,6 +310,7 @@
     "boosterShip": "加成舰",
     "noHullBonus": "无舰体加成",
     "mindlink": "思维链",
-    "boostNote": "加成者所有技能为 V 级，使用二级脉冲。"
+    "boostNote": "加成者所有技能为 V 级，使用二级脉冲。",
+    "withRearm": "含重新装弹"
   }
 }
