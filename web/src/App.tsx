@@ -2,7 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AuthProvider } from './context/AuthProvider';
 import { useAuth } from './context/AuthContext';
-import { Header } from './components/Header';
+import { AddCharacterNotice, Header } from './components/Header';
 import { Landing } from './pages/Landing';
 import { Doctrines } from './pages/Doctrines';
 import { DoctrinePage } from './pages/DoctrinePage';
@@ -17,6 +17,7 @@ function Shell() {
   return (
     <>
       <Header />
+      <AddCharacterNotice />
       <Routes>
         <Route path="/" element={<Doctrines />} />
         <Route path="/doctrines" element={<Navigate to="/" replace />} />

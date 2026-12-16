@@ -1,6 +1,10 @@
+import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, type AuthUser } from '../context/AuthContext';
+import { api, apiUrl } from '../api/client';
+import { portrait, switchCharacter } from '../lib/characters';
+import { ConfirmButton } from './ConfirmButton';
 import { ensureLanguage, LANGUAGE_NAMES, SUPPORTED_LANGUAGES } from '../i18n';
 
 export function LanguagePicker() {
@@ -30,9 +34,64 @@ export function Header() {
       </nav>
       <span className="spacer" />
       <LanguagePicker />
-      <img className="portrait" alt="" src={`https://images.evetech.net/characters/${user.characterId}/portrait?size=64`} />
-      <span>{user.characterName}</span>
+      <CharacterMenu user={user} />
       <button className="btn" onClick={() => void logout()}>{t('nav.logout')}</button>
     </header>
+  );
+}
+
+/** The active character; opens to switch to, add or remove the account's other characters. */
+function CharacterMenu({ user }: { user: AuthUser }) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const run = (p: Promise<unknown>) => { setBusy(true); p.catch(() => setBusy(false)); };
+  const remove = (characterId: number) =>
+    run(api('/auth/remove-character', { method: 'POST', body: JSON.stringify({ characterId }) }).then(() => window.location.reload()));
+  return (
+    <details className="char-menu">
+      <summary>
+        <img className="portrait" alt="" src={portrait(user.characterId)} />
+        <span>{user.characterName}</span>
+      </summary>
+      <div className="char-menu-body" aria-label={t('characters.title')}>
+        <ul>
+          {user.characters.map((c) => (
+            <li key={c.characterId}>
+              <img className="portrait" alt="" src={portrait(c.characterId)} />
+              <span className="char-name">{c.name}</span>
+              {c.active ? <span className="muted small">{t('characters.active')}</span> : (
+                <>
+                  <button className="btn" disabled={busy} onClick={() => run(switchCharacter(c.characterId))}>{t('characters.switch')}</button>
+                  <ConfirmButton label={t('characters.remove')} confirmLabel={t('characters.confirmRemove')} onConfirm={() => remove(c.characterId)} />
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+        <a className="btn" href={apiUrl('/auth/add-character')}>{t('characters.add')}</a>
+        <p className="muted small">{t('characters.hint')}</p>
+      </div>
+    </details>
+  );
+}
+
+const ADD_ERRORS = new Set(['not_permitted', 'blocked', 'esi_unavailable', 'sso_failed', 'too_many_characters']);
+
+/** After adding a character, SSO returns with ?added=1 or ?add_error=code: say how it went once. */
+export function AddCharacterNotice() {
+  const { t } = useTranslation();
+  const [note] = useState(() => {
+    const p = new URLSearchParams(window.location.search);
+    const err = p.get('add_error');
+    if (p.has('added') || err) window.history.replaceState(null, '', window.location.pathname);
+    if (err) return { error: true, text: t('characters.addFailed', { reason: t(`errors.${ADD_ERRORS.has(err) ? err : 'sso_failed'}`) }) };
+    return p.has('added') ? { error: false, text: t('characters.added') } : null;
+  });
+  const [open, setOpen] = useState(true);
+  if (!note || !open) return null;
+  return (
+    <div className={`page notice ${note.error ? 'error' : 'notice-ok'}`} role="status">
+      {note.text} <button className="btn" onClick={() => setOpen(false)}>{t('common.close')}</button>
+    </div>
   );
 }

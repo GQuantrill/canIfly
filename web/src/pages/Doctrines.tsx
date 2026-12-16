@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
-import type { DoctrineSummary, FitBadge, OrgInfo } from '../api/types';
+import type { CheckResponse, DoctrineSummary, OrgInfo } from '../api/types';
 import { useApi, errorCode, type ApiState } from '../lib/useApi';
 import { orgLabel } from '../lib/format';
 import { FitList } from '../components/FitList';
@@ -13,7 +13,6 @@ import { groupRuns, hasLabels } from '../lib/roles';
 import { ApiMessage } from '../components/ApiMessage';
 
 interface ListResponse { orgs: OrgInfo[]; doctrines: DoctrineSummary[] }
-interface CheckResponse { fits: Record<string, FitBadge>; fetchedAt: string | null }
 
 function NewDoctrine({ org, groups, onCreated }: { org: OrgInfo; groups: string[]; onCreated: (id: number) => void }) {
   const { t } = useTranslation();
@@ -65,7 +64,7 @@ function DoctrineCards({ doctrines, check, foldKey }: {
               </div>
               {d.description && <p className="muted small pre">{d.description}</p>}
               {d.fits.length > 0 && (
-                <FitList foldKey={`d${d.id}`} fits={d.fits} badges={check.data?.fits} checking={check.loading} showBadges={!check.error} />
+                <FitList foldKey={`d${d.id}`} fits={d.fits} badges={check.data?.fits} checking={check.loading} showBadges={!check.error} check={check.data} />
               )}
             </div>
           ))}

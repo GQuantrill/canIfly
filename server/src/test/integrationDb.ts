@@ -30,7 +30,7 @@ export function ensureIntegrationDb(): Promise<boolean> {
 
 // Add each new table here, or rows leak between test cases.
 const TABLES = [
-  'fit_skill_levels', 'fits', 'doctrines', 'org_managers', 'sessions', 'users',
+  'fit_skill_levels', 'fits', 'doctrines', 'org_managers', 'sessions', 'users', 'accounts',
   'sde_categories', 'sde_groups', 'sde_types', 'sde_type_skills', 'sde_skills', 'sde_meta',
   'sde_alpha_caps', 'sde_fighter_charges', 'sde_dbuffs', 'sde_type_dogma', 'sde_dogma_effects', 'sde_dogma_attributes', 'sde_type_slots', 'sde_slot_counts', 'doctrine_history',
 ];
@@ -40,6 +40,8 @@ export async function truncateAll(): Promise<void> {
 }
 
 export interface SeedUser {
+  /** Put this character on the same account as this users row. */
+  altOf?: number;
   characterId: number;
   corpId?: number | null;
   allianceId?: number | null;
@@ -50,10 +52,10 @@ export interface SeedUser {
 
 export async function seedUser(u: SeedUser): Promise<number> {
   const { rows } = await db.query<{ id: number }>(
-    `INSERT INTO users (character_id, character_name, corp_id, alliance_id, site_admin, blocked, affiliation_checked_at)
-     VALUES ($1, $2, $3, $4, $5, $6, NOW()) RETURNING id`,
+    `INSERT INTO users (character_id, character_name, corp_id, alliance_id, site_admin, blocked, affiliation_checked_at, account_id)
+     VALUES ($1, $2, $3, $4, $5, $6, NOW(), (SELECT account_id FROM users WHERE id = $7)) RETURNING id`,
     [u.characterId, u.name ?? `Pilot ${u.characterId}`, u.corpId ?? null, u.allianceId ?? null,
-     u.siteAdmin ?? false, u.blocked ?? false],
+     u.siteAdmin ?? false, u.blocked ?? false, u.altOf ?? null],
   );
   return rows[0].id;
 }

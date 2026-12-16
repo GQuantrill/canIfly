@@ -8,5 +8,7 @@ declare module 'express-session' {
     corpId: number | null;
     allianceId: number | null;
     oauthState: string;
+    /** Set by /auth/add-character: the account the returning character joins. */
+    addToAccount: number;
   }
 }

@@ -18,7 +18,8 @@
     "not_permitted": "이 사이트는 특정 코퍼레이션과 얼라이언스만 이용할 수 있으며, 이 캐릭터는 해당되지 않습니다.",
     "blocked": "이 캐릭터는 이 사이트에서 차단되었습니다.",
     "esi_unavailable": "EVE 서버가 응답하지 않았습니다. 1분 후에 다시 시도하세요.",
-    "sso_failed": "EVE 로그인이 완료되지 않았습니다. 다시 시도하세요."
+    "sso_failed": "EVE 로그인이 완료되지 않았습니다. 다시 시도하세요.",
+    "too_many_characters": "이 계정은 이미 최대 캐릭터 수에 도달했습니다."
   },
   "doctrines": {
     "title": "독트린",
@@ -90,7 +91,8 @@
   "common": {
     "save": "저장",
     "cancel": "취소",
-    "edit": "편집"
+    "edit": "편집",
+    "close": "닫기"
   },
   "doctrine": {
     "back": "모든 독트린",
@@ -179,7 +181,15 @@
       "items": "아이템 및 EFT",
       "fittingSummary": "{{dps}} DPS · {{ehp}} 유효 HP",
       "itemsSummary": "아이템: {{count}}"
-    }
+    },
+    "optional": {
+      "title": "선택 아이템",
+      "hint": "선택 아이템, 한 줄에 하나씩 (EFT 형식). 해당 스킬은 피팅 요구 스킬에 포함되지 않습니다.",
+      "none": "선택 아이템이 없습니다.",
+      "note": "선택 아이템은 이 피팅의 스킬 요구에 포함되지 않습니다.",
+      "edit": "선택 아이템 편집"
+    },
+    "copyWithOptional": "선택 아이템 포함 복사"
   },
   "apiErrors": {
     "scope_missing": "canIfly에 스킬 읽기 권한이 없습니다. 로그아웃 후 다시 로그인해 권한을 허용하세요.",
@@ -318,5 +328,17 @@
     "mindlink": "마인드링크",
     "boostNote": "부스터는 모든 스킬 V, T2 버스트 기준입니다.",
     "withRearm": "재무장 포함"
+  },
+  "characters": {
+    "title": "캐릭터",
+    "active": "활성",
+    "switch": "전환",
+    "remove": "제거",
+    "confirmRemove": "계정에서 제거할까요?",
+    "add": "캐릭터 추가",
+    "hint": "모든 캐릭터의 코퍼레이션과 얼라이언스 독트린이 표시됩니다. 세부 정보에는 활성 캐릭터의 스킬이 사용됩니다.",
+    "added": "캐릭터를 추가했습니다.",
+    "addFailed": "캐릭터를 추가할 수 없습니다: {{reason}}",
+    "unchecked": "스킬을 읽을 수 없음"
   }
 }

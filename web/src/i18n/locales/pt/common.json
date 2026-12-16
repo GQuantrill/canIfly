@@ -18,7 +18,8 @@
     "not_permitted": "Este site é restrito a certas corporações e alianças, e seu personagem não faz parte de nenhuma delas.",
     "blocked": "Este personagem foi bloqueado neste site.",
     "esi_unavailable": "Os servidores do EVE não responderam. Tente novamente em um minuto.",
-    "sso_failed": "O login do EVE não foi concluído. Tente novamente."
+    "sso_failed": "O login do EVE não foi concluído. Tente novamente.",
+    "too_many_characters": "Esta conta já tem o máximo de personagens."
   },
   "doctrines": {
     "title": "Doutrinas",
@@ -90,7 +91,8 @@
   "common": {
     "save": "Salvar",
     "cancel": "Cancelar",
-    "edit": "Editar"
+    "edit": "Editar",
+    "close": "Fechar"
   },
   "doctrine": {
     "back": "Todas as doutrinas",
@@ -179,7 +181,15 @@
       "items": "Itens e EFT",
       "fittingSummary": "{{dps}} DPS · {{ehp}} PV ef.",
       "itemsSummary": "Itens: {{count}}"
-    }
+    },
+    "optional": {
+      "title": "Itens opcionais",
+      "hint": "Itens opcionais, um por linha (estilo EFT). As habilidades deles não contam para o fit.",
+      "none": "Nenhum item opcional.",
+      "note": "Itens opcionais não contam para as habilidades deste fit.",
+      "edit": "Editar itens opcionais"
+    },
+    "copyWithOptional": "Copiar com itens opcionais"
   },
   "apiErrors": {
     "scope_missing": "O canIfly não tem permissão para ler suas habilidades. Saia e entre novamente para concedê-la.",
@@ -318,5 +328,17 @@
     "mindlink": "Mindlink",
     "boostNote": "O booster tem todas as habilidades em V e bursts Tech II.",
     "withRearm": "com rearmamento"
+  },
+  "characters": {
+    "title": "Personagens",
+    "active": "Ativo",
+    "switch": "Trocar",
+    "remove": "Remover",
+    "confirmRemove": "Remover da conta?",
+    "add": "Adicionar personagem",
+    "hint": "São mostradas as doutrinas da corporação e da aliança de cada personagem. Os detalhes usam as habilidades do personagem ativo.",
+    "added": "Personagem adicionado.",
+    "addFailed": "Não foi possível adicionar esse personagem: {{reason}}",
+    "unchecked": "habilidades ilegíveis"
   }
 }

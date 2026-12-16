@@ -140,6 +140,30 @@ describe.skipIf(!dbReady)('doctrine routes (integration)', () => {
     expect((await as(manager).post(`/api/doctrines/${doc}/fits`).send({ eft: '[Hail S, x]' })).body.error).toBe('not_a_ship');
   });
 
+  it('keeps optional items apart: listed, confirmed when unknown, and their skills never count', async () => {
+    const doc = await makeDoctrine();
+    const opt = 'Warrior II x3\n200mm AutoCannon II, Hail S\nMystery Module';
+    const res = await as(manager).post(`/api/doctrines/${doc}/fits`).send({ eft: RIFTER_NO_DRONES, optional: opt });
+    expect(res.status).toBe(422);
+    expect(res.body.optionalUnknown).toEqual([{ lineNo: 3, text: 'Mystery Module', reason: 'unknown_item' }]);
+    const ok = await as(manager).post(`/api/doctrines/${doc}/fits`).send({ eft: RIFTER_NO_DRONES, optional: opt, acceptUnknown: true });
+    expect(ok.status).toBe(201);
+    expect(ok.body.optional.eft).toBe(opt);
+    expect(ok.body.optional.items.map((i: { name: string; qty: number }) => [i.name, i.qty]))
+      .toEqual([['Warrior II', 3], ['200mm AutoCannon II', 1], ['Hail S', 1]]);
+    // Drones (3436) is needed only by the optional Warrior II: not a fit skill.
+    expect(ok.body.skills.map((s: { name: string }) => s.name)).not.toContain('Drones');
+    // Members read them; managers change or clear them, which is recorded.
+    expect((await as(member).get(`/api/doctrines/fits/${ok.body.id}`)).body.optional.items).toHaveLength(3);
+    expect((await as(member).put(`/api/doctrines/fits/${ok.body.id}`).send({ optional: '' })).status).toBe(403);
+    const cleared = await as(manager).put(`/api/doctrines/fits/${ok.body.id}`).send({ optional: '' });
+    expect(cleared.body.optional).toEqual({ eft: '', items: [] });
+    const { rows } = await db.query(`SELECT detail FROM doctrine_history WHERE fit_id = $1 AND action = 'fit.update'`, [ok.body.id]);
+    expect(rows[0].detail.optionalChanged).toBe(true);
+    expect((await as(manager).put(`/api/doctrines/fits/${ok.body.id}`).send({ optional: 5 })).status).toBe(400);
+    expect((await as(manager).put(`/api/doctrines/fits/${ok.body.id}`).send({ optional: 'x\n'.repeat(3000) })).status).toBe(413);
+  });
+
   it('edits levels within the rules', async () => {
     const doc = await makeDoctrine();
     const fit = await makeFit(doc);

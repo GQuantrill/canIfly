@@ -62,6 +62,8 @@ export interface FitDetail {
   layout: FitLayout | null;
   skills: SkillLevel[];
   updatedAt: string;
+  /** Items the fit may also carry; their skills don't count. */
+  optional: { eft: string; items: FitItem[] };
 }
 
 export interface DoctrineDetail {
@@ -108,6 +110,25 @@ export interface FitCheck extends FitBadge {
   missingRecommended: Gap[];
   hasQueueScope: boolean;
   fetchedAt: string;
+  /** Every character on the account and its badge for this fit (null when its skills couldn't be read). */
+  characters: CharacterBadge[];
+}
+
+/** One character's result: badge null with an error code when its skills couldn't be read. */
+export interface CharacterBadge { characterId: number; name: string; active: boolean; error: string | null; badge: FitBadge | null }
+
+/** GET /api/doctrines/check: the active character's badges, and every character's. */
+export interface CheckResponse {
+  fits: Record<string, FitBadge>;
+  fetchedAt: string | null;
+  characters: { characterId: number; name: string; active: boolean; error: string | null; fits: Record<string, FitBadge> }[];
+}
+
+/** One fit's badge for each character, from the account-wide check. */
+export function badgesFor(check: CheckResponse | null | undefined, fitId: number): CharacterBadge[] {
+  return (check?.characters ?? []).map((c) => ({
+    characterId: c.characterId, name: c.name, active: c.active, error: c.error, badge: c.fits[fitId] ?? null,
+  }));
 }
 
 export interface UnknownLine { lineNo: number; text: string; reason: string }

@@ -12,7 +12,11 @@ export interface AuthUser {
   /** Orgs whose doctrines this pilot manages. */
   managedOrgs: Org[];
   scopes: string[] | null;
+  /** Every character on the account, the active one first. */
+  characters: AccountCharacter[];
 }
+
+export interface AccountCharacter { characterId: number; name: string; active: boolean }
 
 interface AuthContextValue {
   user: AuthUser | null;

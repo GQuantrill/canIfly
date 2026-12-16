@@ -18,7 +18,8 @@
     "not_permitted": "Este sitio está limitado a ciertas corporaciones y alianzas, y tu personaje no pertenece a ninguna.",
     "blocked": "Este personaje ha sido bloqueado en este sitio.",
     "esi_unavailable": "Los servidores de EVE no respondieron. Inténtalo de nuevo en un minuto.",
-    "sso_failed": "El inicio de sesión de EVE no se completó. Inténtalo de nuevo."
+    "sso_failed": "El inicio de sesión de EVE no se completó. Inténtalo de nuevo.",
+    "too_many_characters": "Esta cuenta ya tiene el máximo de personajes."
   },
   "doctrines": {
     "title": "Doctrinas",
@@ -90,7 +91,8 @@
   "common": {
     "save": "Guardar",
     "cancel": "Cancelar",
-    "edit": "Editar"
+    "edit": "Editar",
+    "close": "Cerrar"
   },
   "doctrine": {
     "back": "Todas las doctrinas",
@@ -179,7 +181,15 @@
       "items": "Objetos y EFT",
       "fittingSummary": "{{dps}} DPS · {{ehp}} PV ef.",
       "itemsSummary": "Objetos: {{count}}"
-    }
+    },
+    "optional": {
+      "title": "Objetos opcionales",
+      "hint": "Objetos opcionales, uno por línea (estilo EFT). Sus habilidades no cuentan para el fit.",
+      "none": "Sin objetos opcionales.",
+      "note": "Los objetos opcionales no cuentan para las habilidades de este fit.",
+      "edit": "Editar objetos opcionales"
+    },
+    "copyWithOptional": "Copiar con objetos opcionales"
   },
   "apiErrors": {
     "scope_missing": "canIfly no tiene permiso para leer tus habilidades. Cierra sesión y vuelve a entrar para concederlo.",
@@ -318,5 +328,17 @@
     "mindlink": "Mindlink",
     "boostNote": "El booster tiene todas las habilidades a V y bursts Tech II.",
     "withRearm": "con rearme"
+  },
+  "characters": {
+    "title": "Personajes",
+    "active": "Activo",
+    "switch": "Cambiar",
+    "remove": "Quitar",
+    "confirmRemove": "¿Quitar de la cuenta?",
+    "add": "Añadir personaje",
+    "hint": "Se muestran las doctrinas de la corporación y la alianza de cada personaje. Los detalles usan las habilidades del personaje activo.",
+    "added": "Personaje añadido.",
+    "addFailed": "No se pudo añadir ese personaje: {{reason}}",
+    "unchecked": "habilidades no legibles"
   }
 }

@@ -285,6 +285,42 @@ export const MIGRATIONS: { id: number; name: string; sql: string }[] = [
       );
     `,
   },
+  {
+    id: 12,
+    name: 'accounts and optional items',
+    // An account groups a player's characters (each still its own users row,
+    // with its own tokens). Every existing character gets an account of its
+    // own. fits.optional_eft: item lines a fit may carry; they don't count
+    // towards its skills.
+    sql: `
+      CREATE TABLE accounts (
+        id         SERIAL PRIMARY KEY,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      ALTER TABLE users ADD COLUMN account_id INTEGER REFERENCES accounts(id);
+      DO $$
+      DECLARE r RECORD; a INTEGER;
+      BEGIN
+        FOR r IN SELECT id FROM users ORDER BY id LOOP
+          INSERT INTO accounts DEFAULT VALUES RETURNING id INTO a;
+          UPDATE users SET account_id = a WHERE id = r.id;
+        END LOOP;
+      END $$;
+      ALTER TABLE users ALTER COLUMN account_id SET NOT NULL;
+      -- A users row inserted without an account gets one of its own.
+      CREATE FUNCTION users_default_account() RETURNS trigger AS $f$
+      BEGIN
+        IF NEW.account_id IS NULL THEN
+          INSERT INTO accounts DEFAULT VALUES RETURNING id INTO NEW.account_id;
+        END IF;
+        RETURN NEW;
+      END $f$ LANGUAGE plpgsql;
+      CREATE TRIGGER users_default_account BEFORE INSERT ON users
+        FOR EACH ROW EXECUTE FUNCTION users_default_account();
+      CREATE INDEX idx_users_account ON users (account_id);
+      ALTER TABLE fits ADD COLUMN optional_eft TEXT NOT NULL DEFAULT '';
+    `,
+  },
 ];
 
 const LOCK_KEY = 0x63_61_6e_31; // "can1"

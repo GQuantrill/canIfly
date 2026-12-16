@@ -54,7 +54,7 @@ describe('EftForm', () => {
     expect(screen.getByText(/Line 3/)).toBeTruthy();
     fireEvent.click(screen.getByText('Save anyway'));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(2));
-    expect(onSubmit.mock.calls[1][0]).toEqual({ eft: '[Rifter, x]\n\nMystery Module', acceptUnknown: true });
+    expect(onSubmit.mock.calls[1][0]).toEqual({ eft: '[Rifter, x]\n\nMystery Module', optional: '', acceptUnknown: true });
     await waitFor(() => expect(screen.queryByText('Save anyway')).toBeNull());
   });
 
@@ -75,7 +75,7 @@ describe('Doctrines page', () => {
         orgs: [{ kind: 'corp', id: 98000001, name: 'Test Corp', canManage: true }, { kind: 'alliance', id: 99000001, name: null, canManage: false }],
         doctrines: [{ id: 1, orgKind: 'corp', orgId: 98000001, name: 'Rifters', description: '', fits: [{ id: 7, name: 'Fleet Rifter', shipTypeId: 587, shipName: 'Rifter' }] }],
       },
-      '/api/doctrines/check': { fits: { 7: { status: 'can_fly', minTrainSeconds: 0, recommendedTrainSeconds: 0, minNeedsOmega: false, clone: 'omega' } }, fetchedAt: 'x' },
+      '/api/doctrines/check': { fits: { 7: { status: 'can_fly', minTrainSeconds: 0, recommendedTrainSeconds: 0, minNeedsOmega: false, clone: 'omega' } }, fetchedAt: 'x', characters: [] },
     });
     render(<MemoryRouter><Routes><Route path="/" element={<Doctrines />} /></Routes></MemoryRouter>);
     expect(await screen.findByText('Test Corp')).toBeTruthy();
@@ -123,11 +123,11 @@ describe('grouped skills', () => {
     const gap = (skillId: number, name: string, group: string) =>
       ({ skillId, name, group, have: 0, need: 1, injected: true, trainSeconds: 60, queuedFinish: null, needsOmega: false });
     mockApi({
-      '/api/doctrines/fits/7': { id: 7, doctrineId: 1, name: 'F', ship: rm(587, 'Rifter'), eft: '[Rifter, F]', items: [], skills: [], updatedAt: 'x' },
+      '/api/doctrines/fits/7': { id: 7, doctrineId: 1, name: 'F', ship: rm(587, 'Rifter'), eft: '[Rifter, F]', items: [], skills: [], updatedAt: 'x', optional: { eft: '', items: [] } },
       '/api/doctrines/1': { id: 1, orgKind: 'corp', orgId: 1, orgName: 'C', name: 'D', description: '', canManage: false, fits: [] },
       '/api/doctrines/fits/7/check': { status: 'missing', minTrainSeconds: 120, recommendedTrainSeconds: 120, minNeedsOmega: false, clone: 'omega',
         missingMin: [gap(1, 'Light Drone Operation', 'Drones'), gap(2, 'Drones', 'Drones'), gap(3, 'Gunnery', 'Gunnery')],
-        missingRecommended: [], hasQueueScope: true, fetchedAt: 'x' },
+        missingRecommended: [], hasQueueScope: true, fetchedAt: 'x', characters: [] },
     });
     const { FitPage } = await import('./FitPage');
     render(<R initialEntries={['/fits/7']}><Routes><Route path="/fits/:fitId" element={<FitPage />} /></Routes></R>);
@@ -168,7 +168,7 @@ describe('doctrine roles', () => {
         doctrines: [{ id: 1, orgKind: 'corp', orgId: 1, name: 'NANI', description: '',
           fits: [fit(1, 'Naga', 'DPS'), fit(2, 'Basilisk', 'Logi'), fit(3, 'Spare', null)] }],
       },
-      '/api/doctrines/check': { fits: {}, fetchedAt: 'x' },
+      '/api/doctrines/check': { fits: {}, fetchedAt: 'x', characters: [] },
     });
     render(<MemoryRouter><Doctrines /></MemoryRouter>);
     await screen.findByText('Naga');
@@ -182,7 +182,7 @@ describe('doctrine roles', () => {
         doctrines: [{ id: 1, orgKind: 'corp', orgId: 1, name: 'D', description: '',
           fits: [{ id: 1, name: 'F', role: null, shipTypeId: 587, shipName: 'Rifter' }] }],
       },
-      '/api/doctrines/check': { fits: {}, fetchedAt: 'x' },
+      '/api/doctrines/check': { fits: {}, fetchedAt: 'x', characters: [] },
     });
     render(<MemoryRouter><Doctrines /></MemoryRouter>);
     await screen.findByText('F');
@@ -195,7 +195,7 @@ describe('doctrine roles', () => {
     fireEvent.change(screen.getByLabelText('Fit (EFT)'), { target: { value: '[Rifter, x]' } });
     fireEvent.change(screen.getByLabelText('Role'), { target: { value: ' Logi ' } });
     fireEvent.click(screen.getByText('Add fit'));
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ eft: '[Rifter, x]', role: 'Logi' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ eft: '[Rifter, x]', optional: '', role: 'Logi' }));
   });
 });
 
@@ -369,5 +369,49 @@ describe('Panel', () => {
     render(<Panel id="t1" title="Fitting"><p>body</p></Panel>);
     expect(screen.queryByText('body')).toBeNull();
     expect(screen.getByRole('button', { name: /Fitting/ }).getAttribute('aria-expanded')).toBe('false');
+  });
+});
+
+describe('characters', () => {
+  it('rings each character by status, and only the others can be picked', async () => {
+    const { CharacterDots } = await import('../components/CharacterDots');
+    const badge = (status: 'can_fly' | 'missing') => ({ status, minTrainSeconds: 0, recommendedTrainSeconds: 0, minNeedsOmega: false, clone: 'omega' as const });
+    const onPick = vi.fn();
+    render(<CharacterDots onPick={onPick} characters={[
+      { characterId: 1, name: 'Main', active: true, error: null, badge: badge('can_fly') },
+      { characterId: 2, name: 'Alt', active: false, error: null, badge: badge('missing') },
+      { characterId: 3, name: 'Old', active: false, error: 'relogin_needed', badge: null },
+    ]} />);
+    expect(screen.getByLabelText('Main: Can fly (Active)').className).toContain('char-can_fly');
+    expect(screen.queryByRole('button', { name: /Main/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: "Alt: Can't fly yet" }));
+    expect(onPick).toHaveBeenCalledWith(2);
+    expect(screen.getByRole('button', { name: 'Old: skills not readable' }).className).toContain('char-unknown');
+  });
+});
+
+describe('optional items', () => {
+  it('lists them apart, marks what the pilot cannot use, and copies with or without them', async () => {
+    const { MemoryRouter: R } = await import('react-router-dom');
+    localStorage.setItem('canifly.panels', JSON.stringify({ items: true }));
+    const item = (typeId: number, name: string, qty = 1) => ({ typeId, name, categoryId: 7, qty, countsForSkills: false });
+    mockApi({
+      '/api/doctrines/fits/7': { id: 7, doctrineId: 1, name: 'F', ship: rm(587, 'Rifter'), eft: '[Rifter, F]\nDamage Control II', items: [item(2046, 'Damage Control II')],
+        skills: [], updatedAt: 'x', optional: { eft: 'Warrior II x2\nNanofiber', items: [item(2488, 'Warrior II', 2), item(5, 'Nanofiber')] } },
+      '/api/doctrines/1': { id: 1, orgKind: 'corp', orgId: 1, orgName: 'C', name: 'D', description: '', canManage: false, fits: [] },
+      '/api/doctrines/fits/7/check': { status: 'can_fly', minTrainSeconds: 0, recommendedTrainSeconds: 0, minNeedsOmega: false, clone: 'omega',
+        missingMin: [], missingRecommended: [], hasQueueScope: true, fetchedAt: 'x', characters: [] },
+      '/api/doctrines/fits/7/stats?skills=pilot': { skills: 'pilot', pilotAvailable: true, stats: null, missing: { 2488: [{ skillId: 3436, name: 'Drones', level: 1, have: 0 }] } },
+    });
+    const { FitPage } = await import('./FitPage');
+    render(<R initialEntries={['/fits/7']}><Routes><Route path="/fits/:fitId" element={<FitPage />} /></Routes></R>);
+    expect(await screen.findByText('Optional items')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('Warrior II').closest('li')!.className).toBe('item-blocked'));
+    expect(screen.getByText('Nanofiber').closest('li')!.className).toBe('');
+    expect(screen.getByText('Damage Control II').closest('ul')!.className).toBe('item-list item-cols');
+    const write = vi.fn(() => Promise.resolve());
+    Object.assign(navigator, { clipboard: { writeText: write } });
+    fireEvent.click(screen.getByRole('button', { name: 'Copy with optional items' }));
+    expect(write).toHaveBeenCalledWith('[Rifter, F]\nDamage Control II\n\nWarrior II x2\nNanofiber\n');
   });
 });

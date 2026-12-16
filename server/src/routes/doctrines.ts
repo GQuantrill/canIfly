@@ -1,7 +1,6 @@
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import { db } from '../db.js';
-import { isLoginPermitted, managedOrgs, memberOrgs, type Org, type Pilot } from '../services/access.js';
-import { AFFILIATION_MAX_AGE_MS, refreshAffiliationIfStale } from '../services/affiliation.js';
+import { accountContext, type AccountCharacter, type ManagedOrg, type Org, type OrgKind, type Pilot } from '../services/access.js';
 import {
   getDoctrine, getFitDoctrine, getFitDetail, inOrgs, mergeSkillLevels, readLevels, writeLevels, withTx,
   recordHistory, levelChanges,
@@ -9,7 +8,7 @@ import {
 } from '../services/doctrines.js';
 import { getInstalledSde } from '../services/sde/update.js';
 import { EftError, MAX_EFT_CHARS } from '../services/fits/eft.js';
-import { FitError, resolveEft, type ResolvedFit } from '../services/fits/resolve.js';
+import { FitError, resolveEft, resolveOptional, MAX_OPTIONAL_CHARS, type OptionalItems, type ResolvedFit } from '../services/fits/resolve.js';
 import { getPilotSkills, EsiError, type PilotSkills } from '../services/pilotSkills.js';
 import { checkFits, skillLabels, skillNames } from '../services/fitCheck.js';
 import { allSkillsAtFive, fitContents, fitStats, missingByType, type ModuleState, type StatsOptions } from '../services/fits/stats.js';
@@ -27,30 +26,24 @@ const log = createLogger('doctrines');
 // A doctrine the pilot can't read answers 404, so ids don't leak existence.
 export const doctrinesRouter = Router();
 
-interface Ctx { pilot: Pilot; userId: number; member: Org[]; managed: Org[] }
+interface Ctx {
+  /** The active character. */
+  pilot: Pilot; userId: number;
+  /** Every usable character on the account, the active one first. */
+  characters: AccountCharacter[];
+  member: Org[]; managed: ManagedOrg[];
+}
 
-// The pilot is re-read from the DB on every request: blocked pilots are cut
-// off at once, and corp/alliance are the values refreshed at last login.
+// The account is re-read from the DB on every request: blocked pilots are cut
+// off at once, and corp/alliance are refreshed when older than 30 minutes.
+// A pilot reads the doctrines of every org any of their characters is in.
 async function loadPilot(req: Request, res: Response, next: NextFunction) {
   const userId = req.session.userId;
   if (!userId) { res.status(401).json({ error: 'Not authenticated' }); return; }
-  type Row = { character_id: string; corp_id: string | null; alliance_id: string | null; blocked: boolean; affiliation_checked_at: Date | null };
-  const read = async () => (await db.query<Row>(
-    `SELECT character_id, corp_id, alliance_id, blocked, affiliation_checked_at FROM users WHERE id = $1`, [userId])).rows[0];
-  let u = await read();
-  if (!u || u.blocked) { res.status(401).json({ error: 'Not authenticated' }); return; }
-  // Corp and alliance decide access: make sure they're current (30 min).
-  const before = u.affiliation_checked_at;
-  await refreshAffiliationIfStale(userId, Number(u.character_id), before);
-  if (!before || Date.now() - before.getTime() >= AFFILIATION_MAX_AGE_MS) u = (await read()) ?? u;
-  const pilot: Pilot = {
-    characterId: Number(u.character_id),
-    corpId: u.corp_id === null ? null : Number(u.corp_id),
-    allianceId: u.alliance_id === null ? null : Number(u.alliance_id),
-  };
-  // A single-org install: a pilot who has left the allowed corp/alliance loses access.
-  if (!isLoginPermitted(pilot)) { res.status(401).json({ error: 'not_permitted' }); return; }
-  const ctx: Ctx = { pilot, userId, member: memberOrgs(pilot), managed: await managedOrgs(pilot) };
+  const a = await accountContext(userId);
+  if (a === 'not_permitted') { res.status(401).json({ error: 'not_permitted' }); return; }
+  if (!a) { res.status(401).json({ error: 'Not authenticated' }); return; }
+  const ctx: Ctx = { pilot: a.active, userId: a.active.userId, characters: a.characters, member: a.member, managed: a.managed };
   res.locals.ctx = ctx;
   next();
 }
@@ -60,6 +53,9 @@ const ctxOf = (res: Response) => res.locals.ctx as Ctx;
 const idParam = (v: string | undefined) => { const n = Number(v); return Number.isInteger(n) && n > 0 && n <= 2_147_483_647 ? n : null; };
 const canRead = (c: Ctx, d: DoctrineRow) => inOrgs(c.member, d.orgKind, d.orgId);
 const canWrite = (c: Ctx, d: DoctrineRow) => canRead(c, d) && inOrgs(c.managed, d.orgKind, d.orgId);
+/** Which of the account's characters manages this org: history names them. */
+const writer = (c: Ctx, kind: OrgKind, id: number) =>
+  c.managed.find((m) => m.kind === kind && m.id === id)?.userId ?? c.userId;
 
 function cleanName(v: unknown): string | null {
   if (typeof v !== 'string') return null;
@@ -113,6 +109,29 @@ async function resolveForSave(res: Response, eft: unknown, acceptUnknown: unknow
   return r;
 }
 
+/**
+ * The optional items text, answering the error itself: undefined = not given.
+ * Unknown lines are refused unless the manager confirms, like the fit.
+ */
+async function optionalForSave(res: Response, shipName: string, v: unknown, acceptUnknown: unknown):
+  Promise<{ text: string; resolved: OptionalItems } | null | undefined> {
+  if (v === undefined) return undefined;
+  if (typeof v !== 'string') { res.status(400).json({ error: 'bad_request' }); return null; }
+  if (v.length > MAX_OPTIONAL_CHARS) { res.status(413).json({ error: 'too_large' }); return null; }
+  let resolved: OptionalItems;
+  try {
+    resolved = await resolveOptional(shipName, v);
+  } catch (err) {
+    if (err instanceof EftError) { res.status(err.code === 'too_large' ? 413 : 400).json({ error: err.code }); return null; }
+    throw err;
+  }
+  if (resolved.unknown.length > 0 && acceptUnknown !== true) {
+    res.status(422).json({ error: 'unknown_lines', unknown: [], optionalUnknown: resolved.unknown });
+    return null;
+  }
+  return { text: v.trim() ? v : '', resolved };
+}
+
 const computedLevels = (r: ResolvedFit) => new Map(r.skills.map((s) => [s.skillId, s.level]));
 
 // ---- Doctrines --------------------------------------------------------------
@@ -159,9 +178,9 @@ doctrinesRouter.post('/', async (req, res) => {
   try {
     const { rows } = await db.query<{ id: number }>(
       `INSERT INTO doctrines (org_kind, org_id, name, description, category, created_by) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-      [orgKind, orgId, name, description, category ?? null, c.userId]);
+      [orgKind, orgId, name, description, category ?? null, writer(c, orgKind, orgId)]);
     await recordHistory(db, {
-      orgKind, orgId, doctrineId: rows[0].id, userId: c.userId, action: 'doctrine.create',
+      orgKind, orgId, doctrineId: rows[0].id, userId: writer(c, orgKind, orgId), action: 'doctrine.create',
       detail: { name, ...(category ? { category } : {}) },
     });
     res.status(201).json({ id: rows[0].id });
@@ -224,7 +243,7 @@ doctrinesRouter.patch('/:id(\\d+)', async (req, res) => {
     await db.query(`UPDATE doctrines SET name = $2, description = $3, category = $4, updated_at = NOW() WHERE id = $1`,
       [d.id, name, description, category]);
     await recordHistory(db, {
-      orgKind: d.orgKind, orgId: d.orgId, doctrineId: d.id, userId: c.userId, action: 'doctrine.update',
+      orgKind: d.orgKind, orgId: d.orgId, doctrineId: d.id, userId: writer(c, d.orgKind, d.orgId), action: 'doctrine.update',
       detail: {
         ...(name !== d.name ? { nameBefore: d.name, name } : {}),
         ...(category !== d.category ? { categoryBefore: d.category, category } : {}),
@@ -246,7 +265,7 @@ doctrinesRouter.delete('/:id(\\d+)', async (req, res) => {
   if (!d || !canRead(c, d)) { res.status(404).json({ error: 'not_found' }); return; }
   if (!canWrite(c, d)) { res.status(403).json({ error: 'not_manager' }); return; }
   await withTx(async (tx) => {
-    await recordHistory(tx, { orgKind: d.orgKind, orgId: d.orgId, doctrineId: d.id, userId: c.userId, action: 'doctrine.delete', detail: { name: d.name } });
+    await recordHistory(tx, { orgKind: d.orgKind, orgId: d.orgId, doctrineId: d.id, userId: writer(c, d.orgKind, d.orgId), action: 'doctrine.delete', detail: { name: d.name } });
     await tx.query(`DELETE FROM doctrines WHERE id = $1`, [d.id]);
   });
   res.json({ ok: true });
@@ -271,7 +290,7 @@ doctrinesRouter.get('/:id(\\d+)/history', async (req, res) => {
 
 // ---- Fits -------------------------------------------------------------------
 
-// POST /api/doctrines/:id/fits { eft, name?, role?, acceptUnknown? }
+// POST /api/doctrines/:id/fits { eft, optional?, name?, role?, acceptUnknown? }
 doctrinesRouter.post('/:id(\\d+)/fits', async (req, res) => {
   const c = ctxOf(res);
   const id = idParam(req.params.id);
@@ -284,6 +303,9 @@ doctrinesRouter.post('/:id(\\d+)/fits', async (req, res) => {
   if (givenName === null) { res.status(400).json({ error: 'bad_request' }); return; }
   const r = await resolveForSave(res, req.body?.eft, req.body?.acceptUnknown);
   if (!r) return;
+  const opt = await optionalForSave(res, r.ship.name, req.body?.optional, req.body?.acceptUnknown);
+  if (opt === null) return;
+  const optional = { text: opt?.text ?? '' };
   const name = givenName ?? (r.fitName.slice(0, MAX_NAME).trim() || r.ship.name);
 
   const fitId = await withTx(async (tx) => {
@@ -292,13 +314,13 @@ doctrinesRouter.post('/:id(\\d+)/fits', async (req, res) => {
     const { rows: cnt } = await tx.query<{ n: number }>(`SELECT count(*)::int AS n FROM fits WHERE doctrine_id = $1`, [d.id]);
     if (cnt[0].n >= MAX_FITS_PER_DOCTRINE) return null;
     const { rows } = await tx.query<{ id: number }>(
-      `INSERT INTO fits (doctrine_id, name, ship_type_id, eft_text, items, role, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-      [d.id, name, r.ship.typeId, req.body.eft, JSON.stringify(r.items), role ?? null, c.userId]);
+      `INSERT INTO fits (doctrine_id, name, ship_type_id, eft_text, items, role, created_by, optional_eft)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+      [d.id, name, r.ship.typeId, req.body.eft, JSON.stringify(r.items), role ?? null, writer(c, d.orgKind, d.orgId), optional.text]);
     await writeLevels(tx, rows[0].id, mergeSkillLevels([], computedLevels(r)));
     await tx.query(`UPDATE doctrines SET updated_at = NOW() WHERE id = $1`, [d.id]);
     await recordHistory(tx, {
-      orgKind: d.orgKind, orgId: d.orgId, doctrineId: d.id, fitId: rows[0].id, userId: c.userId,
+      orgKind: d.orgKind, orgId: d.orgId, doctrineId: d.id, fitId: rows[0].id, userId: writer(c, d.orgKind, d.orgId),
       action: 'fit.create', detail: { name, ship: r.ship.name, ...(role ? { role } : {}) },
     });
     return rows[0].id;
@@ -327,7 +349,7 @@ doctrinesRouter.get('/fits/:fitId(\\d+)', async (req, res) => {
   res.json(await getFitDetail(f.fitId));
 });
 
-// PUT /api/doctrines/fits/:fitId { name?, role?, eft?, acceptUnknown? }  (role null or '' clears it)
+// PUT /api/doctrines/fits/:fitId { name?, role?, eft?, optional?, acceptUnknown? }  (role null or '' clears it)
 // A new EFT re-computes the required levels and keeps manager-raised minimums
 // and recommendations (mergeSkillLevels).
 doctrinesRouter.put('/fits/:fitId(\\d+)', async (req, res) => {
@@ -342,9 +364,14 @@ doctrinesRouter.put('/fits/:fitId(\\d+)', async (req, res) => {
     r = await resolveForSave(res, req.body.eft, req.body.acceptUnknown);
     if (!r) return;
   }
+  // Optional items are read against the fit's ship (the new one when replacing).
+  const { rows: [ship] } = await db.query<{ name: string | null }>(
+    `SELECT t.name FROM fits f LEFT JOIN sde_types t ON t.id = f.ship_type_id WHERE f.id = $1`, [f.fitId]);
+  const opt = await optionalForSave(res, r?.ship.name ?? ship?.name ?? '', req.body?.optional, req.body?.acceptUnknown);
+  if (opt === null) return;
   await withTx(async (tx) => {
-    const { rows: cur } = await tx.query<{ name: string; role: string | null }>(
-      `SELECT name, role FROM fits WHERE id = $1 FOR UPDATE`, [f.fitId]);
+    const { rows: cur } = await tx.query<{ name: string; role: string | null; optional_eft: string }>(
+      `SELECT name, role, optional_eft FROM fits WHERE id = $1 FOR UPDATE`, [f.fitId]);
     const detail: Record<string, unknown> = {};
     if (name !== undefined && name !== cur[0].name) {
       await tx.query(`UPDATE fits SET name = $2, updated_at = NOW() WHERE id = $1`, [f.fitId, name]);
@@ -353,6 +380,10 @@ doctrinesRouter.put('/fits/:fitId(\\d+)', async (req, res) => {
     if (role !== undefined && role !== cur[0].role) {
       await tx.query(`UPDATE fits SET role = $2, updated_at = NOW() WHERE id = $1`, [f.fitId, role]);
       Object.assign(detail, { roleBefore: cur[0].role, role });
+    }
+    if (opt && opt.text !== cur[0].optional_eft) {
+      await tx.query(`UPDATE fits SET optional_eft = $2, updated_at = NOW() WHERE id = $1`, [f.fitId, opt.text]);
+      Object.assign(detail, { optionalChanged: true });
     }
     if (r) {
       await tx.query(
@@ -366,7 +397,7 @@ doctrinesRouter.put('/fits/:fitId(\\d+)', async (req, res) => {
     if (Object.keys(detail).length > 0) {
       await recordHistory(tx, {
         orgKind: f.d.orgKind, orgId: f.d.orgId, doctrineId: f.d.id, fitId: f.fitId,
-        userId: ctxOf(res).userId, action: 'fit.update', detail: { fit: name ?? cur[0].name, ...detail },
+        userId: writer(ctxOf(res), f.d.orgKind, f.d.orgId), action: 'fit.update', detail: { fit: name ?? cur[0].name, ...detail },
       });
     }
   });
@@ -381,7 +412,7 @@ doctrinesRouter.delete('/fits/:fitId(\\d+)', async (req, res) => {
     const { rows } = await tx.query<{ name: string }>(`DELETE FROM fits WHERE id = $1 RETURNING name`, [f.fitId]);
     await recordHistory(tx, {
       orgKind: f.d.orgKind, orgId: f.d.orgId, doctrineId: f.d.id, fitId: f.fitId,
-      userId: ctxOf(res).userId, action: 'fit.delete', detail: { fit: rows[0]?.name },
+      userId: writer(ctxOf(res), f.d.orgKind, f.d.orgId), action: 'fit.delete', detail: { fit: rows[0]?.name },
     });
   });
   res.json({ ok: true });
@@ -429,7 +460,7 @@ doctrinesRouter.put('/fits/:fitId(\\d+)/skills', async (req, res) => {
     const { rows: fr } = await tx.query<{ name: string }>(`UPDATE fits SET updated_at = NOW() WHERE id = $1 RETURNING name`, [f.fitId]);
     await recordHistory(tx, {
       orgKind: f.d.orgKind, orgId: f.d.orgId, doctrineId: f.d.id, fitId: f.fitId,
-      userId: ctxOf(res).userId, action: 'fit.levels', detail: { fit: fr[0].name, changes: diff },
+      userId: writer(ctxOf(res), f.d.orgKind, f.d.orgId), action: 'fit.levels', detail: { fit: fr[0].name, changes: diff },
     });
     return null;
   });
@@ -439,25 +470,45 @@ doctrinesRouter.put('/fits/:fitId(\\d+)/skills', async (req, res) => {
 
 // ---- Pilot checks (ESI) -------------------------------------------------------
 
-// The signed-in pilot's own skills, answering the error itself. The character
-// is the user's own (from the users row), never taken from the request.
-async function pilotSkillsOr(res: Response): Promise<PilotSkills | null> {
+/** An ESI skills failure as the status and body the routes answer with. */
+function skillsFailure(err: unknown): { status: number; body: Record<string, unknown>; retryAfter?: number } {
+  if (err instanceof ScopeMissingError) return { status: 409, body: { error: 'scope_missing', missing: err.missing } };
+  if (err instanceof TokenInvalidError) return { status: 409, body: { error: 'relogin_needed' } };
+  if (err instanceof EsiBackoffError) return { status: 503, body: { error: 'esi_busy', retryAfter: err.retryAfterSec }, retryAfter: err.retryAfterSec };
+  if (err instanceof EsiError && (err.status === 401 || err.status === 403)) return { status: 409, body: { error: 'relogin_needed' } };
+  log.warn('skills fetch failed:', err);
+  return { status: 502, body: { error: 'esi_unavailable' } };
+}
+
+type CharacterSkills = { ch: AccountCharacter; skills: PilotSkills | null; error: string | null };
+
+// Skills of every character on the account (each its own token, never one
+// taken from the request). The active character's failure answers the
+// request with the error, as before there were alts; an alt's failure is
+// reported against that character only.
+async function accountSkillsOr(res: Response): Promise<CharacterSkills[] | null> {
   const c = ctxOf(res);
-  try {
-    return await getPilotSkills(c.userId, c.pilot.characterId);
-  } catch (err) {
-    if (err instanceof ScopeMissingError) { res.status(409).json({ error: 'scope_missing', missing: err.missing }); return null; }
-    if (err instanceof TokenInvalidError) { res.status(409).json({ error: 'relogin_needed' }); return null; }
-    if (err instanceof EsiBackoffError) {
-      res.set('Retry-After', String(err.retryAfterSec)).status(503).json({ error: 'esi_busy', retryAfter: err.retryAfterSec });
-      return null;
+  const all = await Promise.all(c.characters.map(async (ch): Promise<CharacterSkills & { failure?: ReturnType<typeof skillsFailure> }> => {
+    try {
+      return { ch, skills: await getPilotSkills(ch.userId, ch.characterId), error: null };
+    } catch (err) {
+      const failure = skillsFailure(err);
+      return { ch, skills: null, error: String(failure.body.error), failure };
     }
-    if (err instanceof EsiError && (err.status === 401 || err.status === 403)) { res.status(409).json({ error: 'relogin_needed' }); return null; }
-    log.warn('skills fetch failed:', err);
-    res.status(502).json({ error: 'esi_unavailable' });
+  }));
+  const active = all[0];
+  if (active.failure) {
+    if (active.failure.retryAfter !== undefined) res.set('Retry-After', String(active.failure.retryAfter));
+    res.status(active.failure.status).json(active.failure.body);
     return null;
   }
+  return all.map(({ ch, skills, error }) => ({ ch, skills, error }));
 }
+
+const badgeOf = (ch: { status: string; minTrainSeconds: number; recommendedTrainSeconds: number; minNeedsOmega: boolean; clone: string }) => ({
+  status: ch.status, minTrainSeconds: ch.minTrainSeconds, recommendedTrainSeconds: ch.recommendedTrainSeconds,
+  minNeedsOmega: ch.minNeedsOmega, clone: ch.clone,
+});
 
 const STATE_CODES: Record<string, ModuleState> = { a: 'active', h: 'overheated', o: 'online', f: 'offline' };
 const smallInt = (s: string) => (/^\d{1,9}$/.test(s) ? Number(s) : null);
@@ -493,8 +544,9 @@ export function statsOptions(q: Request['query']): StatsOptions {
 doctrinesRouter.get('/fits/:fitId(\\d+)/stats', esiLimiter, async (req, res) => {
   const f = await fitForRead(req, res);
   if (!f) return;
-  const { rows: [fit] } = await db.query<{ ship_type_id: number; eft_text: string }>(
-    `SELECT ship_type_id, eft_text FROM fits WHERE id = $1`, [f.fitId]);
+  const { rows: [fit] } = await db.query<{ ship_type_id: number; eft_text: string; optional_eft: string; ship_name: string | null }>(
+    `SELECT f.ship_type_id, f.eft_text, f.optional_eft, t.name AS ship_name
+       FROM fits f LEFT JOIN sde_types t ON t.id = f.ship_type_id WHERE f.id = $1`, [f.fitId]);
   if (!fit) { res.status(404).json({ error: 'not_found' }); return; }
   const c = ctxOf(res);
   let pilot: PilotSkills | null = null;
@@ -513,50 +565,64 @@ doctrinesRouter.get('/fits/:fitId(\\d+)/stats', esiLimiter, async (req, res) => 
   if (pilotLevels) {
     const contents = await fitContents(fit.eft_text);
     const ids = contents ? [...contents.modules.map((m) => m.typeId), ...contents.drones.map((d) => d.typeId)] : [];
+    // Optional items too, so the page can mark the ones this pilot can't use.
+    if (fit.ship_name && fit.optional_eft.trim()) {
+      try { ids.push(...(await resolveOptional(fit.ship_name, fit.optional_eft)).items.map((i) => i.typeId)); }
+      catch (err) { if (!(err instanceof EftError || err instanceof FitError)) throw err; }
+    }
     for (const [typeId, gaps] of await missingByType(ids, pilotLevels)) missing[typeId] = gaps;
   }
   res.json({ skills: mode, pilotAvailable: !!pilotLevels, stats, missing });
 });
 
-// GET /api/doctrines/check -> { fits: { [fitId]: { status, minTrainSeconds, recommendedTrainSeconds } }, fetchedAt }
-// Badges for every fit the pilot can see.
+// GET /api/doctrines/check -> { fits: { [fitId]: badge }, fetchedAt,
+//   characters: [{ characterId, name, active, error, fits: { [fitId]: badge } }] }
+// Badges for every fit the account can see: \`fits\` for the active character,
+// \`characters\` for each character on the account (error set when an alt's
+// skills couldn't be read).
 doctrinesRouter.get('/check', esiLimiter, async (_req, res) => {
   const c = ctxOf(res);
-  if (c.member.length === 0) { res.json({ fits: {}, fetchedAt: null }); return; }
+  if (c.member.length === 0) { res.json({ fits: {}, fetchedAt: null, characters: [] }); return; }
   const { rows } = await db.query<{ id: number }>(
     `SELECT f.id FROM fits f JOIN doctrines d ON d.id = f.doctrine_id
        JOIN unnest($1::text[], $2::bigint[]) AS o(kind, id) ON o.kind = d.org_kind AND o.id = d.org_id`,
     [c.member.map((o) => o.kind), c.member.map((o) => o.id)]);
   // Nothing to check: don't spend an ESI call (or the error budget) on it.
-  if (rows.length === 0) { res.json({ fits: {}, fetchedAt: null }); return; }
-  const pilot = await pilotSkillsOr(res);
-  if (!pilot) return;
-  const checks = await checkFits(rows.map((r) => r.id), pilot);
-  const fits: Record<number, unknown> = {};
-  for (const [id, ch] of checks) {
-    fits[id] = {
-      status: ch.status, minTrainSeconds: ch.minTrainSeconds, recommendedTrainSeconds: ch.recommendedTrainSeconds,
-      minNeedsOmega: ch.minNeedsOmega, clone: ch.clone,
-    };
+  if (rows.length === 0) { res.json({ fits: {}, fetchedAt: null, characters: [] }); return; }
+  const all = await accountSkillsOr(res);
+  if (!all) return;
+  const characters = [];
+  for (const { ch, skills, error } of all) {
+    const fits: Record<number, unknown> = {};
+    if (skills) for (const [id, r] of await checkFits(rows.map((x) => x.id), skills)) fits[id] = badgeOf(r);
+    characters.push({ characterId: ch.characterId, name: ch.name, active: ch === c.characters[0], error, fits });
   }
-  res.json({ fits, fetchedAt: new Date(pilot.fetchedAt).toISOString() });
+  res.json({ fits: characters[0].fits, fetchedAt: new Date(all[0].skills!.fetchedAt).toISOString(), characters });
 });
 
-// GET /api/doctrines/fits/:fitId/check -> full check with named gaps
+// GET /api/doctrines/fits/:fitId/check -> full check with named gaps for the
+// active character, plus characters: [{ characterId, name, active, error, badge }]
 doctrinesRouter.get('/fits/:fitId(\\d+)/check', esiLimiter, async (req, res) => {
   const f = await fitForRead(req, res);
   if (!f) return;
-  const pilot = await pilotSkillsOr(res);
-  if (!pilot) return;
+  const all = await accountSkillsOr(res);
+  if (!all) return;
+  const pilot = all[0].skills!;
   const ch = (await checkFits([f.fitId], pilot)).get(f.fitId)!;
   const labels = await skillLabels([...ch.missingMin, ...ch.missingRecommended].map((g) => g.skillId));
   const named = <T extends { skillId: number }>(gs: T[]) => gs.map((g) => ({
     ...g, name: labels.get(g.skillId)?.name ?? `#${g.skillId}`, group: labels.get(g.skillId)?.group ?? '' }));
+  const characters = [];
+  for (const { ch: who, skills, error } of all) {
+    const r = skills && (await checkFits([f.fitId], skills)).get(f.fitId);
+    characters.push({ characterId: who.characterId, name: who.name, active: who === all[0].ch, error, badge: r ? badgeOf(r) : null });
+  }
   res.json({
     ...ch,
     missingMin: named(ch.missingMin),
     missingRecommended: named(ch.missingRecommended),
     hasQueueScope: pilot.hasQueueScope,
     fetchedAt: new Date(pilot.fetchedAt).toISOString(),
+    characters,
   });
 });

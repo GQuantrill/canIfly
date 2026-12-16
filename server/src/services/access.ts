@@ -1,5 +1,6 @@
 import { db } from '../db.js';
 import { config } from '../config.js';
+import { AFFILIATION_MAX_AGE_MS, refreshAffiliationIfStale } from './affiliation.js';
 
 export interface Pilot {
   characterId: number;
@@ -40,4 +41,85 @@ export function memberOrgs(p: Pilot): Org[] {
   if (p.corpId != null) orgs.push({ kind: 'corp', id: p.corpId });
   if (p.allianceId != null) orgs.push({ kind: 'alliance', id: p.allianceId });
   return orgs;
+}
+
+/** Most characters one account can hold. */
+export const MAX_CHARACTERS = 20;
+
+export interface AccountCharacter extends Pilot { userId: number; name: string }
+
+/** An org the account manages, and which of its characters is the manager there. */
+export interface ManagedOrg extends Org { userId: number }
+
+export interface AccountContext {
+  accountId: number;
+  /** The character the session is signed in as. */
+  active: AccountCharacter;
+  siteAdmin: boolean;
+  scopes: string[] | null;
+  /** Every usable character on the account, the active one first. */
+  characters: AccountCharacter[];
+  /** Orgs any of the characters is in now: what the account can read. */
+  member: Org[];
+  /** Orgs where one of the characters is a manager AND currently a member. */
+  managed: ManagedOrg[];
+}
+
+type UserRow = {
+  id: number; account_id: number; character_id: string; character_name: string;
+  corp_id: string | null; alliance_id: string | null; blocked: boolean; site_admin: boolean;
+  esi_scopes: string[] | null; affiliation_checked_at: Date | null;
+};
+
+const USER_COLS = `id, account_id, character_id, character_name, corp_id, alliance_id, blocked, site_admin,
+                   esi_scopes, affiliation_checked_at`;
+
+const toCharacter = (u: UserRow): AccountCharacter => ({
+  userId: u.id, name: u.character_name, characterId: Number(u.character_id),
+  corpId: u.corp_id === null ? null : Number(u.corp_id),
+  allianceId: u.alliance_id === null ? null : Number(u.alliance_id),
+});
+
+/**
+ * Everything access depends on, read from the database for the signed-in
+ * character (never from the session beyond its user id). Corp/alliance of
+ * every character are refreshed when stale. Blocked characters, and on a
+ * single-org install characters outside it, don't count. Null when the
+ * signed-in character itself is gone or blocked; 'not_permitted' when it has
+ * left a single-org install's allowed corp/alliance.
+ */
+export async function accountContext(userId: number): Promise<AccountContext | 'not_permitted' | null> {
+  const { rows: [me] } = await db.query<{ account_id: number }>(`SELECT account_id FROM users WHERE id = $1`, [userId]);
+  if (!me) return null;
+  const read = async () => (await db.query<UserRow>(
+    `SELECT ${USER_COLS} FROM users WHERE account_id = $1 ORDER BY id LIMIT ${MAX_CHARACTERS + 1}`, [me.account_id])).rows;
+  let rows = await read();
+  const stale = rows.filter((u) => !u.affiliation_checked_at || Date.now() - u.affiliation_checked_at.getTime() >= AFFILIATION_MAX_AGE_MS);
+  if (stale.length > 0) {
+    await Promise.all(stale.map((u) => refreshAffiliationIfStale(u.id, Number(u.character_id), u.affiliation_checked_at)));
+    rows = await read();
+  }
+  const self = rows.find((u) => u.id === userId);
+  if (!self) return null;
+  const pinned = (u: UserRow) => config.adminCharId != null && Number(u.character_id) === config.adminCharId;
+  if (self.blocked && !pinned(self)) return null;
+  // A single-org install: the signed-in character has left the allowed corp/alliance.
+  if (!isLoginPermitted(toCharacter(self))) return 'not_permitted';
+  const usable = rows.filter((u) => (!u.blocked || pinned(u)) && isLoginPermitted(toCharacter(u)));
+  const characters = [self, ...usable.filter((u) => u !== self)].map(toCharacter);
+
+  const member: Org[] = [];
+  for (const c of characters) {
+    for (const o of memberOrgs(c)) if (!member.some((m) => m.kind === o.kind && m.id === o.id)) member.push(o);
+  }
+  const managed: ManagedOrg[] = [];
+  for (const c of characters) {
+    for (const o of await managedOrgs(c)) {
+      if (!managed.some((m) => m.kind === o.kind && m.id === o.id)) managed.push({ ...o, userId: c.userId });
+    }
+  }
+  return {
+    accountId: me.account_id, active: characters[0], siteAdmin: self.site_admin, scopes: self.esi_scopes,
+    characters, member, managed,
+  };
 }

@@ -18,7 +18,8 @@
     "not_permitted": "Diese Seite ist auf bestimmte Corporations und Allianzen beschränkt, und dein Charakter gehört keiner davon an.",
     "blocked": "Dieser Charakter wurde für diese Seite gesperrt.",
     "esi_unavailable": "Die EVE-Server haben nicht geantwortet. Bitte versuche es in einer Minute erneut.",
-    "sso_failed": "Die EVE-Anmeldung wurde nicht abgeschlossen. Bitte versuche es erneut."
+    "sso_failed": "Die EVE-Anmeldung wurde nicht abgeschlossen. Bitte versuche es erneut.",
+    "too_many_characters": "Dieses Konto hat bereits die maximale Zahl an Charakteren."
   },
   "doctrines": {
     "title": "Doktrinen",
@@ -90,7 +91,8 @@
   "common": {
     "save": "Speichern",
     "cancel": "Abbrechen",
-    "edit": "Bearbeiten"
+    "edit": "Bearbeiten",
+    "close": "Schließen"
   },
   "doctrine": {
     "back": "Alle Doktrinen",
@@ -179,7 +181,15 @@
       "items": "Gegenstände und EFT",
       "fittingSummary": "{{dps}} DPS · {{ehp}} EHP",
       "itemsSummary": "Gegenstände: {{count}}"
-    }
+    },
+    "optional": {
+      "title": "Optionale Gegenstände",
+      "hint": "Optionale Gegenstände, einer pro Zeile (EFT-Format). Ihre Skills zählen nicht für den Fit.",
+      "none": "Keine optionalen Gegenstände.",
+      "note": "Optionale Gegenstände zählen nicht zu den Skills dieses Fits.",
+      "edit": "Optionale Gegenstände bearbeiten"
+    },
+    "copyWithOptional": "Mit optionalen Gegenständen kopieren"
   },
   "apiErrors": {
     "scope_missing": "canIfly darf deine Skills nicht lesen. Melde dich ab und wieder an, um es zu erlauben.",
@@ -318,5 +328,17 @@
     "mindlink": "Mindlink",
     "boostNote": "Der Booster hat alle Skills auf V und Tech-II-Bursts.",
     "withRearm": "mit Nachladen"
+  },
+  "characters": {
+    "title": "Charaktere",
+    "active": "Aktiv",
+    "switch": "Wechseln",
+    "remove": "Entfernen",
+    "confirmRemove": "Vom Konto entfernen?",
+    "add": "Charakter hinzufügen",
+    "hint": "Doktrinen der Corps und Allianzen aller Charaktere werden angezeigt. Für Details zählen die Skills des aktiven Charakters.",
+    "added": "Charakter hinzugefügt.",
+    "addFailed": "Charakter konnte nicht hinzugefügt werden: {{reason}}",
+    "unchecked": "Skills nicht lesbar"
   }
 }

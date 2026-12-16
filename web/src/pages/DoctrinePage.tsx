@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../api/client';
-import type { DoctrineDetail, FitBadge, FitDetail, UnknownLine } from '../api/types';
+import type { DoctrineDetail, CheckResponse, FitDetail, UnknownLine } from '../api/types';
 import { useApi, errorCode } from '../lib/useApi';
 import { orgLabel } from '../lib/format';
 import { FitList } from '../components/FitList';
@@ -11,15 +11,28 @@ import { ConfirmButton } from '../components/ConfirmButton';
 import { History } from '../components/History';
 import { LabelInput } from '../components/LabelInput';
 
-interface CheckResponse { fits: Record<string, FitBadge> }
 
 /** Paste EFT; shows unrecognised lines and lets the manager save anyway. */
-export function EftForm({ submitLabel, onSubmit, withName = false, roleSuggestions }: {
+/** The optional items box: item lines a fit may carry, whose skills don't count. */
+export function OptionalBox({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <p className="muted small">{t('fit.optional.hint')}</p>
+      <textarea className="input eft" rows={4} spellCheck={false} maxLength={5000} aria-label={t('fit.optional.title')}
+        value={value} onChange={(e) => onChange(e.target.value)} />
+    </>
+  );
+}
+
+export function EftForm({ submitLabel, onSubmit, withName = false, roleSuggestions, initialOptional = '' }: {
   submitLabel: string;
+  /** The optional items box starts with this (replacing a fit keeps its optional items). */
+  initialOptional?: string;
   /** Also ask for a name and a role (adding a fit; not when replacing one). */
   withName?: boolean;
   roleSuggestions?: string[];
-  onSubmit: (body: { eft: string; name?: string; role?: string; acceptUnknown?: boolean }) => Promise<unknown>;
+  onSubmit: (body: { eft: string; optional: string; name?: string; role?: string; acceptUnknown?: boolean }) => Promise<unknown>;
 }) {
   const { t } = useTranslation();
   const [eft, setEft] = useState('');
@@ -28,21 +41,26 @@ export function EftForm({ submitLabel, onSubmit, withName = false, roleSuggestio
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [unknown, setUnknown] = useState<UnknownLine[] | null>(null);
+  const [optional, setOptional] = useState(initialOptional);
+  const [optionalUnknown, setOptionalUnknown] = useState<UnknownLine[]>([]);
 
   const send = (acceptUnknown: boolean) => {
     setBusy(true);
     setError(null);
     onSubmit({
       eft,
+      optional,
       ...(withName && name.trim() ? { name: name.trim() } : {}),
       ...(withName && role.trim() ? { role: role.trim() } : {}),
       ...(acceptUnknown ? { acceptUnknown } : {}),
     })
-      .then(() => { setEft(''); setName(''); setRole(''); setUnknown(null); setBusy(false); })
+      .then(() => { setEft(''); setName(''); setRole(''); setOptional(''); setUnknown(null); setOptionalUnknown([]); setBusy(false); })
       .catch((err) => {
         setBusy(false);
         if (err instanceof ApiError && err.code === 'unknown_lines') {
-          setUnknown((err.body as { unknown?: UnknownLine[] }).unknown ?? []);
+          const body = err.body as { unknown?: UnknownLine[]; optionalUnknown?: UnknownLine[] };
+          setUnknown(body.unknown ?? []);
+          setOptionalUnknown(body.optionalUnknown ?? []);
           return;
         }
         setError(errorCode(err));
@@ -54,6 +72,7 @@ export function EftForm({ submitLabel, onSubmit, withName = false, roleSuggestio
       <p className="muted small">{t('fit.pasteHint')}</p>
       <textarea className="input eft" rows={12} spellCheck={false} aria-label={t('fit.eft')}
         value={eft} onChange={(e) => { setEft(e.target.value); setUnknown(null); }} />
+      <OptionalBox value={optional} onChange={(v) => { setOptional(v); setUnknown(null); }} />
       {withName && (
         <input className="input" maxLength={100} placeholder={t('fit.nameOptional')} aria-label={t('fit.nameOptional')}
           value={name} onChange={(e) => setName(e.target.value)} />
@@ -64,6 +83,12 @@ export function EftForm({ submitLabel, onSubmit, withName = false, roleSuggestio
         <div className="warn-box">
           <p>{t('fit.unknownTitle')}</p>
           <ul>{unknown.map((u) => <li key={`${u.lineNo}:${u.text}`}>{t('fit.line', { n: u.lineNo })}: {u.text}</li>)}</ul>
+          {optionalUnknown.length > 0 && (
+            <>
+              <p>{t('fit.optional.title')}</p>
+              <ul>{optionalUnknown.map((u) => <li key={`o${u.lineNo}:${u.text}`}>{t('fit.line', { n: u.lineNo })}: {u.text}</li>)}</ul>
+            </>
+          )}
           <p className="muted small">{t('fit.unknownHint')}</p>
           <button type="button" className="btn" disabled={busy} onClick={() => send(true)}>{t('fit.saveAnyway')}</button>
         </div>
@@ -144,7 +169,7 @@ export function DoctrinePage() {
       <h3>{t('doctrine.fits')}</h3>
       {d.fits.length === 0 && <p className="muted">{t('doctrine.noFits')}</p>}
       <FitList foldKey={`d${d.id}`} fits={d.fits.map((f) => ({ id: f.id, name: f.name, role: f.role, shipTypeId: f.ship.typeId, shipName: f.ship.name }))}
-        badges={check.data?.fits} checking={check.loading} showBadges={!check.error} />
+        badges={check.data?.fits} checking={check.loading} showBadges={!check.error} check={check.data} />
 
       {d.canManage && (
         <>

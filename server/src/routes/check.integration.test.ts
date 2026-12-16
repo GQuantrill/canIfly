@@ -111,6 +111,32 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
     clearDogmaCache();
   }
 
+  it('checks every character on the account; an alt that cannot be read is reported, not fatal', async () => {
+    await seedUser({ characterId: 3009, name: 'Alt', corpId: CORP, altOf: pilot });
+    sessionUserId = pilot;
+    const r = await request(app).get('/api/doctrines/check');
+    expect(r.status).toBe(200);
+    expect(r.body.characters.map((c: { characterId: number; active: boolean; error: string | null }) => [c.characterId, c.active, c.error]))
+      .toEqual([[3002, true, null], [3009, false, 'relogin_needed']]);
+    expect(r.body.characters[0].fits[fitId]).toEqual(r.body.fits[fitId]);
+    expect(r.body.characters[1].fits).toEqual({});
+    const f = await request(app).get(`/api/doctrines/fits/${fitId}/check`);
+    expect(f.body.characters).toEqual([
+      { characterId: 3002, name: 'Pilot 3002', active: true, error: null, badge: expect.objectContaining({ status: f.body.status }) },
+      { characterId: 3009, name: 'Alt', active: false, error: 'relogin_needed', badge: null },
+    ]);
+    // The alt never reached ESI.
+    expect(calls.some((u) => u.includes('/3009/'))).toBe(false);
+  });
+
+  it('flags optional items the pilot cannot use', async () => {
+    await seedDogma();
+    await db.query(`UPDATE fits SET optional_eft = 'Warrior II x1' WHERE id = $1`, [fitId]);
+    sessionUserId = pilot;
+    const r = await request(app).get(`/api/doctrines/fits/${fitId}/stats`);
+    expect(r.body.missing[2488]).toEqual([{ skillId: 3436, name: 'Drones', level: 1, have: 0 }]);
+  });
+
   it('gives fitting stats with the pilot\'s skills, or all at V, and flags what they cannot use', async () => {
     await seedDogma();
     sessionUserId = pilot;
@@ -275,7 +301,7 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
     await giveToken(outsider, [SCOPE.skills]);
     sessionUserId = outsider;
     expect((await request(app).get(`/api/doctrines/fits/${fitId}/check`)).status).toBe(404);
-    expect((await request(app).get('/api/doctrines/check')).body).toEqual({ fits: {}, fetchedAt: null });
+    expect((await request(app).get('/api/doctrines/check')).body).toEqual({ fits: {}, fetchedAt: null, characters: [] });
     expect(calls).toHaveLength(0);
   });
 });

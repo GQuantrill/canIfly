@@ -1,6 +1,6 @@
 import { db } from '../../db.js';
 import { resolveRequiredSkills } from '../sde/requirements.js';
-import { parseEft, type EftParsed } from './eft.js';
+import { EftError, parseEft, type EftParsed } from './eft.js';
 
 export const CATEGORY_SHIP = 6;
 // Categories whose skill requirements count towards a fit's minimum skills:
@@ -151,4 +151,25 @@ export async function resolveParsed(p: EftParsed): Promise<ResolvedFit> {
 /** Parse EFT text and resolve it against the SDE. Throws EftError / FitError. */
 export async function resolveEft(text: string): Promise<ResolvedFit> {
   return resolveParsed(parseEft(text));
+}
+
+export const MAX_OPTIONAL_CHARS = 5_000;
+export const MAX_OPTIONAL_LINES = 100;
+
+export interface OptionalItems { items: FitItem[]; unknown: UnknownLine[] }
+
+/**
+ * A fit's optional items: EFT item lines (no header) the fit may carry. They
+ * are read as if pasted under the fit's own ship, so "Module, Charge", "xN"
+ * and mutation blocks work as in a fit. Their skills never count. Line
+ * numbers are the pasted text's own. Throws EftError when too large.
+ */
+export async function resolveOptional(shipName: string, text: string): Promise<OptionalItems> {
+  if (!text.trim()) return { items: [], unknown: [] };
+  if (text.length > MAX_OPTIONAL_CHARS || text.split('\n').length > MAX_OPTIONAL_LINES) throw new EftError('too_large');
+  const r = await resolveParsed(parseEft(`[${shipName}, optional]\n${text}`));
+  return {
+    items: r.items.map((i) => ({ ...i, countsForSkills: false })),
+    unknown: r.unknown.map((u) => ({ ...u, lineNo: u.lineNo - 1 })),
+  };
 }

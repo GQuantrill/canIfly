@@ -18,7 +18,8 @@
     "not_permitted": "Deze site is beperkt tot bepaalde corporations en alliances, en je character hoort bij geen daarvan.",
     "blocked": "Dit character is geblokkeerd op deze site.",
     "esi_unavailable": "De EVE-servers gaven geen antwoord. Probeer het over een minuut opnieuw.",
-    "sso_failed": "De EVE-login is niet voltooid. Probeer het opnieuw."
+    "sso_failed": "De EVE-login is niet voltooid. Probeer het opnieuw.",
+    "too_many_characters": "Dit account heeft al het maximale aantal personages."
   },
   "doctrines": {
     "title": "Doctrines",
@@ -90,7 +91,8 @@
   "common": {
     "save": "Opslaan",
     "cancel": "Annuleren",
-    "edit": "Bewerken"
+    "edit": "Bewerken",
+    "close": "Sluiten"
   },
   "doctrine": {
     "back": "Alle doctrines",
@@ -179,7 +181,15 @@
       "items": "Items en EFT",
       "fittingSummary": "{{dps}} DPS · {{ehp}} EHP",
       "itemsSummary": "Items: {{count}}"
-    }
+    },
+    "optional": {
+      "title": "Optionele items",
+      "hint": "Optionele items, één per regel (EFT-stijl). Hun skills tellen niet mee voor de fit.",
+      "none": "Geen optionele items.",
+      "note": "Optionele items tellen niet mee voor de skills van deze fit.",
+      "edit": "Optionele items bewerken"
+    },
+    "copyWithOptional": "Kopiëren met optionele items"
   },
   "apiErrors": {
     "scope_missing": "canIfly heeft geen toestemming om je skills te lezen. Log uit en weer in om die te geven.",
@@ -318,5 +328,17 @@
     "mindlink": "Mindlink",
     "boostNote": "De booster heeft alle skills op V en Tech II-bursts.",
     "withRearm": "met herbewapenen"
+  },
+  "characters": {
+    "title": "Personages",
+    "active": "Actief",
+    "switch": "Wisselen",
+    "remove": "Verwijderen",
+    "confirmRemove": "Van account verwijderen?",
+    "add": "Personage toevoegen",
+    "hint": "Doctrines van de corp en alliantie van elk personage worden getoond. Voor details tellen de skills van het actieve personage.",
+    "added": "Personage toegevoegd.",
+    "addFailed": "Kon dat personage niet toevoegen: {{reason}}",
+    "unchecked": "skills niet leesbaar"
   }
 }

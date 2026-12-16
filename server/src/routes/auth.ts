@@ -5,10 +5,9 @@ import { config } from '../config.js';
 import { encryptToken } from '../utils/tokenCrypto.js';
 import { verifyEveAccessToken } from '../utils/eveJwt.js';
 import { esiFetch, ESI_BASE, EsiBackoffError } from '../utils/esi.js';
-import { AFFILIATION_MAX_AGE_MS, refreshAffiliationIfStale } from '../services/affiliation.js';
 import { LOGIN_SCOPES, scopesFromAccessToken } from '../utils/scopes.js';
 import { createLogger } from '../utils/logger.js';
-import { isLoginPermitted, managedOrgs } from '../services/access.js';
+import { accountContext, isLoginPermitted, MAX_CHARACTERS, type AccountContext } from '../services/access.js';
 
 const log = createLogger('auth');
 
@@ -20,8 +19,16 @@ const EVE_TOKEN_URL = 'https://login.eveonline.com/v2/oauth/token';
 const saveSession = (req: Request) =>
   new Promise<void>((resolve, reject) => req.session.save((err) => (err ? reject(err) : resolve())));
 
-// GET /auth/login: send the pilot to EVE SSO with a fresh CSRF state.
-authRouter.get('/login', (req, res) => {
+/** The signed-in account, or null (signed out, blocked, or no longer allowed). */
+async function signedIn(req: Request): Promise<AccountContext | null> {
+  if (!req.session.userId) return null;
+  const ctx = await accountContext(req.session.userId);
+  return typeof ctx === 'object' ? ctx : null;
+}
+
+const accountIdOf = (ctx: AccountContext | 'not_permitted' | null) => (ctx && typeof ctx === 'object' ? ctx.accountId : null);
+
+function toSso(req: Request, res: Response) {
   const state = randomBytes(32).toString('hex');
   req.session.oauthState = state;
   const params = new URLSearchParams({
@@ -35,6 +42,22 @@ authRouter.get('/login', (req, res) => {
     if (err) { res.status(500).json({ error: 'Session error' }); return; }
     res.redirect(`${EVE_AUTH_URL}?${params}`);
   });
+}
+
+// GET /auth/login: send the pilot to EVE SSO with a fresh CSRF state.
+authRouter.get('/login', (req, res) => {
+  // A plain login never carries an add-character request from an old session.
+  delete req.session.addToAccount;
+  toSso(req, res);
+});
+
+// GET /auth/add-character: sign in with another character to add it to this
+// account. The account is read from the database, not taken from the request.
+authRouter.get('/add-character', async (req, res) => {
+  const ctx = await signedIn(req);
+  if (!ctx) { res.redirect(`${config.frontendUrl}/`); return; }
+  req.session.addToAccount = ctx.accountId;
+  toSso(req, res);
 });
 
 // GET /auth/callback: EVE SSO returns here.
@@ -46,7 +69,13 @@ authRouter.get('/callback', async (req: Request, res: Response) => {
     return;
   }
   delete req.session.oauthState;
-  const fail = (reason: string) => res.redirect(`${config.frontendUrl}/?error=${reason}`);
+  // Adding a character: only while still signed in to the account that asked.
+  const addTo = req.session.addToAccount;
+  delete req.session.addToAccount;
+  const adding = addTo !== undefined && req.session.userId !== undefined
+    ? accountIdOf(await accountContext(req.session.userId)) === addTo ? addTo : null
+    : null;
+  const fail = (reason: string) => res.redirect(`${config.frontendUrl}/?${adding !== null ? 'add_error' : 'error'}=${reason}`);
 
   try {
     const tokenRes = await fetch(EVE_TOKEN_URL, {
@@ -92,10 +121,22 @@ authRouter.get('/callback', async (req: Request, res: Response) => {
     }
 
     const isAdminChar = config.adminCharId != null && characterId === config.adminCharId;
+    const { rows: [existing] } = await db.query<{ account_id: number; blocked: boolean }>(
+      `SELECT account_id, blocked FROM users WHERE character_id = $1`, [characterId]);
+    if (adding !== null) {
+      if (existing?.blocked && !isAdminChar) { fail('blocked'); return; }
+      const { rows: [n] } = await db.query<{ n: number }>(
+        `SELECT count(*)::int AS n FROM users WHERE account_id = $1 AND character_id <> $2`, [adding, characterId]);
+      if (n.n >= MAX_CHARACTERS) { fail('too_many_characters'); return; }
+    }
+    // The SSO login proves the character is the player's: adding it moves it
+    // to this account. Otherwise it keeps its account, or gets a new one.
+    const accountId = adding ?? existing?.account_id
+      ?? (await db.query<{ id: number }>(`INSERT INTO accounts DEFAULT VALUES RETURNING id`)).rows[0].id;
     const { rows } = await db.query<{ id: number; blocked: boolean }>(
       `INSERT INTO users (character_id, character_name, corp_id, alliance_id, access_token, refresh_token,
-                          token_expires_at, esi_scopes, site_admin, last_login_at, affiliation_checked_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW(), NOW())
+                          token_expires_at, esi_scopes, site_admin, last_login_at, affiliation_checked_at, account_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW(), NOW(), $10)
        ON CONFLICT (character_id) DO UPDATE SET
          character_name   = EXCLUDED.character_name,
          corp_id          = EXCLUDED.corp_id,
@@ -107,31 +148,79 @@ authRouter.get('/callback', async (req: Request, res: Response) => {
          site_admin       = users.site_admin OR EXCLUDED.site_admin,
          last_login_at    = NOW(),
          affiliation_checked_at = NOW(),
+         account_id       = EXCLUDED.account_id,
          updated_at       = NOW()
        RETURNING id, blocked`,
       [characterId, claims.name, pilot.corpId, pilot.allianceId,
        encryptToken(tokens.access_token), encryptToken(tokens.refresh_token),
-       new Date(Date.now() + tokens.expires_in * 1000), scopesFromAccessToken(tokens.access_token), isAdminChar],
+       new Date(Date.now() + tokens.expires_in * 1000), scopesFromAccessToken(tokens.access_token), isAdminChar, accountId],
     );
+    // A character moved here may leave an empty account behind.
+    if (existing && existing.account_id !== accountId) {
+      await db.query(`DELETE FROM accounts a WHERE a.id = $1 AND NOT EXISTS (SELECT 1 FROM users u WHERE u.account_id = a.id)`,
+        [existing.account_id]);
+    }
     // ADMIN_CHAR_ID can't be locked out, so the install always has an admin.
     if (rows[0].blocked && !isAdminChar) {
       fail('blocked');
       return;
     }
 
-    // Fresh session id before storing who this is (session fixation).
-    await new Promise<void>((resolve, reject) => req.session.regenerate((err) => (err ? reject(err) : resolve())));
-    req.session.userId        = rows[0].id;
-    req.session.characterId   = characterId;
-    req.session.characterName = claims.name;
-    req.session.corpId        = pilot.corpId;
-    req.session.allianceId    = pilot.allianceId;
-    await saveSession(req);
+    if (adding !== null) {
+      // Added: the signed-in character stays active. Fresh session id all the same.
+      const keep = req.session.userId!;
+      await signIn(req, keep);
+      res.redirect(`${config.frontendUrl}/?added=1`);
+      return;
+    }
+    await signIn(req, rows[0].id);
     res.redirect(`${config.frontendUrl}/`);
   } catch (err) {
     log.error('callback error:', err);
     fail(err instanceof EsiBackoffError ? 'esi_unavailable' : 'sso_failed');
   }
+});
+
+/** A fresh session id (session fixation), signed in as this users row. */
+async function signIn(req: Request, userId: number): Promise<void> {
+  const { rows: [u] } = await db.query<{ character_id: string; character_name: string; corp_id: string | null; alliance_id: string | null }>(
+    `SELECT character_id, character_name, corp_id, alliance_id FROM users WHERE id = $1`, [userId]);
+  await new Promise<void>((resolve, reject) => req.session.regenerate((err) => (err ? reject(err) : resolve())));
+  req.session.userId        = userId;
+  req.session.characterId   = Number(u.character_id);
+  req.session.characterName = u.character_name;
+  req.session.corpId        = u.corp_id === null ? null : Number(u.corp_id);
+  req.session.allianceId    = u.alliance_id === null ? null : Number(u.alliance_id);
+  await saveSession(req);
+}
+
+const characterParam = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : null);
+
+// POST /auth/switch-character { characterId }: make another character on this
+// account the active one (whose skills the detail pages show).
+authRouter.post('/switch-character', async (req, res) => {
+  const ctx = await signedIn(req);
+  if (!ctx) { res.status(401).json({ error: 'Not authenticated' }); return; }
+  const target = ctx.characters.find((c) => c.characterId === characterParam(req.body?.characterId));
+  if (!target) { res.status(404).json({ error: 'not_found' }); return; }
+  await signIn(req, target.userId);
+  res.json({ ok: true });
+});
+
+// POST /auth/remove-character { characterId }: take a character off this
+// account (it becomes an account of its own). Not the active one.
+authRouter.post('/remove-character', async (req, res) => {
+  const ctx = await signedIn(req);
+  if (!ctx) { res.status(401).json({ error: 'Not authenticated' }); return; }
+  const id = characterParam(req.body?.characterId);
+  if (id === ctx.active.characterId) { res.status(400).json({ error: 'active_character' }); return; }
+  // Any character on the account, usable or not (a blocked alt can be removed too).
+  const { rows: [u] } = await db.query<{ id: number }>(
+    `SELECT id FROM users WHERE character_id = $1 AND account_id = $2`, [id, ctx.accountId]);
+  if (!u) { res.status(404).json({ error: 'not_found' }); return; }
+  const { rows: [a] } = await db.query<{ id: number }>(`INSERT INTO accounts DEFAULT VALUES RETURNING id`);
+  await db.query(`UPDATE users SET account_id = $2 WHERE id = $1`, [u.id, a.id]);
+  res.json({ ok: true });
 });
 
 // POST /auth/logout
@@ -142,52 +231,28 @@ authRouter.post('/logout', (req, res) => {
   });
 });
 
-// GET /auth/me: the signed-in pilot, or { user: null }. Read from the database
-// each time, so a block or an admin change shows up on the next page load.
+// GET /auth/me: the signed-in pilot and the other characters on their
+// account, or { user: null }. Read from the database each time, so a block,
+// an admin change or a corp move shows up on the next page load.
 authRouter.get('/me', async (req, res) => {
   if (!req.session.userId) { res.json({ user: null }); return; }
-  const { rows } = await db.query<{
-    character_id: string; character_name: string; corp_id: string | null; alliance_id: string | null;
-    site_admin: boolean; blocked: boolean; esi_scopes: string[] | null; affiliation_checked_at: Date | null;
-  }>(
-    `SELECT character_id, character_name, corp_id, alliance_id, site_admin, blocked, esi_scopes, affiliation_checked_at
-       FROM users WHERE id = $1`, [req.session.userId]);
-  let u = rows[0];
-  if (u) {
-    // Keep corp/alliance current (they decide access); re-read if refreshed.
-    const before = u.affiliation_checked_at;
-    await refreshAffiliationIfStale(req.session.userId, Number(u.character_id), before);
-    if (!before || Date.now() - before.getTime() >= AFFILIATION_MAX_AGE_MS) {
-      const again = await db.query<typeof u>(
-        `SELECT character_id, character_name, corp_id, alliance_id, site_admin, blocked, esi_scopes, affiliation_checked_at
-           FROM users WHERE id = $1`, [req.session.userId]);
-      u = again.rows[0] ?? u;
-    }
-  }
-  if (!u || (u.blocked && Number(u.character_id) !== config.adminCharId)) {
+  const ctx = await signedIn(req);
+  if (!ctx) {
     req.session.destroy(() => res.json({ user: null }));
     return;
   }
-  const pilot = {
-    characterId: Number(u.character_id),
-    corpId:      u.corp_id != null ? Number(u.corp_id) : null,
-    allianceId:  u.alliance_id != null ? Number(u.alliance_id) : null,
-  };
-  // Left the allowed corp/alliance of a single-org install: signed out.
-  if (!isLoginPermitted(pilot)) {
-    req.session.destroy(() => res.json({ user: null }));
-    return;
-  }
+  const a = ctx.active;
   res.json({
     user: {
-      id:            req.session.userId,
-      characterId:   pilot.characterId,
-      characterName: u.character_name,
-      corpId:        pilot.corpId,
-      allianceId:    pilot.allianceId,
-      siteAdmin:     u.site_admin,
-      managedOrgs:   await managedOrgs(pilot),
-      scopes:        u.esi_scopes,
+      id:            a.userId,
+      characterId:   a.characterId,
+      characterName: a.name,
+      corpId:        a.corpId,
+      allianceId:    a.allianceId,
+      siteAdmin:     ctx.siteAdmin,
+      managedOrgs:   ctx.managed.map((o) => ({ kind: o.kind, id: o.id })),
+      scopes:        ctx.scopes,
+      characters:    ctx.characters.map((c) => ({ characterId: c.characterId, name: c.name, active: c === a })),
     },
   });
 });

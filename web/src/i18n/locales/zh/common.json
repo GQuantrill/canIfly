@@ -18,7 +18,8 @@
     "not_permitted": "本站仅限特定军团和联盟使用，你的角色不属于其中任何一个。",
     "blocked": "该角色已被本站封禁。",
     "esi_unavailable": "EVE 服务器没有响应。请一分钟后再试。",
-    "sso_failed": "EVE 登录未完成。请重试。"
+    "sso_failed": "EVE 登录未完成。请重试。",
+    "too_many_characters": "该账户的角色数量已达上限。"
   },
   "doctrines": {
     "title": "制式",
@@ -90,7 +91,8 @@
   "common": {
     "save": "保存",
     "cancel": "取消",
-    "edit": "编辑"
+    "edit": "编辑",
+    "close": "关闭"
   },
   "doctrine": {
     "back": "全部制式",
@@ -179,7 +181,15 @@
       "items": "物品和 EFT",
       "fittingSummary": "{{dps}} DPS · {{ehp}} 有效 HP",
       "itemsSummary": "物品：{{count}}"
-    }
+    },
+    "optional": {
+      "title": "可选物品",
+      "hint": "可选物品，每行一个（EFT 格式）。它们的技能不计入该装配。",
+      "none": "没有可选物品。",
+      "note": "可选物品不计入该装配的技能要求。",
+      "edit": "编辑可选物品"
+    },
+    "copyWithOptional": "连同可选物品复制"
   },
   "apiErrors": {
     "scope_missing": "canIfly 没有读取你技能的权限。请退出后重新登录以授权。",
@@ -318,5 +328,17 @@
     "mindlink": "思维链",
     "boostNote": "加成者所有技能为 V 级，使用二级脉冲。",
     "withRearm": "含重新装弹"
+  },
+  "characters": {
+    "title": "角色",
+    "active": "当前",
+    "switch": "切换",
+    "remove": "移除",
+    "confirmRemove": "从账户移除？",
+    "add": "添加角色",
+    "hint": "显示每个角色所在军团和联盟的配置方案。详情使用当前角色的技能。",
+    "added": "角色已添加。",
+    "addFailed": "无法添加该角色：{{reason}}",
+    "unchecked": "无法读取技能"
   }
 }

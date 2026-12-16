@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { api } from '../api/client';
+import { api, ApiError } from '../api/client';
 import { nextState, defaultState, statsQuery, readFitParams, writeFitParams, validStates } from '../lib/fitting';
-import type { DoctrineDetail, FitCheck, FitDetail, Gap, SkillLevel, FitStatsResponse, BoostChoice, FitLayout, ModuleState } from '../api/types';
+import type { DoctrineDetail, FitCheck, FitDetail, Gap, SkillLevel, FitStatsResponse, BoostChoice, FitLayout, ModuleState, UnknownLine } from '../api/types';
 import { groupSkills, useCollapsed } from '../lib/skills';
 import { useApi, errorCode, type ApiState } from '../lib/useApi';
 import { formatDuration, levelLabel, shipRender, typeIcon } from '../lib/format';
@@ -11,7 +11,9 @@ import { StatusBadge } from '../components/StatusBadge';
 import { ApiMessage } from '../components/ApiMessage';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { SkillGroupHeader } from '../components/SkillGroup';
-import { EftForm } from './DoctrinePage';
+import { EftForm, OptionalBox } from './DoctrinePage';
+import { CharacterDots } from '../components/CharacterDots';
+import { switchCharacter } from '../lib/characters';
 import { LabelInput } from '../components/LabelInput';
 import { FittingRing } from '../components/FittingRing';
 import { FitStats } from '../components/FitStats';
@@ -181,13 +183,70 @@ function SkillTable({ fit, canManage, onSaved, unmet }: {
   );
 }
 
-function CopyButton({ text }: { text: string }) {
+/** Items in two columns; ones in cannotUse are marked. */
+function ItemList({ items, cannotUse }: { items: FitDetail['items']; cannotUse?: Set<number> }) {
+  const { t } = useTranslation();
+  return (
+    <ul className="item-list item-cols">
+      {items.map((i) => {
+        const blocked = cannotUse?.has(i.typeId) ?? false;
+        return (
+          <li key={i.typeId} className={blocked ? 'item-blocked' : undefined}>
+            <img className="type-icon" alt="" src={typeIcon(i.typeId)} />
+            {i.name}{i.qty > 1 && <span className="muted"> x{i.qty}</span>}
+            {blocked && <span className="badge badge-missing">{t('fit.cannotUse')}</span>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Managers edit the optional items on their own, without replacing the fit. */
+function OptionalEditor({ fitId, value, onSaved }: { fitId: number; value: string; onSaved: () => void }) {
+  const { t } = useTranslation();
+  const [draft, setDraft] = useState<string | null>(null);
+  const [unknown, setUnknown] = useState<UnknownLine[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  if (draft === null) return <button className="btn" onClick={() => setDraft(value)}>{t('fit.optional.edit')}</button>;
+  const save = (acceptUnknown: boolean) => {
+    setError(null);
+    api(`/api/doctrines/fits/${fitId}`, { method: 'PUT', body: JSON.stringify({ optional: draft, ...(acceptUnknown ? { acceptUnknown } : {}) }) })
+      .then(() => { setDraft(null); setUnknown(null); onSaved(); })
+      .catch((err) => {
+        if (err instanceof ApiError && err.code === 'unknown_lines') {
+          setUnknown((err.body as { optionalUnknown?: UnknownLine[] }).optionalUnknown ?? []);
+          return;
+        }
+        setError(errorCode(err));
+      });
+  };
+  return (
+    <div className="eft-form">
+      <OptionalBox value={draft} onChange={(v) => { setDraft(v); setUnknown(null); }} />
+      <ApiMessage code={error} />
+      {unknown && (
+        <div className="warn-box">
+          <p>{t('fit.unknownTitle')}</p>
+          <ul>{unknown.map((u) => <li key={`${u.lineNo}:${u.text}`}>{t('fit.line', { n: u.lineNo })}: {u.text}</li>)}</ul>
+          <button type="button" className="btn" onClick={() => save(true)}>{t('fit.saveAnyway')}</button>
+        </div>
+      )}
+      <div className="row">
+        <button className="btn" onClick={() => save(false)}>{t('common.save')}</button>
+        <button className="btn" onClick={() => { setDraft(null); setUnknown(null); setError(null); }}>{t('common.cancel')}</button>
+      </div>
+    </div>
+  );
+}
+
+function CopyButton({ text, label }: { text: string; label?: string }) {
   const { t } = useTranslation();
   const [done, setDone] = useState(false);
   return (
     <button className="btn" onClick={() => {
       void navigator.clipboard.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 2000); });
-    }}>{done ? t('fit.copied') : t('fit.copy')}</button>
+    }}>{done ? t('fit.copied') : label ?? t('fit.copy')}</button>
   );
 }
 
@@ -265,6 +324,9 @@ export function FitPage() {
         <div className="fit-title-status">
           {check.data ? <StatusBadge badge={check.data} detail={false} />
             : !check.error && <span className="muted small">{t('status.checking')}</span>}
+          {check.data && check.data.characters.length > 1 && (
+            <CharacterDots characters={check.data.characters} onPick={(id) => void switchCharacter(id)} />
+          )}
         </div>
         {canManage && mode === 'view' && (
           <div className="row fit-title-actions">
@@ -278,7 +340,7 @@ export function FitPage() {
       {mode === 'replace' && (
         <>
           <p className="muted small">{t('fit.replaceHint')}</p>
-          <EftForm submitLabel={t('fit.replace')} onSubmit={replace} />
+          <EftForm submitLabel={t('fit.replace')} onSubmit={replace} initialOptional={f.optional.eft} />
           <button className="btn" onClick={() => setMode('view')}>{t('common.cancel')}</button>
         </>
       )}
@@ -314,18 +376,25 @@ export function FitPage() {
       </Panel>
 
       <Panel id="items" title={t('fit.section.items')} defaultOpen={false} summary={t('fit.section.itemsSummary', { count: items.length })}>
-      <ul className="item-list">
-        {items.map((i) => (
-          <li key={i.typeId}>
-            <img className="type-icon" alt="" src={typeIcon(i.typeId)} />
-            {i.name}{i.qty > 1 && <span className="muted"> x{i.qty}</span>}
-          </li>
-        ))}
-      </ul>
+      <ItemList items={items} />
+
+      {(f.optional.items.length > 0 || canManage) && (
+        <>
+          <h4>{t('fit.optional.title')}</h4>
+          {f.optional.items.length > 0
+            ? <ItemList items={f.optional.items} cannotUse={new Set(Object.keys(stats.data?.missing ?? {}).map(Number))} />
+            : <p className="muted small">{t('fit.optional.none')}</p>}
+          <p className="muted small">{t('fit.optional.note')}</p>
+          {canManage && <OptionalEditor fitId={f.id} value={f.optional.eft} onSaved={refresh} />}
+        </>
+      )}
 
       <h4>{t('fit.eft')}</h4>
       <pre className="eft-view">{f.eft}</pre>
-      <CopyButton text={f.eft} />
+      <div className="row">
+        <CopyButton text={f.eft} />
+        {f.optional.eft.trim() && <CopyButton text={`${f.eft.trimEnd()}\n\n${f.optional.eft.trim()}\n`} label={t('fit.copyWithOptional')} />}
+      </div>
       </Panel>
     </main>
   );

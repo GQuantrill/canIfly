@@ -1,7 +1,7 @@
 import type { PoolClient } from 'pg';
 import { db } from '../db.js';
 import type { Org, OrgKind } from './access.js';
-import { FitError, lookupNames, resolveEft, splitCharge, type FitItem, type TypeHit } from './fits/resolve.js';
+import { FitError, lookupNames, resolveEft, resolveOptional, splitCharge, type FitItem, type TypeHit } from './fits/resolve.js';
 import { EftError, parseEft } from './fits/eft.js';
 import { resolveRequiredSkills } from './sde/requirements.js';
 
@@ -113,6 +113,8 @@ export interface FitDetail {
   /** group: the skill's SDE group (Drones, Gunnery...), '' if unknown. */
   skills: (LevelRow & { name: string; group: string })[];
   updatedAt: string;
+  /** Items the fit may also carry (pasted text and what it names); their skills don't count. */
+  optional: { eft: string; items: FitItem[] };
 }
 
 export type SlotKind = 'high' | 'mid' | 'low' | 'rig' | 'subsystem';
@@ -195,12 +197,23 @@ export async function fitLayout(shipTypeId: number, eftText: string): Promise<Fi
   return { slots, modules };
 }
 
+/** Optional items, resolved on read so SDE renames reach them. Saved text that no longer reads gives none. */
+async function optionalItems(shipName: string | null, text: string): Promise<FitItem[]> {
+  if (!shipName || !text.trim()) return [];
+  try {
+    return (await resolveOptional(shipName, text)).items;
+  } catch (err) {
+    if (err instanceof FitError || err instanceof EftError) return [];
+    throw err;
+  }
+}
+
 export async function getFitDetail(fitId: number): Promise<FitDetail | null> {
   const { rows } = await db.query<{
     id: number; doctrine_id: number; name: string; ship_type_id: number; ship_name: string | null;
-    eft_text: string; items: FitItem[]; role: string | null; updated_at: string;
+    eft_text: string; items: FitItem[]; role: string | null; updated_at: string; optional_eft: string;
   }>(
-    `SELECT f.id, f.doctrine_id, f.name, f.ship_type_id, t.name AS ship_name, f.eft_text, f.items, f.role, f.updated_at
+    `SELECT f.id, f.doctrine_id, f.name, f.ship_type_id, t.name AS ship_name, f.eft_text, f.items, f.role, f.updated_at, f.optional_eft
        FROM fits f LEFT JOIN sde_types t ON t.id = f.ship_type_id WHERE f.id = $1`, [fitId]);
   const f = rows[0];
   if (!f) return null;
@@ -215,6 +228,7 @@ export async function getFitDetail(fitId: number): Promise<FitDetail | null> {
     id: f.id, doctrineId: f.doctrine_id, name: f.name,
     ship: { typeId: f.ship_type_id, name: f.ship_name ?? `#${f.ship_type_id}` },
     eft: f.eft_text, items: f.items, role: f.role, layout: await fitLayout(f.ship_type_id, f.eft_text), skills, updatedAt: f.updated_at,
+    optional: { eft: f.optional_eft, items: await optionalItems(f.ship_name, f.optional_eft) },
   };
 }
 

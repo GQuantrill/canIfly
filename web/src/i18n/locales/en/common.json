@@ -18,7 +18,8 @@
     "not_permitted": "This site is limited to certain corporations and alliances, and your character isn't in one of them.",
     "blocked": "This character has been blocked from this site.",
     "esi_unavailable": "EVE's servers didn't answer. Please try again in a minute.",
-    "sso_failed": "The EVE login didn't complete. Please try again."
+    "sso_failed": "The EVE login didn't complete. Please try again.",
+    "too_many_characters": "This account already has the most characters allowed."
   },
   "doctrines": {
     "title": "Doctrines",
@@ -90,7 +91,8 @@
   "common": {
     "save": "Save",
     "cancel": "Cancel",
-    "edit": "Edit"
+    "edit": "Edit",
+    "close": "Close"
   },
   "doctrine": {
     "back": "All doctrines",
@@ -179,7 +181,15 @@
       "items": "Items and EFT",
       "fittingSummary": "{{dps}} DPS · {{ehp}} EHP",
       "itemsSummary": "Items: {{count}}"
-    }
+    },
+    "optional": {
+      "title": "Optional items",
+      "hint": "Optional items, one per line (EFT style). Their skills don't count towards the fit.",
+      "none": "No optional items.",
+      "note": "Optional items don't count towards the skills for this fit.",
+      "edit": "Edit optional items"
+    },
+    "copyWithOptional": "Copy with optional items"
   },
   "apiErrors": {
     "scope_missing": "canIfly doesn't have permission to read your skills. Log out and log in again to grant it.",
@@ -318,5 +328,17 @@
     "mindlink": "Mindlink",
     "boostNote": "Booster has every skill at V and Tech II bursts.",
     "withRearm": "with rearming"
+  },
+  "characters": {
+    "title": "Characters",
+    "active": "Active",
+    "switch": "Switch",
+    "remove": "Remove",
+    "confirmRemove": "Remove from account?",
+    "add": "Add character",
+    "hint": "Doctrines from every character's corp and alliance are shown. The active character's skills are used for details.",
+    "added": "Character added.",
+    "addFailed": "Could not add that character: {{reason}}",
+    "unchecked": "skills not readable"
   }
 }

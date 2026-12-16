@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import type { FitBadge } from '../api/types';
+import { badgesFor, type CheckResponse, type FitBadge } from '../api/types';
+import { CharacterDots } from './CharacterDots';
 import { groupByRole, hasLabels } from '../lib/roles';
 import { typeIcon } from '../lib/format';
 import { StatusBadge } from './StatusBadge';
@@ -10,14 +11,17 @@ import { useCollapsed } from '../lib/skills';
 export interface FitRow { id: number; name: string; role: string | null; shipTypeId: number; shipName: string }
 
 /** A doctrine's fits, under role headings when any fit has a role. */
-export function FitList({ fits, badges, checking, showBadges, foldKey }: {
+export function FitList({ fits, badges, checking, showBadges, foldKey, check }: {
   fits: FitRow[];
   /** Keeps folded roles apart per doctrine. */
   foldKey: string;
   badges: Record<string, FitBadge> | undefined;
   checking: boolean;
   showBadges: boolean;
+  /** The account-wide check: with more than one character, each gets a dot per fit. */
+  check?: CheckResponse | null;
 }) {
+  const many = (check?.characters.length ?? 0) > 1;
   const { t } = useTranslation();
   const groups = groupByRole(fits);
   const headed = hasLabels(groups);
@@ -36,7 +40,10 @@ export function FitList({ fits, badges, checking, showBadges, foldKey }: {
                 <span className="muted small">{f.shipName}</span>
                 <span className="spacer" />
                 {checking ? <span className="muted small">{t('status.checking')}</span>
-                  : showBadges && <StatusBadge badge={badges?.[f.id]} />}
+                  : showBadges && <>
+                    {many && <CharacterDots characters={badgesFor(check, f.id)} />}
+                    <StatusBadge badge={badges?.[f.id]} />
+                  </>}
               </li>
             ))}
           </ul>}

@@ -18,7 +18,8 @@
     "not_permitted": "Ce site est réservé à certaines corporations et alliances, et votre personnage n'en fait pas partie.",
     "blocked": "Ce personnage a été bloqué sur ce site.",
     "esi_unavailable": "Les serveurs d'EVE n'ont pas répondu. Réessayez dans une minute.",
-    "sso_failed": "La connexion EVE n'a pas abouti. Veuillez réessayer."
+    "sso_failed": "La connexion EVE n'a pas abouti. Veuillez réessayer.",
+    "too_many_characters": "Ce compte a déjà le nombre maximal de personnages."
   },
   "doctrines": {
     "title": "Doctrines",
@@ -90,7 +91,8 @@
   "common": {
     "save": "Enregistrer",
     "cancel": "Annuler",
-    "edit": "Modifier"
+    "edit": "Modifier",
+    "close": "Fermer"
   },
   "doctrine": {
     "back": "Toutes les doctrines",
@@ -179,7 +181,15 @@
       "items": "Objets et EFT",
       "fittingSummary": "{{dps}} DPS · {{ehp}} PV eff.",
       "itemsSummary": "Objets : {{count}}"
-    }
+    },
+    "optional": {
+      "title": "Objets optionnels",
+      "hint": "Objets optionnels, un par ligne (format EFT). Leurs compétences ne comptent pas pour le fit.",
+      "none": "Aucun objet optionnel.",
+      "note": "Les objets optionnels ne comptent pas dans les compétences de ce fit.",
+      "edit": "Modifier les objets optionnels"
+    },
+    "copyWithOptional": "Copier avec les objets optionnels"
   },
   "apiErrors": {
     "scope_missing": "canIfly n'a pas l'autorisation de lire vos compétences. Déconnectez-vous puis reconnectez-vous pour l'accorder.",
@@ -318,5 +328,17 @@
     "mindlink": "Mindlink",
     "boostNote": "Le booster a toutes les compétences au niveau V et des bursts Tech II.",
     "withRearm": "avec réarmement"
+  },
+  "characters": {
+    "title": "Personnages",
+    "active": "Actif",
+    "switch": "Changer",
+    "remove": "Retirer",
+    "confirmRemove": "Retirer du compte ?",
+    "add": "Ajouter un personnage",
+    "hint": "Les doctrines de la corpo et de l'alliance de chaque personnage sont affichées. Les compétences du personnage actif servent aux détails.",
+    "added": "Personnage ajouté.",
+    "addFailed": "Impossible d'ajouter ce personnage : {{reason}}",
+    "unchecked": "compétences illisibles"
   }
 }
