@@ -1,0 +1,7 @@
+# Optional overlay: publish Postgres on the host (loopback by default) for
+# backups or a psql client. build-traefik.sh adds it when PG_HOST_BIND is set.
+# The host port is 5433 so it doesn't clash with nexum's 5432 on the same box.
+services:
+  postgres:
+    ports:
+      - "${PG_HOST_BIND:-127.0.0.1}:${PG_HOST_PORT:-5433}:5432"

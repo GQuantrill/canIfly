@@ -1,0 +1,41 @@
+# Traefik overlay, used with the base file (build-traefik.sh does this):
+#   docker compose -f docker-compose.yml -f docker-compose.traefik.yml up -d --build
+#
+# Needs in .env: DOMAIN=canifly.example.com
+# STACK names the Traefik router/service (default canifly), so a second
+# instance (e.g. STACK=canifly-qa) can share the same Traefik.
+# CERT_RESOLVER picks the Traefik ACME resolver (default letsencrypt).
+# Uses the external traefik-public network, the same one nexum uses.
+
+services:
+  postgres:
+    networks:
+      - internal
+
+  server:
+    ports: !reset []
+    networks:
+      - internal
+
+  web:
+    ports: !reset []
+    networks:
+      - internal
+      - traefik-public
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik-public"
+      - "traefik.http.routers.${STACK:-canifly}.rule=Host(`${DOMAIN}`)"
+      - "traefik.http.routers.${STACK:-canifly}.entrypoints=websecure"
+      - "traefik.http.routers.${STACK:-canifly}.tls=true"
+      - "traefik.http.routers.${STACK:-canifly}.tls.certresolver=${CERT_RESOLVER:-letsencrypt}"
+      - "traefik.http.services.${STACK:-canifly}.loadbalancer.server.port=80"
+      - "traefik.http.routers.${STACK:-canifly}-http.rule=Host(`${DOMAIN}`)"
+      - "traefik.http.routers.${STACK:-canifly}-http.entrypoints=web"
+      - "traefik.http.routers.${STACK:-canifly}-http.middlewares=${STACK:-canifly}-redirect-to-https"
+      - "traefik.http.middlewares.${STACK:-canifly}-redirect-to-https.redirectscheme.scheme=https"
+
+networks:
+  internal:
+  traefik-public:
+    external: true

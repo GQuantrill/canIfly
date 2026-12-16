@@ -1,0 +1,69 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${PG_DB:-canifly}
+      POSTGRES_USER: ${PG_USER:-canifly}
+      POSTGRES_PASSWORD: ${PG_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER:-canifly} -d ${PG_DB:-canifly}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    # The .env file is optional: values can also come from the environment of
+    # whatever runs `docker compose`.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Fixed for the compose network: the server reaches Postgres by service name.
+      - PG_HOST=postgres
+      - PG_PORT=5432
+      - NODE_ENV=production
+      # Passed through when set. ADD NEW SERVER ENV VARS HERE (and to .env.example).
+      - PG_DB=${PG_DB:-canifly}
+      - PG_USER=${PG_USER:-canifly}
+      - PG_PASSWORD
+      - PG_POOL_MAX
+      - PORT
+      - TRUST_PROXY
+      - SESSION_SECRET
+      - TOKEN_ENCRYPTION_KEY
+      - EVE_CLIENT_ID
+      - EVE_CLIENT_SECRET
+      - EVE_CALLBACK_URL
+      - FRONTEND_URL
+      - ESI_CONTACT
+      - ADMIN_CHAR_ID
+      - ACCESS_CORP_IDS
+      - ACCESS_ALLIANCE_IDS
+    ports:
+      - "${PORT:-3002}:${PORT:-3002}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      # The port nginx proxies /api and /auth to; must match the server's PORT.
+      API_PORT: ${PORT:-3002}
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      - server
+
+volumes:
+  postgres_data:

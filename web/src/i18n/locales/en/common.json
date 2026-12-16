@@ -1,0 +1,49 @@
+{
+  "app": {
+    "tagline": "See which doctrine fits you can fly, and what to train for the rest.",
+    "loading": "Loading...",
+    "notFound": "Page not found.",
+    "language": "Language"
+  },
+  "nav": {
+    "doctrines": "Doctrines",
+    "admin": "Admin",
+    "logout": "Log out"
+  },
+  "landing": {
+    "login": "Log in with EVE Online",
+    "why": "canIfly reads your character's skills, with your permission, and compares them with your corporation's and alliance's doctrine fits."
+  },
+  "errors": {
+    "not_permitted": "This site is limited to certain corporations and alliances, and your character isn't in one of them.",
+    "blocked": "This character has been blocked from this site.",
+    "esi_unavailable": "EVE's servers didn't answer. Please try again in a minute.",
+    "sso_failed": "The EVE login didn't complete. Please try again."
+  },
+  "doctrines": {
+    "title": "Doctrines",
+    "empty": "No doctrines have been added for your corporation or alliance yet.",
+    "manager": "You can add and edit doctrines for your corporation or alliance."
+  },
+  "admin": {
+    "title": "Admin",
+    "users": "Pilots",
+    "character": "Character",
+    "corp": "Corporation",
+    "alliance": "Alliance",
+    "lastLogin": "Last login",
+    "siteAdmin": "Site admin",
+    "blocked": "Blocked",
+    "managers": "Doctrine managers",
+    "managersHint": "Doctrine managers add and edit the doctrines of one corporation or alliance. Use EVE IDs.",
+    "orgKind": "Type",
+    "orgId": "Corporation or alliance ID",
+    "characterId": "Character ID",
+    "add": "Add",
+    "remove": "Remove",
+    "kindCorp": "Corporation",
+    "kindAlliance": "Alliance",
+    "none": "None yet.",
+    "saveFailed": "Couldn't save that change."
+  }
+}

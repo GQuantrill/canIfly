@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [release, main]
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: web (lint + test + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: yarn
+          cache-dependency-path: web/yarn.lock
+      - run: yarn install --frozen-lockfile
+      - run: yarn lint
+      - run: yarn test
+      - run: yarn build
+
+  server:
+    name: server (typecheck + test)
+    runs-on: ubuntu-latest
+    # Throwaway Postgres for the *.integration.test.ts suites. The name must
+    # end in _test: the harness refuses to run TRUNCATE-heavy tests otherwise.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: canifly
+          POSTGRES_PASSWORD: canifly
+          POSTGRES_DB: canifly_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U canifly -d canifly_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    defaults:
+      run:
+        working-directory: server
+    env:
+      PG_HOST: localhost
+      PG_PORT: 5432
+      PG_DB: canifly_test
+      PG_USER: canifly
+      PG_PASSWORD: canifly
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: yarn
+          cache-dependency-path: server/yarn.lock
+      - run: yarn install --frozen-lockfile
+      - run: npx tsc --noEmit
+      - run: yarn test

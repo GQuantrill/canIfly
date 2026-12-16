@@ -1,0 +1,49 @@
+{
+  "app": {
+    "tagline": "Sieh nach, welche Doktrin-Fits du fliegen kannst und was du für den Rest trainieren musst.",
+    "loading": "Wird geladen...",
+    "notFound": "Seite nicht gefunden.",
+    "language": "Sprache"
+  },
+  "nav": {
+    "doctrines": "Doktrinen",
+    "admin": "Admin",
+    "logout": "Abmelden"
+  },
+  "landing": {
+    "login": "Mit EVE Online anmelden",
+    "why": "canIfly liest mit deiner Erlaubnis die Skills deines Charakters und vergleicht sie mit den Doktrin-Fits deiner Corporation und Allianz."
+  },
+  "errors": {
+    "not_permitted": "Diese Seite ist auf bestimmte Corporations und Allianzen beschränkt, und dein Charakter gehört keiner davon an.",
+    "blocked": "Dieser Charakter wurde für diese Seite gesperrt.",
+    "esi_unavailable": "Die EVE-Server haben nicht geantwortet. Bitte versuche es in einer Minute erneut.",
+    "sso_failed": "Die EVE-Anmeldung wurde nicht abgeschlossen. Bitte versuche es erneut."
+  },
+  "doctrines": {
+    "title": "Doktrinen",
+    "empty": "Für deine Corporation oder Allianz wurden noch keine Doktrinen hinzugefügt.",
+    "manager": "Du kannst Doktrinen für deine Corporation oder Allianz hinzufügen und bearbeiten."
+  },
+  "admin": {
+    "title": "Admin",
+    "users": "Piloten",
+    "character": "Charakter",
+    "corp": "Corporation",
+    "alliance": "Allianz",
+    "lastLogin": "Letzte Anmeldung",
+    "siteAdmin": "Seiten-Admin",
+    "blocked": "Gesperrt",
+    "managers": "Doktrin-Verwalter",
+    "managersHint": "Doktrin-Verwalter fügen die Doktrinen einer Corporation oder Allianz hinzu und bearbeiten sie. Verwende EVE-IDs.",
+    "orgKind": "Typ",
+    "orgId": "Corporation- oder Allianz-ID",
+    "characterId": "Charakter-ID",
+    "add": "Hinzufügen",
+    "remove": "Entfernen",
+    "kindCorp": "Corporation",
+    "kindAlliance": "Allianz",
+    "none": "Noch keine.",
+    "saveFailed": "Die Änderung konnte nicht gespeichert werden."
+  }
+}
