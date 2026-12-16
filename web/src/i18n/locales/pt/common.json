@@ -12,7 +12,7 @@
   },
   "landing": {
     "login": "Entrar com EVE Online",
-    "why": "O canIfly lê as skills do seu personagem, com sua permissão, e as compara com os fits de doutrina da sua corporação e aliança."
+    "why": "O canIfly lê as habilidades do seu personagem, com sua permissão, e as compara com os fits de doutrina da sua corporação e aliança."
   },
   "errors": {
     "not_permitted": "Este site é restrito a certas corporações e alianças, e seu personagem não faz parte de nenhuma delas.",
