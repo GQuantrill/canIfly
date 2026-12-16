@@ -182,9 +182,10 @@
     "section": {
       "fitting": "피팅",
       "skills": "스킬",
-      "items": "아이템 및 EFT",
+      "items": "아이템",
       "fittingSummary": "{{dps}} DPS · {{ehp}} 유효 HP",
-      "itemsSummary": "아이템: {{count}}"
+      "itemsSummary": "아이템: {{count}}",
+      "eft": "EFT"
     },
     "optional": {
       "title": "선택 아이템",
@@ -193,7 +194,20 @@
       "note": "선택 아이템은 이 피팅의 스킬 요구에 포함되지 않습니다.",
       "edit": "선택 아이템 편집"
     },
-    "copyWithOptional": "선택 아이템 포함 복사"
+    "copyWithOptional": "선택 아이템 포함 복사",
+    "itemGroup": {
+      "high": "상단 슬롯",
+      "mid": "중단 슬롯",
+      "low": "하단 슬롯",
+      "rig": "리그",
+      "subsystem": "서브시스템",
+      "module": "모듈",
+      "charge": "탄약",
+      "drone": "드론",
+      "fighter": "전투기",
+      "implant": "임플란트 및 부스터",
+      "cargo": "화물"
+    }
   },
   "apiErrors": {
     "scope_missing": "canIfly에 스킬 읽기 권한이 없습니다. 로그아웃 후 다시 로그인해 권한을 허용하세요.",

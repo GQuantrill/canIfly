@@ -182,9 +182,10 @@
     "section": {
       "fitting": "Fitting",
       "skills": "Skills",
-      "items": "Items and EFT",
+      "items": "Items",
       "fittingSummary": "{{dps}} DPS · {{ehp}} EHP",
-      "itemsSummary": "Items: {{count}}"
+      "itemsSummary": "Items: {{count}}",
+      "eft": "EFT"
     },
     "optional": {
       "title": "Optional items",
@@ -193,7 +194,20 @@
       "note": "Optional items don't count towards the skills for this fit.",
       "edit": "Edit optional items"
     },
-    "copyWithOptional": "Copy with optional items"
+    "copyWithOptional": "Copy with optional items",
+    "itemGroup": {
+      "high": "High slots",
+      "mid": "Mid slots",
+      "low": "Low slots",
+      "rig": "Rigs",
+      "subsystem": "Subsystems",
+      "module": "Modules",
+      "charge": "Charges",
+      "drone": "Drones",
+      "fighter": "Fighters",
+      "implant": "Implants and boosters",
+      "cargo": "Cargo"
+    }
   },
   "apiErrors": {
     "scope_missing": "canIfly doesn't have permission to read your skills. Log out and log in again to grant it.",

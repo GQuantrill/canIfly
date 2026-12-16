@@ -182,9 +182,10 @@
     "section": {
       "fitting": "Fitting",
       "skills": "Skills",
-      "items": "Items en EFT",
+      "items": "Items",
       "fittingSummary": "{{dps}} DPS · {{ehp}} EHP",
-      "itemsSummary": "Items: {{count}}"
+      "itemsSummary": "Items: {{count}}",
+      "eft": "EFT"
     },
     "optional": {
       "title": "Optionele items",
@@ -193,7 +194,20 @@
       "note": "Optionele items tellen niet mee voor de skills van deze fit.",
       "edit": "Optionele items bewerken"
     },
-    "copyWithOptional": "Kopiëren met optionele items"
+    "copyWithOptional": "Kopiëren met optionele items",
+    "itemGroup": {
+      "high": "High slots",
+      "mid": "Mid slots",
+      "low": "Low slots",
+      "rig": "Rigs",
+      "subsystem": "Subsystemen",
+      "module": "Modules",
+      "charge": "Munitie",
+      "drone": "Drones",
+      "fighter": "Fighters",
+      "implant": "Implantaten en boosters",
+      "cargo": "Vracht"
+    }
   },
   "apiErrors": {
     "scope_missing": "canIfly heeft geen toestemming om je skills te lezen. Log uit en weer in om die te geven.",

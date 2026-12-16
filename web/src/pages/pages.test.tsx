@@ -431,7 +431,7 @@ describe('characters', () => {
 describe('optional items', () => {
   it('lists them apart, marks what the pilot cannot use, and copies with or without them', async () => {
     const { MemoryRouter: R } = await import('react-router-dom');
-    localStorage.setItem('canifly.panels', JSON.stringify({ items: true }));
+    localStorage.setItem('canifly.panels', JSON.stringify({ items: true, eft: true }));
     const item = (typeId: number, name: string, qty = 1) => ({ typeId, name, categoryId: 7, qty, countsForSkills: false });
     mockApi({
       '/api/doctrines/fits/7': { id: 7, doctrineId: 1, name: 'F', ship: rm(587, 'Rifter'), eft: '[Rifter, F]\nDamage Control II', items: [item(2046, 'Damage Control II')],
@@ -446,7 +446,9 @@ describe('optional items', () => {
     expect(await screen.findByText('Optional items')).toBeTruthy();
     await waitFor(() => expect(screen.getByText('Warrior II').closest('li')!.className).toBe('item-blocked'));
     expect(screen.getByText('Nanofiber').closest('li')!.className).toBe('');
-    expect(screen.getByText('Damage Control II').closest('ul')!.className).toBe('item-list item-cols');
+    // Grouped by kind, in two columns (no slot layout here: "Modules").
+    expect(screen.getByText('Damage Control II').closest('.item-cols')).toBeTruthy();
+    expect(screen.getByText('Damage Control II').closest('.item-group')!.querySelector('h5')!.textContent).toBe('Modules');
     const write = vi.fn(() => Promise.resolve());
     Object.assign(navigator, { clipboard: { writeText: write } });
     fireEvent.click(screen.getByRole('button', { name: 'Copy with optional items' }));

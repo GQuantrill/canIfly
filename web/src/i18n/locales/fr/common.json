@@ -182,9 +182,10 @@
     "section": {
       "fitting": "Fitting",
       "skills": "Compétences",
-      "items": "Objets et EFT",
+      "items": "Objets",
       "fittingSummary": "{{dps}} DPS · {{ehp}} PV eff.",
-      "itemsSummary": "Objets : {{count}}"
+      "itemsSummary": "Objets : {{count}}",
+      "eft": "EFT"
     },
     "optional": {
       "title": "Objets optionnels",
@@ -193,7 +194,20 @@
       "note": "Les objets optionnels ne comptent pas dans les compétences de ce fit.",
       "edit": "Modifier les objets optionnels"
     },
-    "copyWithOptional": "Copier avec les objets optionnels"
+    "copyWithOptional": "Copier avec les objets optionnels",
+    "itemGroup": {
+      "high": "Emplacements hauts",
+      "mid": "Emplacements moyens",
+      "low": "Emplacements bas",
+      "rig": "Rigs",
+      "subsystem": "Sous-systèmes",
+      "module": "Modules",
+      "charge": "Munitions",
+      "drone": "Drones",
+      "fighter": "Chasseurs",
+      "implant": "Implants et boosters",
+      "cargo": "Soute"
+    }
   },
   "apiErrors": {
     "scope_missing": "canIfly n'a pas l'autorisation de lire vos compétences. Déconnectez-vous puis reconnectez-vous pour l'accorder.",

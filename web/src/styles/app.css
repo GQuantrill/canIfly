@@ -196,15 +196,15 @@ h3 { margin-top: 28px; }
 .item-cols li { break-inside: avoid; }
 @media (max-width: 700px) { .item-cols { columns: 1; } }
 .item-blocked { color: var(--danger); }
-.char-dots { display: inline-flex; gap: 4px; align-items: center; margin: 0 6px; }
+.char-dots { display: inline-flex; gap: 6px; align-items: center; margin: 0 6px; }
 .char-dot { display: inline-flex; padding: 0; border: 2px solid var(--border-strong); border-radius: 50%; background: none; line-height: 0; }
-.char-dot img { width: 20px; height: 20px; border-radius: 50%; }
+.char-dot img { width: 30px; height: 30px; border-radius: 50%; }
 button.char-dot { cursor: pointer; }
 .char-dot.char-can_fly { border-color: var(--success); }
 .char-dot.char-min_only { border-color: var(--warning); }
 .char-dot.char-missing { border-color: var(--danger); }
 .char-dot.char-unknown { border-color: var(--text-faint); border-style: dashed; }
-.fit-title-status .char-dot img { width: 28px; height: 28px; }
+.fit-title-status .char-dot img { width: 40px; height: 40px; }
 .char-dot.char-active { outline: 2px solid var(--accent); outline-offset: 1px; }
 .char-menu { position: relative; }
 .char-menu > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; }
@@ -217,3 +217,18 @@ button.char-dot { cursor: pointer; }
 .notice { display: flex; align-items: center; gap: 12px; padding-top: 8px; padding-bottom: 8px; }
 .notice-ok { color: var(--success); }
 .doctrine-search { width: 100%; max-width: 420px; margin-bottom: 12px; }
+.item-group { break-inside: avoid; margin-bottom: 8px; }
+.item-group-head { margin: 4px 0 2px; color: var(--text-subtle); font-weight: 600; }
+.skill-unmet td:first-child { color: var(--danger-soft); }
+.skill-unmet { background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.skill-below-rec td:first-child { color: var(--warning); }
+.skill-have { color: inherit; opacity: 0.85; }
+.fit-list .type-icon { width: 40px; height: 40px; border-radius: 6px; }
+.char-dot { position: relative; }
+.char-dot[data-tip]:hover::after, .char-dot[data-tip]:focus-visible::after {
+  content: attr(data-tip); position: absolute; top: calc(100% + 6px); right: 0; z-index: 20;
+  padding: 4px 8px; border: 1px solid var(--border-strong); border-radius: 4px;
+  background: var(--surface-overlay); color: var(--text-bright); font-size: 0.85rem; line-height: 1.3; white-space: nowrap;
+  pointer-events: none;
+}
+.group-short { color: var(--danger-soft); }

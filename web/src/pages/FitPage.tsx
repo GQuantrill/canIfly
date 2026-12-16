@@ -6,6 +6,7 @@ import { nextState, defaultState, statsQuery, readFitParams, writeFitParams, val
 import type { CheckResponse } from '../api/types';
 import type { FitCheck, FitDetail, Gap, SkillLevel, FitStatsResponse, BoostChoice, FitLayout, ModuleState, UnknownLine } from '../api/types';
 import { groupSkills, useCollapsed } from '../lib/skills';
+import { groupItems } from '../lib/items';
 import { useApi, errorCode, type ApiState } from '../lib/useApi';
 import { formatDuration, levelLabel, shipRender, typeIcon } from '../lib/format';
 import { StatusBadge } from '../components/StatusBadge';
@@ -78,10 +79,10 @@ function PilotStatus({ check }: { check: ApiState<FitCheck> }) {
 type Draft = Record<number, { min: number; recommended: number | null }>;
 
 
-function SkillTable({ fit, canManage, onSaved, unmet }: {
+function SkillTable({ fit, canManage, onSaved, gaps }: {
   fit: FitDetail; canManage: boolean; onSaved: () => void;
-  /** Skills below the minimum for this pilot; null while unknown (no trained counts then). */
-  unmet: Set<number> | null;
+  /** The pilot's gaps by skill (below minimum, below recommended); null while unknown (no trained counts or highlights then). */
+  gaps: { min: Map<number, Gap>; recommended: Map<number, Gap> } | null;
 }) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -131,12 +132,18 @@ function SkillTable({ fit, canManage, onSaved, unmet }: {
           return (
             <tbody key={group}>
               <SkillGroupHeader group={group} count={skills.length} open={open} columns={3} onToggle={() => toggle(group)}
-                trained={unmet ? skills.filter((s) => !unmet.has(s.skillId)).length : undefined} />
+                trained={gaps ? skills.filter((s) => !gaps.min.has(s.skillId)).length : undefined} />
               {open && skills.map((s) => {
                 const v = value(s);
+                // Below the minimum: red; below only the recommended level: amber.
+                const gap = gaps?.min.get(s.skillId) ?? gaps?.recommended.get(s.skillId);
+                const rowClass = gaps?.min.has(s.skillId) ? 'skill-unmet' : gap ? 'skill-below-rec' : undefined;
                 return (
-                  <tr key={s.skillId}>
-                    <td>{s.name}{s.required === 0 && <span className="muted small"> ({t('fit.addedByManager')})</span>}</td>
+                  <tr key={s.skillId} className={rowClass}>
+                    <td>
+                      {s.name}{s.required === 0 && <span className="muted small"> ({t('fit.addedByManager')})</span>}
+                      {gap && <span className="small skill-have"> ({gap.injected ? t('fit.youHave', { level: levelLabel(gap.have) }) : t('fit.notInjected')})</span>}
+                    </td>
                     <td>
                       {draft ? (
                         <select className="select" aria-label={t('fit.minimum')} value={v.min}
@@ -184,22 +191,29 @@ function SkillTable({ fit, canManage, onSaved, unmet }: {
   );
 }
 
-/** Items in two columns; ones in cannotUse are marked. */
-function ItemList({ items, cannotUse }: { items: FitDetail['items']; cannotUse?: Set<number> }) {
+/** Items grouped by kind (racks, charges, drones...), in two columns; ones in cannotUse are marked. */
+function ItemList({ items, layout, cannotUse }: { items: FitDetail['items']; layout: FitLayout | null; cannotUse?: Set<number> }) {
   const { t } = useTranslation();
   return (
-    <ul className="item-list item-cols">
-      {items.map((i) => {
-        const blocked = cannotUse?.has(i.typeId) ?? false;
-        return (
-          <li key={i.typeId} className={blocked ? 'item-blocked' : undefined}>
-            <img className="type-icon" alt="" loading="lazy" src={typeIcon(i.typeId)} />
-            {i.name}{i.qty > 1 && <span className="muted"> x{i.qty}</span>}
-            {blocked && <span className="badge badge-missing">{t('fit.cannotUse')}</span>}
-          </li>
-        );
-      })}
-    </ul>
+    <div className="item-cols">
+      {groupItems(items, layout).map(([group, list]) => (
+        <div key={group} className="item-group">
+          <h5 className="item-group-head">{t(`fit.itemGroup.${group}`)}</h5>
+          <ul className="item-list">
+            {list.map((i) => {
+              const blocked = cannotUse?.has(i.typeId) ?? false;
+              return (
+                <li key={i.typeId} className={blocked ? 'item-blocked' : undefined}>
+                  <img className="type-icon" alt="" loading="lazy" src={typeIcon(i.typeId)} />
+                  {i.name}{i.qty > 1 && <span className="muted"> x{i.qty}</span>}
+                  {blocked && <span className="badge badge-missing">{t('fit.cannotUse')}</span>}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -369,24 +383,29 @@ export function FitPage() {
         <h4>{t('fit.skills')}</h4>
         {f.skills.length === 0 && !canManage ? <p className="muted">{t('fit.noSkills')}</p>
           : <SkillTable key={f.updatedAt} fit={f} canManage={canManage} onSaved={refresh}
-            unmet={check.data ? new Set(check.data.missingMin.map((g) => g.skillId)) : null} />}
+            gaps={check.data ? {
+              min: new Map(check.data.missingMin.map((g) => [g.skillId, g])),
+              recommended: new Map(check.data.missingRecommended.map((g) => [g.skillId, g])),
+            } : null} />}
       </Panel>
 
       <Panel id="items" title={t('fit.section.items')} defaultOpen={false} summary={t('fit.section.itemsSummary', { count: items.length })}>
-      <ItemList items={items} />
+      <ItemList items={items} layout={f.layout} />
 
       {(f.optional.items.length > 0 || canManage) && (
         <>
           <h4>{t('fit.optional.title')}</h4>
           {f.optional.items.length > 0
-            ? <ItemList items={f.optional.items} cannotUse={new Set(Object.keys(stats.data?.missing ?? {}).map(Number))} />
+            ? <ItemList items={f.optional.items} layout={null} cannotUse={new Set(Object.keys(stats.data?.missing ?? {}).map(Number))} />
             : <p className="muted small">{t('fit.optional.none')}</p>}
           <p className="muted small">{t('fit.optional.note')}</p>
           {canManage && <OptionalEditor fitId={f.id} value={f.optional.eft} onSaved={refresh} />}
         </>
       )}
 
-      <h4>{t('fit.eft')}</h4>
+      </Panel>
+
+      <Panel id="eft" title={t('fit.section.eft')} defaultOpen={false}>
       <pre className="eft-view">{f.eft}</pre>
       <div className="row">
         <CopyButton text={f.eft} />

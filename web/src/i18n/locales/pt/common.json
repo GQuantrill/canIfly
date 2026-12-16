@@ -182,9 +182,10 @@
     "section": {
       "fitting": "Fitting",
       "skills": "Habilidades",
-      "items": "Itens e EFT",
+      "items": "Itens",
       "fittingSummary": "{{dps}} DPS · {{ehp}} PV ef.",
-      "itemsSummary": "Itens: {{count}}"
+      "itemsSummary": "Itens: {{count}}",
+      "eft": "EFT"
     },
     "optional": {
       "title": "Itens opcionais",
@@ -193,7 +194,20 @@
       "note": "Itens opcionais não contam para as habilidades deste fit.",
       "edit": "Editar itens opcionais"
     },
-    "copyWithOptional": "Copiar com itens opcionais"
+    "copyWithOptional": "Copiar com itens opcionais",
+    "itemGroup": {
+      "high": "Slots altos",
+      "mid": "Slots médios",
+      "low": "Slots baixos",
+      "rig": "Rigs",
+      "subsystem": "Subsistemas",
+      "module": "Módulos",
+      "charge": "Munição",
+      "drone": "Drones",
+      "fighter": "Caças",
+      "implant": "Implantes e boosters",
+      "cargo": "Carga"
+    }
   },
   "apiErrors": {
     "scope_missing": "O canIfly não tem permissão para ler suas habilidades. Saia e entre novamente para concedê-la.",

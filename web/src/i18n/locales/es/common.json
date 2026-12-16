@@ -182,9 +182,10 @@
     "section": {
       "fitting": "Fitting",
       "skills": "Habilidades",
-      "items": "Objetos y EFT",
+      "items": "Objetos",
       "fittingSummary": "{{dps}} DPS · {{ehp}} PV ef.",
-      "itemsSummary": "Objetos: {{count}}"
+      "itemsSummary": "Objetos: {{count}}",
+      "eft": "EFT"
     },
     "optional": {
       "title": "Objetos opcionales",
@@ -193,7 +194,20 @@
       "note": "Los objetos opcionales no cuentan para las habilidades de este fit.",
       "edit": "Editar objetos opcionales"
     },
-    "copyWithOptional": "Copiar con objetos opcionales"
+    "copyWithOptional": "Copiar con objetos opcionales",
+    "itemGroup": {
+      "high": "Ranuras altas",
+      "mid": "Ranuras medias",
+      "low": "Ranuras bajas",
+      "rig": "Rigs",
+      "subsystem": "Subsistemas",
+      "module": "Módulos",
+      "charge": "Munición",
+      "drone": "Drones",
+      "fighter": "Cazas",
+      "implant": "Implantes y potenciadores",
+      "cargo": "Carga"
+    }
   },
   "apiErrors": {
     "scope_missing": "canIfly no tiene permiso para leer tus habilidades. Cierra sesión y vuelve a entrar para concederlo.",

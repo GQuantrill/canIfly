@@ -182,9 +182,10 @@
     "section": {
       "fitting": "フィッティング",
       "skills": "スキル",
-      "items": "アイテムと EFT",
+      "items": "アイテム",
       "fittingSummary": "{{dps}} DPS · {{ehp}} 有効 HP",
-      "itemsSummary": "アイテム: {{count}}"
+      "itemsSummary": "アイテム: {{count}}",
+      "eft": "EFT"
     },
     "optional": {
       "title": "任意アイテム",
@@ -193,7 +194,20 @@
       "note": "任意アイテムはこのフィットのスキル要件に含まれません。",
       "edit": "任意アイテムを編集"
     },
-    "copyWithOptional": "任意アイテム込みでコピー"
+    "copyWithOptional": "任意アイテム込みでコピー",
+    "itemGroup": {
+      "high": "ハイスロット",
+      "mid": "ミッドスロット",
+      "low": "ロースロット",
+      "rig": "リグ",
+      "subsystem": "サブシステム",
+      "module": "モジュール",
+      "charge": "弾薬",
+      "drone": "ドローン",
+      "fighter": "艦載戦闘機",
+      "implant": "インプラントとブースター",
+      "cargo": "カーゴ"
+    }
   },
   "apiErrors": {
     "scope_missing": "canIfly にスキルを読む権限がありません。ログアウトして再度ログインし、許可してください。",

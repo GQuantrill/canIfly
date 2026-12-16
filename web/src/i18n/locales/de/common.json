@@ -182,9 +182,10 @@
     "section": {
       "fitting": "Fitting",
       "skills": "Skills",
-      "items": "Gegenstände und EFT",
+      "items": "Gegenstände",
       "fittingSummary": "{{dps}} DPS · {{ehp}} EHP",
-      "itemsSummary": "Gegenstände: {{count}}"
+      "itemsSummary": "Gegenstände: {{count}}",
+      "eft": "EFT"
     },
     "optional": {
       "title": "Optionale Gegenstände",
@@ -193,7 +194,20 @@
       "note": "Optionale Gegenstände zählen nicht zu den Skills dieses Fits.",
       "edit": "Optionale Gegenstände bearbeiten"
     },
-    "copyWithOptional": "Mit optionalen Gegenständen kopieren"
+    "copyWithOptional": "Mit optionalen Gegenständen kopieren",
+    "itemGroup": {
+      "high": "High-Slots",
+      "mid": "Mid-Slots",
+      "low": "Low-Slots",
+      "rig": "Rigs",
+      "subsystem": "Subsysteme",
+      "module": "Module",
+      "charge": "Munition",
+      "drone": "Drohnen",
+      "fighter": "Jäger",
+      "implant": "Implantate und Booster",
+      "cargo": "Fracht"
+    }
   },
   "apiErrors": {
     "scope_missing": "canIfly darf deine Skills nicht lesen. Melde dich ab und wieder an, um es zu erlauben.",
