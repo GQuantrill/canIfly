@@ -281,6 +281,17 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
     expect(r.body.hasQueueScope).toBe(true);
   });
 
+  it('fills a skill plan with prerequisites the fit doesn\'t list (a skill added by hand)', async () => {
+    // Test data: Drones needs Cybernetics 2, at two levels deep from nothing the fit lists.
+    await db.query(`INSERT INTO sde_type_skills VALUES (3436, 3411, 2)`);
+    sessionUserId = mgr;
+    expect((await request(app).put(`/api/doctrines/fits/${fitId}/skills`).send({ skills: [{ skillId: 3436, min: 1, recommended: null }] })).status).toBe(200);
+    sessionUserId = pilot;
+    const r = await request(app).get(`/api/doctrines/fits/${fitId}/check`);
+    expect(r.body.missingMin.map((g: { name: string }) => g.name)).toEqual(['Drones']); // the gap list stays the fit's own
+    expect(r.body.planMin.map((p: { name: string; level: number }) => `${p.name} ${p.level}`)).toEqual(['Cybernetics 1', 'Cybernetics 2', 'Drones 1']);
+  });
+
   it('is missing when a minimum is not met, and skips the queue without its scope', async () => {
     await giveToken(pilot, [SCOPE.skills]);
     esi['/characters/3002/skills/'] = { body: { skills: [] } };

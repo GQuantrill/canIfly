@@ -158,3 +158,22 @@ export function skillPlan(gaps: Gap[], prereqs: Map<number, { skillId: number; l
   for (const g of [...gaps].sort((a, b) => a.trainSeconds - b.trainSeconds || a.skillId - b.skillId)) visit(g.skillId, g.need);
   return out;
 }
+
+/**
+ * The gaps plus every prerequisite the pilot hasn't trained, for a skill
+ * plan: `required` = all prerequisites of the gap skills, any depth, at the
+ * highest level any of them needs. A fit's own requirements already hold
+ * these, but a skill a manager added by hand may need more. A gap whose level
+ * a prerequisite needs higher is raised.
+ */
+export function withPrerequisites(gaps: Gap[], required: Map<number, number>, pilot: Map<number, PilotSkill>): Gap[] {
+  const out = new Map(gaps.map((g) => [g.skillId, { ...g }]));
+  for (const [skillId, level] of required) {
+    const have = pilot.get(skillId)?.active ?? 0;
+    if (have >= level) continue;
+    const g = out.get(skillId);
+    if (g) g.need = Math.max(g.need, level);
+    else out.set(skillId, { skillId, have, need: level, injected: pilot.has(skillId), trainSeconds: 0, queuedFinish: null, needsOmega: false });
+  }
+  return [...out.values()];
+}

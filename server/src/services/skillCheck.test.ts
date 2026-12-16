@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { checkFit, detectClone, skillPlan, spForLevel, spPerMinute, type Attributes, type Gap, type PilotSkill, type SkillInfo } from './skillCheck.js';
+import { checkFit, detectClone, skillPlan, withPrerequisites, spForLevel, spPerMinute, type Attributes, type Gap, type PilotSkill, type SkillInfo } from './skillCheck.js';
 
 const attrs: Attributes = { charisma: 17, intelligence: 20, memory: 20, perception: 27, willpower: 21 };
 const PER = 167, WIL = 168;
@@ -106,5 +106,15 @@ describe('skillPlan', () => {
   it('takes prerequisites that are not gaps as trained, and survives a loop in the data', () => {
     expect(plan([gap(1, 0, 1)], [[1, [[99, 5]]]])).toEqual(['1:1']);
     expect(plan([gap(1, 0, 1), gap(2, 0, 1)], [[1, [[2, 1]]], [2, [[1, 1]]]])).toHaveLength(2);
+  });
+});
+
+describe('withPrerequisites', () => {
+  const gap = (skillId: number, have: number, need: number): Gap =>
+    ({ skillId, have, need, injected: have > 0, trainSeconds: 5, queuedFinish: null, needsOmega: false });
+  const pilot = new Map([[10, { active: 1, trained: 1, sp: 250 }], [11, { active: 5, trained: 5, sp: 256000 }]]);
+  it('adds untrained prerequisites, skips trained ones, and raises a gap a prerequisite needs higher', () => {
+    const out = withPrerequisites([gap(1, 0, 1), gap(10, 1, 2)], new Map([[10, 4], [11, 3], [12, 1]]), pilot);
+    expect(out.map((g) => [g.skillId, g.have, g.need, g.injected])).toEqual([[1, 0, 1, false], [10, 1, 4, true], [12, 0, 1, false]]);
   });
 });
