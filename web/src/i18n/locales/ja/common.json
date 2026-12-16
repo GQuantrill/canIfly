@@ -173,7 +173,14 @@
       "offline": "オフライン"
     },
     "clickToCycle": "クリックで切替: 起動、オーバーヒート、オンライン、オフライン",
-    "burnsOut": "最悪 {{time}} で焼損する可能性"
+    "burnsOut": "最悪 {{time}} で焼損する可能性",
+    "section": {
+      "fitting": "フィッティング",
+      "skills": "スキル",
+      "items": "アイテムと EFT",
+      "fittingSummary": "{{dps}} DPS · {{ehp}} 有効 HP",
+      "itemsSummary": "アイテム: {{count}}"
+    }
   },
   "apiErrors": {
     "scope_missing": "canIfly にスキルを読む権限がありません。ログアウトして再度ログインし、許可してください。",

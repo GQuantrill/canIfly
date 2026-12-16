@@ -173,7 +173,14 @@
       "offline": "Offline"
     },
     "clickToCycle": "Clique para alternar: ativo, superaquecido, online, offline",
-    "burnsOut": "Pode queimar após {{time}} (pior caso)"
+    "burnsOut": "Pode queimar após {{time}} (pior caso)",
+    "section": {
+      "fitting": "Fitting",
+      "skills": "Habilidades",
+      "items": "Itens e EFT",
+      "fittingSummary": "{{dps}} DPS · {{ehp}} PV ef.",
+      "itemsSummary": "Itens: {{count}}"
+    }
   },
   "apiErrors": {
     "scope_missing": "O canIfly não tem permissão para ler suas habilidades. Saia e entre novamente para concedê-la.",

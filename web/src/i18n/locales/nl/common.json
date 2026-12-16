@@ -173,7 +173,14 @@
       "offline": "Offline"
     },
     "clickToCycle": "Klik om te wisselen: actief, oververhit, online, offline",
-    "burnsOut": "Kan na {{time}} doorbranden (slechtste geval)"
+    "burnsOut": "Kan na {{time}} doorbranden (slechtste geval)",
+    "section": {
+      "fitting": "Fitting",
+      "skills": "Skills",
+      "items": "Items en EFT",
+      "fittingSummary": "{{dps}} DPS · {{ehp}} EHP",
+      "itemsSummary": "Items: {{count}}"
+    }
   },
   "apiErrors": {
     "scope_missing": "canIfly heeft geen toestemming om je skills te lezen. Log uit en weer in om die te geven.",

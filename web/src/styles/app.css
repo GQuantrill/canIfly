@@ -180,3 +180,14 @@ h3 { margin-top: 28px; }
 .boost-families legend { font-size: 0.85em; color: var(--text-secondary); padding: 0; }
 .boost-families label, .boost-ship label { display: flex; gap: 6px; align-items: center; font-size: 0.9em; }
 .boost-ship { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.fit-title { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 8px 0 12px; }
+.fit-title h2 { margin: 0; }
+.fit-title p { margin: 2px 0 0; }
+.fit-title-text { min-width: 0; }
+.fit-title-actions { margin: 0 0 0 auto; }
+.type-icon-lg { width: 48px; height: 48px; border-radius: 6px; background: var(--surface-well); }
+.panel { border: 1px solid var(--border); border-radius: 8px; background: var(--surface-raised); margin: 0 0 12px; }
+.panel-head { display: flex; align-items: baseline; gap: 12px; margin: 0; padding: 10px 14px; font-size: 1em; }
+.panel-summary { color: var(--text-secondary); font-weight: normal; font-size: 0.85em; }
+.panel-body { padding: 0 14px 14px; }
+.panel-body > .fit-head:first-child { margin-top: 0; }

@@ -173,7 +173,14 @@
       "offline": "Hors ligne"
     },
     "clickToCycle": "Cliquez pour changer : actif, surchauffé, en ligne, hors ligne",
-    "burnsOut": "Peut griller après {{time}} (au pire)"
+    "burnsOut": "Peut griller après {{time}} (au pire)",
+    "section": {
+      "fitting": "Fitting",
+      "skills": "Compétences",
+      "items": "Objets et EFT",
+      "fittingSummary": "{{dps}} DPS · {{ehp}} PV eff.",
+      "itemsSummary": "Objets : {{count}}"
+    }
   },
   "apiErrors": {
     "scope_missing": "canIfly n'a pas l'autorisation de lire vos compétences. Déconnectez-vous puis reconnectez-vous pour l'accorder.",

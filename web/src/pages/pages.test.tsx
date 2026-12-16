@@ -365,3 +365,19 @@ describe('skill group heading', () => {
     expect(screen.getByRole('button').textContent).toBe('▾ Armor (2)');
   });
 });
+
+describe('Panel', () => {
+  it('folds, keeps its summary visible and remembers the choice', async () => {
+    const { Panel } = await import('../components/Panel');
+    localStorage.removeItem('canifly.panels');
+    const { unmount } = render(<Panel id="t1" title="Fitting" summary="157 DPS"><p>body</p></Panel>);
+    expect(screen.getByText('body')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Fitting/ }));
+    expect(screen.queryByText('body')).toBeNull();
+    expect(screen.getByText('157 DPS')).toBeTruthy();
+    unmount();
+    render(<Panel id="t1" title="Fitting"><p>body</p></Panel>);
+    expect(screen.queryByText('body')).toBeNull();
+    expect(screen.getByRole('button', { name: /Fitting/ }).getAttribute('aria-expanded')).toBe('false');
+  });
+});

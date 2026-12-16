@@ -173,7 +173,14 @@
       "offline": "Offline"
     },
     "clickToCycle": "Click to switch: active, overheated, online, offline",
-    "burnsOut": "Can burn out after {{time}} (worst case)"
+    "burnsOut": "Can burn out after {{time}} (worst case)",
+    "section": {
+      "fitting": "Fitting",
+      "skills": "Skills",
+      "items": "Items and EFT",
+      "fittingSummary": "{{dps}} DPS · {{ehp}} EHP",
+      "itemsSummary": "Items: {{count}}"
+    }
   },
   "apiErrors": {
     "scope_missing": "canIfly doesn't have permission to read your skills. Log out and log in again to grant it.",

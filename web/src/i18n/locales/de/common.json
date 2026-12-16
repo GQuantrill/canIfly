@@ -173,7 +173,14 @@
       "offline": "Offline"
     },
     "clickToCycle": "Klicken zum Umschalten: aktiv, überhitzt, online, offline",
-    "burnsOut": "Kann nach {{time}} durchbrennen (schlimmster Fall)"
+    "burnsOut": "Kann nach {{time}} durchbrennen (schlimmster Fall)",
+    "section": {
+      "fitting": "Fitting",
+      "skills": "Skills",
+      "items": "Gegenstände und EFT",
+      "fittingSummary": "{{dps}} DPS · {{ehp}} EHP",
+      "itemsSummary": "Gegenstände: {{count}}"
+    }
   },
   "apiErrors": {
     "scope_missing": "canIfly darf deine Skills nicht lesen. Melde dich ab und wieder an, um es zu erlauben.",

@@ -15,6 +15,7 @@ import { EftForm } from './DoctrinePage';
 import { LabelInput } from '../components/LabelInput';
 import { FittingRing } from '../components/FittingRing';
 import { FitStats } from '../components/FitStats';
+import { Panel } from '../components/Panel';
 
 function GapTable({ gaps, alpha }: { gaps: Gap[]; alpha: boolean }) {
   const { t, i18n } = useTranslation();
@@ -53,7 +54,6 @@ function PilotStatus({ check }: { check: ApiState<FitCheck> }) {
   const beyondMin = c.missingRecommended.filter((g) => !c.missingMin.some((m) => m.skillId === g.skillId && m.need >= g.need));
   return (
     <section>
-      <p><StatusBadge badge={c} detail={false} /></p>
       {c.status === 'missing' && (
         <>
           <h4>{t('fit.missingMin', { time: formatDuration(t, c.minTrainSeconds) })}</h4>
@@ -192,7 +192,7 @@ function CopyButton({ text }: { text: string }) {
 }
 
 export function FitPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { fitId } = useParams();
   const navigate = useNavigate();
   const fit = useApi<FitDetail>(`/api/doctrines/fits/${fitId}`);
@@ -218,6 +218,7 @@ export function FitPage() {
   if (fit.error) return <main className="page"><ApiMessage code={fit.error} /><Link to="/">{t('doctrine.back')}</Link></main>;
   if (!fit.data) return <main className="page muted">{t('app.loading')}</main>;
   const f = fit.data;
+  const nf = (n: number) => new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 0 }).format(n);
   const canManage = doctrine.data?.canManage ?? false;
   const refresh = () => { fit.reload(); stats.reload(); check.reload(); };
 
@@ -248,13 +249,9 @@ export function FitPage() {
   return (
     <main className="page">
       <Link to={`/doctrines/${f.doctrineId}`} className="small">{doctrine.data?.name ?? t('doctrine.backToDoctrine')}</Link>
-      <div className="fit-head">
-        {f.layout
-          ? <FittingRing shipTypeId={f.ship.typeId} shipName={f.ship.name} layout={f.layout} missing={stats.data?.missing}
-              states={states} onCycle={(key) => cycleState(f.layout!, key)}
-              heat={Object.fromEntries((stats.data?.stats?.heat ?? []).map((h) => [h.key, h.seconds]))} />
-          : <img className="ship-render" alt="" src={shipRender(f.ship.typeId, 128)} />}
-        <div>
+      <div className="fit-title">
+        <img className="type-icon-lg" alt="" src={typeIcon(f.ship.typeId, 64)} />
+        <div className="fit-title-text">
           {mode === 'rename' ? (
             <form className="row" onSubmit={rename}>
               <input className="input" maxLength={100} aria-label={t('fit.name')} value={name} onChange={(e) => setName(e.target.value)} />
@@ -264,17 +261,18 @@ export function FitPage() {
             </form>
           ) : <h2>{f.name}</h2>}
           <p className="muted">{f.ship.name}{f.role && <> &middot; {f.role}</>}</p>
-          {canManage && mode === 'view' && (
-            <div className="row">
-              <button className="btn" onClick={() => { setName(f.name); setRole(f.role ?? ''); setMode('rename'); }}>{t('common.edit')}</button>
-              <button className="btn" onClick={() => setMode('replace')}>{t('fit.replace')}</button>
-              <ConfirmButton label={t('fit.delete')} confirmLabel={t('fit.confirmDelete')} onConfirm={remove} />
-            </div>
-          )}
-          {stats.error ? <ApiMessage code={stats.error} />
-            : <FitStats data={stats.data} skills={stats.data?.skills ?? statSkills} onSkills={setStatSkills}
-                boosts={boosts} onBoosts={setBoosts} statesChanged={Object.keys(states).length > 0} onResetStates={() => setStates({})} />}
         </div>
+        <div className="fit-title-status">
+          {check.data ? <StatusBadge badge={check.data} detail={false} />
+            : !check.error && <span className="muted small">{t('status.checking')}</span>}
+        </div>
+        {canManage && mode === 'view' && (
+          <div className="row fit-title-actions">
+            <button className="btn" onClick={() => { setName(f.name); setRole(f.role ?? ''); setMode('rename'); }}>{t('common.edit')}</button>
+            <button className="btn" onClick={() => setMode('replace')}>{t('fit.replace')}</button>
+            <ConfirmButton label={t('fit.delete')} confirmLabel={t('fit.confirmDelete')} onConfirm={remove} />
+          </div>
+        )}
       </div>
       <ApiMessage code={error} />
       {mode === 'replace' && (
@@ -285,15 +283,38 @@ export function FitPage() {
         </>
       )}
 
-      <h3>{t('fit.yourSkills')}</h3>
-      <PilotStatus check={check} />
+      <Panel id="fitting" title={t('fit.section.fitting')}
+        summary={stats.data?.stats && t('fit.section.fittingSummary', {
+          dps: nf(stats.data.stats.offense.weaponDps + stats.data.stats.offense.droneDps + stats.data.stats.offense.fighterDps),
+          ehp: nf(stats.data.stats.defense.ehp),
+        })}>
+      <div className="fit-head">
+        {f.layout
+          ? <FittingRing shipTypeId={f.ship.typeId} shipName={f.ship.name} layout={f.layout} missing={stats.data?.missing}
+              states={states} onCycle={(key) => cycleState(f.layout!, key)}
+              heat={Object.fromEntries((stats.data?.stats?.heat ?? []).map((h) => [h.key, h.seconds]))} />
+          : <img className="ship-render" alt="" src={shipRender(f.ship.typeId, 128)} />}
+        <div className="fit-head-main">
+          {stats.error ? <ApiMessage code={stats.error} />
+            : <FitStats data={stats.data} skills={stats.data?.skills ?? statSkills} onSkills={setStatSkills}
+                boosts={boosts} onBoosts={setBoosts} statesChanged={Object.keys(states).length > 0} onResetStates={() => setStates({})} />}
+        </div>
+      </div>
+      </Panel>
 
-      <h3>{t('fit.skills')}</h3>
-      {f.skills.length === 0 && !canManage ? <p className="muted">{t('fit.noSkills')}</p>
-        : <SkillTable key={f.updatedAt} fit={f} canManage={canManage} onSaved={refresh}
-          unmet={check.data ? new Set(check.data.missingMin.map((g) => g.skillId)) : null} />}
+      <Panel id="skills" title={t('fit.section.skills')}
+        summary={check.data && f.skills.length > 0 && t('fit.trainedOf', {
+          trained: f.skills.filter((s) => !check.data!.missingMin.some((g) => g.skillId === s.skillId)).length,
+          total: f.skills.length,
+        })}>
+        <PilotStatus check={check} />
+        <h4>{t('fit.skills')}</h4>
+        {f.skills.length === 0 && !canManage ? <p className="muted">{t('fit.noSkills')}</p>
+          : <SkillTable key={f.updatedAt} fit={f} canManage={canManage} onSaved={refresh}
+            unmet={check.data ? new Set(check.data.missingMin.map((g) => g.skillId)) : null} />}
+      </Panel>
 
-      <h3>{t('fit.items')}</h3>
+      <Panel id="items" title={t('fit.section.items')} defaultOpen={false} summary={t('fit.section.itemsSummary', { count: items.length })}>
       <ul className="item-list">
         {items.map((i) => (
           <li key={i.typeId}>
@@ -303,9 +324,10 @@ export function FitPage() {
         ))}
       </ul>
 
-      <h3>{t('fit.eft')}</h3>
+      <h4>{t('fit.eft')}</h4>
       <pre className="eft-view">{f.eft}</pre>
       <CopyButton text={f.eft} />
+      </Panel>
     </main>
   );
 }
