@@ -108,6 +108,9 @@ h3 { margin-top: 28px; }
 .warn-box ul { margin: 4px 0; padding-left: 18px; }
 .badge-omega { color: var(--accent-violet); border-color: var(--accent-violet); margin-left: 6px; }
 .history { list-style: none; padding: 0; }
-.history li { padding: 6px 0; border-top: 1px solid var(--border); }
+.history > li { padding: 6px 0; border-top: 1px solid var(--border); }
 .history ul { margin: 2px 0 0; padding-left: 18px; }
 .kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; }
+.skill-group th { padding-top: 12px; }
+.skill-group-toggle { background: none; border: 0; padding: 0; color: var(--text-bright); font: inherit; font-weight: 600; cursor: pointer; }
+.skill-group-toggle:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }

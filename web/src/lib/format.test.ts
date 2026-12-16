@@ -17,3 +17,17 @@ describe('formatDuration', () => {
     expect([0, 1, 5, 9].map(levelLabel)).toEqual(['0', 'I', 'V', 'V']);
   });
 });
+
+import { groupSkills } from './skills';
+
+describe('groupSkills', () => {
+  const s = (name: string, group: string) => ({ skillId: name.length, name, group, required: 1, min: 1, recommended: null });
+  it('groups by game-data group, A-Z, unknown group last', () => {
+    const out = groupSkills([s('Light Drone Operation', 'Drones'), s('Gunnery', 'Gunnery'), s('Odd', ''), s('Drones', 'Drones')]);
+    expect(out.map(([g, list]) => [g, list.map((x) => x.name)])).toEqual([
+      ['Drones', ['Drones', 'Light Drone Operation']],
+      ['Gunnery', ['Gunnery']],
+      ['', ['Odd']],
+    ]);
+  });
+});

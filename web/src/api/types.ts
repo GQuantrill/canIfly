@@ -18,7 +18,15 @@ export interface DoctrineSummary {
 
 export interface FitItem { typeId: number; name: string; categoryId: number; qty: number; countsForSkills: boolean }
 
-export interface SkillLevel { skillId: number; name: string; required: number; min: number; recommended: number | null }
+export interface SkillLevel {
+  skillId: number;
+  name: string;
+  /** The skill's group in game data (Drones, Gunnery...); '' if unknown. */
+  group: string;
+  required: number;
+  min: number;
+  recommended: number | null;
+}
 
 export interface FitDetail {
   id: number;

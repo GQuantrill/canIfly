@@ -140,7 +140,8 @@
     "skills": "Skills für dieses Fitting",
     "noSkills": "Dieses Fitting braucht keine Skills.",
     "items": "Gegenstände",
-    "alphaNote": "Du scheinst ein Alpha-Klon zu sein: Trainingszeiten gelten für Alpha-Geschwindigkeit (halb so schnell wie Omega), und mit Omega markierte Skills sind über dem Alpha-Limit nicht nutzbar."
+    "alphaNote": "Du scheinst ein Alpha-Klon zu sein: Trainingszeiten gelten für Alpha-Geschwindigkeit (halb so schnell wie Omega), und mit Omega markierte Skills sind über dem Alpha-Limit nicht nutzbar.",
+    "otherSkills": "Sonstige"
   },
   "apiErrors": {
     "scope_missing": "canIfly darf deine Skills nicht lesen. Melde dich ab und wieder an, um es zu erlauben.",

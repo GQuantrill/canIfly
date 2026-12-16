@@ -140,7 +140,8 @@
     "skills": "Habilidades para este fit",
     "noSkills": "Este fit não exige habilidades.",
     "items": "Itens",
-    "alphaNote": "Você parece ser um clone alfa: os tempos de treino estão na velocidade alfa (metade do Omega), e habilidades marcadas como Omega não podem ser usadas acima do limite alfa."
+    "alphaNote": "Você parece ser um clone alfa: os tempos de treino estão na velocidade alfa (metade do Omega), e habilidades marcadas como Omega não podem ser usadas acima do limite alfa.",
+    "otherSkills": "Outras"
   },
   "apiErrors": {
     "scope_missing": "O canIfly não tem permissão para ler suas habilidades. Saia e entre novamente para concedê-la.",
