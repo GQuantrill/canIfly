@@ -11,7 +11,7 @@ import { getInstalledSde } from '../services/sde/update.js';
 import { EftError, MAX_EFT_CHARS } from '../services/fits/eft.js';
 import { FitError, resolveEft, type ResolvedFit } from '../services/fits/resolve.js';
 import { getPilotSkills, EsiError, type PilotSkills } from '../services/pilotSkills.js';
-import { checkFits, skillNames } from '../services/fitCheck.js';
+import { checkFits, skillLabels, skillNames } from '../services/fitCheck.js';
 import { orgNames } from '../services/orgNames.js';
 import { esiLimiter } from '../middleware/rateLimits.js';
 import { EsiBackoffError } from '../utils/esi.js';
@@ -427,8 +427,9 @@ doctrinesRouter.get('/fits/:fitId(\\d+)/check', esiLimiter, async (req, res) => 
   const pilot = await pilotSkillsOr(res);
   if (!pilot) return;
   const ch = (await checkFits([f.fitId], pilot)).get(f.fitId)!;
-  const names = await skillNames([...ch.missingMin, ...ch.missingRecommended].map((g) => g.skillId));
-  const named = <T extends { skillId: number }>(gs: T[]) => gs.map((g) => ({ ...g, name: names.get(g.skillId) ?? `#${g.skillId}` }));
+  const labels = await skillLabels([...ch.missingMin, ...ch.missingRecommended].map((g) => g.skillId));
+  const named = <T extends { skillId: number }>(gs: T[]) => gs.map((g) => ({
+    ...g, name: labels.get(g.skillId)?.name ?? `#${g.skillId}`, group: labels.get(g.skillId)?.group ?? '' }));
   res.json({
     ...ch,
     missingMin: named(ch.missingMin),

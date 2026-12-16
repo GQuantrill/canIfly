@@ -3,35 +3,40 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import type { DoctrineDetail, FitCheck, FitDetail, Gap, SkillLevel } from '../api/types';
-import { groupSkills } from '../lib/skills';
+import { groupSkills, useCollapsed } from '../lib/skills';
 import { useApi, errorCode } from '../lib/useApi';
 import { formatDuration, levelLabel, shipRender, typeIcon } from '../lib/format';
 import { StatusBadge } from '../components/StatusBadge';
 import { ApiMessage } from '../components/ApiMessage';
 import { ConfirmButton } from '../components/ConfirmButton';
+import { SkillGroupHeader } from '../components/SkillGroup';
 import { EftForm } from './DoctrinePage';
 
 function GapTable({ gaps, alpha }: { gaps: Gap[]; alpha: boolean }) {
   const { t, i18n } = useTranslation();
+  const { isOpen, toggle } = useCollapsed();
   return (
     <table className="table">
       <thead>
         <tr><th>{t('fit.skill')}</th><th>{t('fit.you')}</th><th>{t('fit.need')}</th><th>{t('fit.trainTime')}</th><th>{t('fit.queue')}</th></tr>
       </thead>
-      <tbody>
-        {gaps.map((g) => (
-          <tr key={g.skillId}>
-            <td>
-              {g.name}{!g.injected && <span className="muted small"> ({t('fit.notInjected')})</span>}
-              {alpha && g.needsOmega && <span className="badge badge-omega">{t('status.omega')}</span>}
-            </td>
-            <td>{levelLabel(g.have)}</td>
-            <td>{levelLabel(g.need)}</td>
-            <td>{formatDuration(t, g.trainSeconds)}</td>
-            <td className="small">{g.queuedFinish ? new Date(g.queuedFinish).toLocaleString(i18n.resolvedLanguage) : ''}</td>
-          </tr>
-        ))}
-      </tbody>
+      {groupSkills(gaps).map(([group, list]) => (
+        <tbody key={group}>
+          <SkillGroupHeader group={group} count={list.length} open={isOpen(group)} columns={5} onToggle={() => toggle(group)} />
+          {isOpen(group) && list.map((g) => (
+            <tr key={g.skillId}>
+              <td>
+                {g.name}{!g.injected && <span className="muted small"> ({t('fit.notInjected')})</span>}
+                {alpha && g.needsOmega && <span className="badge badge-omega">{t('status.omega')}</span>}
+              </td>
+              <td>{levelLabel(g.have)}</td>
+              <td>{levelLabel(g.need)}</td>
+              <td>{formatDuration(t, g.trainSeconds)}</td>
+              <td className="small">{g.queuedFinish ? new Date(g.queuedFinish).toLocaleString(i18n.resolvedLanguage) : ''}</td>
+            </tr>
+          ))}
+        </tbody>
+      ))}
     </table>
   );
 }
@@ -74,13 +79,7 @@ function SkillTable({ fit, canManage, onSaved }: { fit: FitDetail; canManage: bo
   const [pick, setPick] = useState('');
   const [error, setError] = useState<string | null>(null);
   const skillList = useApi<{ skills: { id: number; name: string; group: string }[] }>(draft ? '/api/fits/skills' : null);
-  // Groups the pilot folded away; all open by default.
-  const [closed, setClosed] = useState<Set<string>>(new Set());
-  const toggle = (g: string) => setClosed((c) => {
-    const next = new Set(c);
-    if (next.has(g)) next.delete(g); else next.add(g);
-    return next;
-  });
+  const { isOpen, toggle } = useCollapsed();
 
   const rows = [...fit.skills, ...added];
   const groups = groupSkills(rows);
@@ -118,17 +117,10 @@ function SkillTable({ fit, canManage, onSaved }: { fit: FitDetail; canManage: bo
           <tr><th>{t('fit.skill')}</th><th>{t('fit.minimum')}</th><th>{t('fit.recommended')}</th></tr>
         </thead>
         {groups.map(([group, skills]) => {
-          const open = !closed.has(group);
+          const open = isOpen(group);
           return (
             <tbody key={group}>
-              <tr className="skill-group">
-                <th colSpan={3}>
-                  <button type="button" className="skill-group-toggle" aria-expanded={open} onClick={() => toggle(group)}>
-                    <span aria-hidden="true">{open ? '\u25be' : '\u25b8'}</span> {group || t('fit.otherSkills')}
-                    <span className="muted small"> ({skills.length})</span>
-                  </button>
-                </th>
-              </tr>
+              <SkillGroupHeader group={group} count={skills.length} open={open} columns={3} onToggle={() => toggle(group)} />
               {open && skills.map((s) => {
                 const v = value(s);
                 return (

@@ -36,3 +36,13 @@ export async function skillNames(ids: number[]): Promise<Map<number, string>> {
     `SELECT id, name FROM sde_types WHERE id = ANY($1::int[])`, [[...new Set(ids)]]);
   return new Map(rows.map((r) => [r.id, r.name]));
 }
+
+/** Skill names and game-data groups (Drones, Gunnery...; '' if unknown). */
+export async function skillLabels(ids: number[]): Promise<Map<number, { name: string; group: string }>> {
+  if (ids.length === 0) return new Map();
+  const { rows } = await db.query<{ id: number; name: string; group: string }>(
+    `SELECT t.id, t.name, COALESCE(g.name, '') AS "group"
+       FROM sde_types t LEFT JOIN sde_groups g ON g.id = t.group_id
+      WHERE t.id = ANY($1::int[])`, [[...new Set(ids)]]);
+  return new Map(rows.map((r) => [r.id, { name: r.name, group: r.group }]));
+}
