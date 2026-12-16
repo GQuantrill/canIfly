@@ -1,18 +1,18 @@
 {
   "app": {
-    "tagline": "查看你能驾驶哪些学说配置，以及其余配置还需要训练什么。",
+    "tagline": "查看你能驾驶哪些制式装配，以及其余配置还需要训练什么。",
     "loading": "加载中...",
     "notFound": "页面未找到。",
     "language": "语言"
   },
   "nav": {
-    "doctrines": "学说",
+    "doctrines": "制式",
     "admin": "管理",
     "logout": "退出登录"
   },
   "landing": {
     "login": "使用 EVE Online 登录",
-    "why": "canIfly 会在你的许可下读取角色技能，并与你所在军团和联盟的学说配置进行比较。"
+    "why": "canIfly 会在你的许可下读取角色技能，并与你所在军团和联盟的制式装配进行比较。"
   },
   "errors": {
     "not_permitted": "本站仅限特定军团和联盟使用，你的角色不属于其中任何一个。",
@@ -21,11 +21,11 @@
     "sso_failed": "EVE 登录未完成。请重试。"
   },
   "doctrines": {
-    "title": "学说",
-    "empty": "你的军团或联盟还没有添加任何学说。",
+    "title": "制式",
+    "empty": "你的军团或联盟还没有添加任何制式。",
     "noOrg": "无法读取你角色的军团。请退出后重新登录。",
-    "newName": "新学说名称",
-    "create": "创建学说",
+    "newName": "新制式名称",
+    "create": "创建制式",
     "fitCount": "装配：{{count}}",
     "corp": "军团",
     "alliance": "联盟"
@@ -39,8 +39,8 @@
     "lastLogin": "上次登录",
     "siteAdmin": "站点管理员",
     "blocked": "已封禁",
-    "managers": "学说管理员",
-    "managersHint": "学说管理员负责添加和编辑某个军团或联盟的学说。请使用 EVE ID。",
+    "managers": "制式管理员",
+    "managersHint": "制式管理员负责添加和编辑某个军团或联盟的制式。请使用 EVE ID。",
     "orgKind": "类型",
     "orgId": "军团或联盟 ID",
     "characterId": "角色 ID",
@@ -92,14 +92,14 @@
     "edit": "编辑"
   },
   "doctrine": {
-    "back": "全部学说",
-    "backToDoctrine": "返回学说",
-    "name": "学说名称",
+    "back": "全部制式",
+    "backToDoctrine": "返回制式",
+    "name": "制式名称",
     "description": "说明",
-    "delete": "删除学说",
+    "delete": "删除制式",
     "confirmDelete": "删除它及其全部装配？",
     "fits": "装配",
-    "noFits": "此学说还没有装配。",
+    "noFits": "此制式还没有装配。",
     "addFit": "添加装配",
     "addFitButton": "添加装配"
   },
@@ -155,9 +155,9 @@
     "not_a_ship": "第一行写的不是舰船。",
     "unknown_lines": "有些行无法识别。",
     "name_taken": "该名称已被使用。",
-    "too_many_doctrines": "此组织的学说过多。",
-    "too_many_fits": "此学说的装配过多。",
-    "not_manager": "你不是此组织学说的管理员。",
+    "too_many_doctrines": "此组织的制式过多。",
+    "too_many_fits": "此制式的装配过多。",
+    "not_manager": "你不是此组织制式的管理员。",
     "not_found": "未找到，或你无权查看。",
     "below_required": "最低等级不能低于装配物品的需求。",
     "recommended_below_min": "推荐等级不能低于最低等级。",
@@ -171,9 +171,9 @@
     "empty": "暂无更改。",
     "levelsKey": "技能等级显示为 最低 / 推荐。",
     "system": "canIfly",
-    "doctrine_create": "创建了学说 {{name}}",
-    "doctrine_update": "编辑了学说",
-    "doctrine_delete": "删除了学说 {{name}}",
+    "doctrine_create": "创建了制式 {{name}}",
+    "doctrine_update": "编辑了制式",
+    "doctrine_delete": "删除了制式 {{name}}",
     "fit_create": "添加了装配 {{name}}（{{ship}}）",
     "fit_update": "修改了装配 {{fit}}",
     "fit_delete": "删除了装配 {{fit}}",

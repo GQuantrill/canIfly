@@ -1,6 +1,6 @@
 {
   "app": {
-    "tagline": "Voyez quels fits de doctrine vous pouvez piloter, et ce qu'il vous reste à entraîner pour les autres.",
+    "tagline": "Voyez quels fittings de doctrine vous pouvez piloter, et ce qu'il vous reste à entraîner pour les autres.",
     "loading": "Chargement...",
     "notFound": "Page introuvable.",
     "language": "Langue"
@@ -12,7 +12,7 @@
   },
   "landing": {
     "login": "Se connecter avec EVE Online",
-    "why": "canIfly lit les compétences de votre personnage, avec votre accord, et les compare aux fits de doctrine de votre corporation et de votre alliance."
+    "why": "canIfly lit les compétences de votre personnage, avec votre accord, et les compare aux fittings de doctrine de votre corporation et de votre alliance."
   },
   "errors": {
     "not_permitted": "Ce site est réservé à certaines corporations et alliances, et votre personnage n'en fait pas partie.",

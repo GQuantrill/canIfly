@@ -15,7 +15,7 @@
     "why": "canIfly leest met jouw toestemming de skills van je character en vergelijkt ze met de doctrine-fits van je corporation en alliance."
   },
   "errors": {
-    "not_permitted": "Deze site is beperkt tot bepaalde corporations en alliances, en je character hoort bij geen van beide.",
+    "not_permitted": "Deze site is beperkt tot bepaalde corporations en alliances, en je character hoort bij geen daarvan.",
     "blocked": "Dit character is geblokkeerd op deze site.",
     "esi_unavailable": "De EVE-servers gaven geen antwoord. Probeer het over een minuut opnieuw.",
     "sso_failed": "De EVE-login is niet voltooid. Probeer het opnieuw."
@@ -23,12 +23,12 @@
   "doctrines": {
     "title": "Doctrines",
     "empty": "Er zijn nog geen doctrines toegevoegd voor je corporation of alliance.",
-    "noOrg": "De corporation van je personage kon niet worden gelezen. Log uit en weer in.",
+    "noOrg": "De corporation van je character kon niet worden gelezen. Log uit en weer in.",
     "newName": "Naam van de nieuwe doctrine",
     "create": "Doctrine aanmaken",
     "fitCount": "Fits: {{count}}",
     "corp": "Corporation",
-    "alliance": "Alliantie"
+    "alliance": "Alliance"
   },
   "admin": {
     "title": "Beheer",
@@ -123,7 +123,7 @@
     "omegaNote": "Trainingstijden gelden voor Omega met je huidige attributen.",
     "minimum": "Minimum",
     "recommended": "Aanbevolen",
-    "addedByManager": "toegevoegd door een manager",
+    "addedByManager": "toegevoegd door een beheerder",
     "editLevels": "Niveaus bewerken",
     "levelsHint": "Het minimum kan niet lager zijn dan wat de items van de fit nodig hebben. Zet het minimum van een toegevoegde skill op 0 en wis de aanbeveling om hem te verwijderen.",
     "addSkill": "Skill op naam toevoegen",
