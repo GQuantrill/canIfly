@@ -29,7 +29,11 @@
     "create": "Crear doctrina",
     "fitCount": "Fits: {{count}}",
     "corp": "Corporación",
-    "alliance": "Alianza"
+    "alliance": "Alianza",
+    "search": "Buscar doctrinas, naves, clases, roles",
+    "noMatches": "Ninguna doctrina coincide con tu búsqueda.",
+    "showFits": "Mostrar los fits de {{name}}",
+    "canFlyCount": "Puedes volar {{flyable}} de {{total}}"
   },
   "admin": {
     "title": "Admin",

@@ -5,7 +5,11 @@ export type FitStatus = 'can_fly' | 'min_only' | 'missing';
 
 export interface OrgInfo { kind: OrgKind; id: number; name: string | null; canManage: boolean }
 
-export interface FitSummary { id: number; name: string; role: string | null; shipTypeId: number; shipName: string }
+export interface FitSummary {
+  id: number; name: string; role: string | null; shipTypeId: number; shipName: string;
+  /** The ship's class (Heavy Assault Cruiser...), '' if unknown. Only in the doctrine list. */
+  shipGroup?: string;
+}
 
 export interface DoctrineSummary {
   id: number;

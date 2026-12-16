@@ -216,3 +216,4 @@ button.char-dot { cursor: pointer; }
 .char-menu-body .char-name { flex: 1; }
 .notice { display: flex; align-items: center; gap: 12px; padding-top: 8px; padding-bottom: 8px; }
 .notice-ok { color: var(--success); }
+.doctrine-search { width: 100%; max-width: 420px; margin-bottom: 12px; }

@@ -29,7 +29,11 @@
     "create": "ドクトリンを作成",
     "fitCount": "フィッティング: {{count}}",
     "corp": "コーポレーション",
-    "alliance": "アライアンス"
+    "alliance": "アライアンス",
+    "search": "ドクトリン、艦船、艦種、ロールを検索",
+    "noMatches": "検索に一致するドクトリンはありません。",
+    "showFits": "{{name}} のフィットを表示",
+    "canFlyCount": "搭乗可能 {{flyable}} / {{total}}"
   },
   "admin": {
     "title": "管理",

@@ -86,7 +86,7 @@ describe.skipIf(!dbReady)('doctrine routes (integration)', () => {
 
     const list = await as(member).get('/api/doctrines');
     expect(list.body.doctrines.map((d: { name: string }) => d.name)).toEqual(['Alliance Rifters', 'Corp Rifters']);
-    expect(list.body.doctrines[1].fits).toEqual([{ id: expect.any(Number), name: 'Fleet Rifter', role: null, shipTypeId: 587, shipName: 'Rifter' }]);
+    expect(list.body.doctrines[1].fits).toEqual([{ id: expect.any(Number), name: 'Fleet Rifter', role: null, shipTypeId: 587, shipName: 'Rifter', shipGroup: 'Frigate' }]);
     expect(list.body.orgs.every((o: { canManage: boolean }) => !o.canManage)).toBe(true);
     expect(list.body.orgs.map((o: { name: string }) => o.name).sort()).toEqual([`Org ${CORP}`, `Org ${ALLIANCE}`]);
 

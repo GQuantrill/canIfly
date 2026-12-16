@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeAll } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import i18n from '../i18n';
@@ -12,6 +12,11 @@ const rm = (typeId: number, name: string) => ({ typeId, name, key: `${typeId}.0`
 
 
 beforeAll(async () => { await i18n.changeLanguage('en'); });
+// Folds are remembered in localStorage: every test starts from the defaults.
+beforeEach(() => { localStorage.clear(); });
+
+// Doctrine cards on the list start folded: open one by its name.
+const openDoctrine = async (name: string) => fireEvent.click(await screen.findByRole('button', { name: `Show the fits of ${name}` }));
 
 // Answers fetch() from a path -> body table, as the server would.
 function mockApi(routes: Record<string, unknown>) {
@@ -80,6 +85,9 @@ describe('Doctrines page', () => {
     render(<MemoryRouter><Routes><Route path="/" element={<Doctrines />} /></Routes></MemoryRouter>);
     expect(await screen.findByText('Test Corp')).toBeTruthy();
     expect(screen.getByText('Alliance 99000001')).toBeTruthy(); // no name from ESI
+    expect(screen.queryByText('Fleet Rifter')).toBeNull(); // folded: name and counts only
+    expect(await screen.findByText('Can fly 1 of 1')).toBeTruthy();
+    await openDoctrine('Rifters');
     expect(screen.getByText('Fleet Rifter').getAttribute('href')).toBe('/fits/7');
     expect(await screen.findByText('Can fly')).toBeTruthy();
     expect(screen.getAllByPlaceholderText('New doctrine name')).toHaveLength(1); // only the managed org
@@ -93,6 +101,34 @@ describe('Doctrines page', () => {
     render(<MemoryRouter><Doctrines /></MemoryRouter>);
     expect(await screen.findByText(/permission to read your skills/)).toBeTruthy();
     expect(screen.queryByText('Unknown')).toBeNull();
+  });
+});
+
+describe('doctrine search', () => {
+  it('finds fits by ship class across doctrines, opened, and says when nothing matches', async () => {
+    const fit = (id: number, name: string, shipName: string, shipGroup: string) => ({ id, name, role: null, shipTypeId: 587, shipName, shipGroup });
+    mockApi({
+      '/api/doctrines': {
+        orgs: [{ kind: 'corp', id: 1, name: 'C', canManage: false }],
+        doctrines: [
+          { id: 1, orgKind: 'corp', orgId: 1, name: 'Ferox Fleet', description: '', category: null,
+            fits: [fit(1, 'Mainline', 'Ferox', 'Combat Battlecruiser'), fit(2, 'Scimi', 'Scimitar', 'Logistics')] },
+          { id: 2, orgKind: 'corp', orgId: 1, name: 'Nani', description: '', category: null, fits: [fit(3, 'Huggin', 'Huginn', 'Recon Ship')] },
+        ],
+      },
+      '/api/doctrines/check': { fits: {}, fetchedAt: 'x', error: null, characters: [] },
+    });
+    render(<MemoryRouter><Doctrines /></MemoryRouter>);
+    const box = await screen.findByLabelText('Search doctrines, ships, classes, roles');
+    fireEvent.change(box, { target: { value: 'logistics' } });
+    expect(screen.getByText('Scimi')).toBeTruthy();
+    expect(screen.queryByText('Mainline')).toBeNull();
+    expect(screen.queryByText('Nani')).toBeNull();
+    fireEvent.change(box, { target: { value: 'nothing like it' } });
+    expect(screen.getByText('No doctrines match your search.')).toBeTruthy();
+    fireEvent.change(box, { target: { value: '' } });
+    expect(screen.getByText('Nani')).toBeTruthy();
+    expect(screen.queryByText('Scimi')).toBeNull(); // folded again
   });
 });
 
@@ -171,6 +207,7 @@ describe('doctrine roles', () => {
       '/api/doctrines/check': { fits: {}, fetchedAt: 'x', error: null, characters: [] },
     });
     render(<MemoryRouter><Doctrines /></MemoryRouter>);
+    await openDoctrine('NANI');
     await screen.findByText('Naga');
     expect(screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)).toEqual(['\u25be DPS (1)', '\u25be Logi (1)', '\u25be No role (1)']);
   });
@@ -185,6 +222,7 @@ describe('doctrine roles', () => {
       '/api/doctrines/check': { fits: {}, fetchedAt: 'x', error: null, characters: [] },
     });
     render(<MemoryRouter><Doctrines /></MemoryRouter>);
+    await openDoctrine('D');
     await screen.findByText('F');
     expect(screen.queryAllByRole('heading', { level: 4 })).toHaveLength(0);
   });

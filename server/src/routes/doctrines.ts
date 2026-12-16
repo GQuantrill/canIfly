@@ -145,12 +145,14 @@ doctrinesRouter.get('/', async (_req, res) => {
   const { rows } = await db.query(
     `SELECT d.id, d.org_kind AS "orgKind", d.org_id::float8 AS "orgId", d.name, d.description, d.category, d.updated_at AS "updatedAt",
             COALESCE(json_agg(json_build_object('id', f.id, 'name', f.name, 'role', f.role, 'shipTypeId', f.ship_type_id,
-                     'shipName', COALESCE(t.name, '#' || f.ship_type_id)) ORDER BY f.role NULLS LAST, f.name)
+                     'shipName', COALESCE(t.name, '#' || f.ship_type_id), 'shipGroup', COALESCE(g.name, ''))
+                     ORDER BY f.role NULLS LAST, f.name)
                      FILTER (WHERE f.id IS NOT NULL), '[]') AS fits
        FROM doctrines d
        JOIN unnest($1::text[], $2::bigint[]) AS o(kind, id) ON o.kind = d.org_kind AND o.id = d.org_id
        LEFT JOIN fits f ON f.doctrine_id = d.id
        LEFT JOIN sde_types t ON t.id = f.ship_type_id
+       LEFT JOIN sde_groups g ON g.id = t.group_id
       GROUP BY d.id ORDER BY d.category NULLS LAST, d.name`,
     [kinds, ids],
   );

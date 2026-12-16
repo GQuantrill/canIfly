@@ -29,7 +29,11 @@
     "create": "创建制式",
     "fitCount": "装配：{{count}}",
     "corp": "军团",
-    "alliance": "联盟"
+    "alliance": "联盟",
+    "search": "搜索舰队配置、舰船、舰级、职责",
+    "noMatches": "没有符合搜索条件的配置。",
+    "showFits": "显示 {{name}} 的装配",
+    "canFlyCount": "可驾驶 {{flyable}} / {{total}}"
   },
   "admin": {
     "title": "管理",

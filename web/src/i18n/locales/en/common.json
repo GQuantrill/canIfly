@@ -29,7 +29,11 @@
     "create": "Create doctrine",
     "fitCount": "Fits: {{count}}",
     "corp": "Corporation",
-    "alliance": "Alliance"
+    "alliance": "Alliance",
+    "search": "Search doctrines, ships, classes, roles",
+    "noMatches": "No doctrines match your search.",
+    "showFits": "Show the fits of {{name}}",
+    "canFlyCount": "Can fly {{flyable}} of {{total}}"
   },
   "admin": {
     "title": "Admin",

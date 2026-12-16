@@ -36,8 +36,12 @@ function writeFolded(scope: string, folded: Set<string>) {
  * browser per scope ('skills' = a fit's full list, 'gaps' = missing skills),
  * so folding a group in the full list never hides skills a pilot is missing.
  * 'roles' and 'groups' fold fit roles and doctrine groups, keyed per doctrine/org.
+ * 'doctrines' (the list's doctrine cards) starts folded: what's stored there
+ * is the cards opened, not the ones folded.
  */
-export function useCollapsed(scope: 'skills' | 'gaps' | 'roles' | 'groups') {
+export function useCollapsed(scope: 'skills' | 'gaps' | 'roles' | 'groups' | 'doctrines') {
+  const startOpen = scope !== 'doctrines';
+  // Keys whose state differs from the start state.
   const [closed, setClosed] = useState<Set<string>>(() => readFolded(scope));
   const toggle = (g: string) => setClosed((c) => {
     const next = new Set(c);
@@ -45,5 +49,5 @@ export function useCollapsed(scope: 'skills' | 'gaps' | 'roles' | 'groups') {
     writeFolded(scope, next);
     return next;
   });
-  return { isOpen: (g: string) => !closed.has(g), toggle };
+  return { isOpen: (g: string) => startOpen !== closed.has(g), toggle };
 }

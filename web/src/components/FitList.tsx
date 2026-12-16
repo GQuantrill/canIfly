@@ -10,7 +10,7 @@ import { FoldHeading } from './FoldHeading';
 import { useCollapsed } from '../lib/skills';
 
 /** A doctrine's fits, under role headings when any fit has a role. */
-export function FitList({ fits, badges, checking, showBadges, foldKey, check }: {
+export function FitList({ fits, badges, checking, showBadges, foldKey, check, forceOpen = false }: {
   fits: FitSummary[];
   /** Keeps folded roles apart per doctrine. */
   foldKey: string;
@@ -19,6 +19,8 @@ export function FitList({ fits, badges, checking, showBadges, foldKey, check }: 
   showBadges: boolean;
   /** The account-wide check: with more than one character, each gets a dot per fit. */
   check?: CheckResponse | null;
+  /** Show every role open (search results), whatever was folded. */
+  forceOpen?: boolean;
 }) {
   const many = (check?.characters.length ?? 0) > 1;
   const { t } = useTranslation();
@@ -30,8 +32,8 @@ export function FitList({ fits, badges, checking, showBadges, foldKey, check }: 
       {groups.map(([role, list]) => (
         <div key={role ?? ''} className="role-group">
           {headed && <FoldHeading className="role-head" label={role ?? t('fit.noRole')} count={list.length}
-            open={isOpen(`${foldKey}:${role ?? ''}`)} onToggle={() => toggle(`${foldKey}:${role ?? ''}`)} />}
-          {(!headed || isOpen(`${foldKey}:${role ?? ''}`)) && <ul className="fit-list">
+            open={forceOpen || isOpen(`${foldKey}:${role ?? ''}`)} onToggle={() => toggle(`${foldKey}:${role ?? ''}`)} />}
+          {(!headed || forceOpen || isOpen(`${foldKey}:${role ?? ''}`)) && <ul className="fit-list">
             {list.map((f) => (
               <li key={f.id}>
                 <img className="type-icon" alt="" loading="lazy" src={typeIcon(f.shipTypeId)} />

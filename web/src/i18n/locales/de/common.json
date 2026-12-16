@@ -29,7 +29,11 @@
     "create": "Doktrin erstellen",
     "fitCount": "Fittings: {{count}}",
     "corp": "Corporation",
-    "alliance": "Allianz"
+    "alliance": "Allianz",
+    "search": "Doktrinen, Schiffe, Klassen, Rollen suchen",
+    "noMatches": "Keine Doktrin passt zu deiner Suche.",
+    "showFits": "Fits von {{name}} anzeigen",
+    "canFlyCount": "Fliegbar: {{flyable}} von {{total}}"
   },
   "admin": {
     "title": "Admin",

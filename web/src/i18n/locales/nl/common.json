@@ -29,7 +29,11 @@
     "create": "Doctrine aanmaken",
     "fitCount": "Fits: {{count}}",
     "corp": "Corporation",
-    "alliance": "Alliance"
+    "alliance": "Alliance",
+    "search": "Zoek doctrines, schepen, klassen, rollen",
+    "noMatches": "Geen doctrines gevonden voor je zoekopdracht.",
+    "showFits": "Toon de fits van {{name}}",
+    "canFlyCount": "Kan {{flyable}} van {{total}} vliegen"
   },
   "admin": {
     "title": "Beheer",
