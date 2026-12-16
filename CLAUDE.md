@@ -52,6 +52,7 @@ server/   Express 4 + pg, TypeScript (NodeNext ESM, .js import suffixes)
   src/routes/fits.ts    POST /api/fits/parse (EFT -> items + minimum skills)
   src/routes/doctrines.ts  doctrine + fit CRUD, skill levels (org-checked)
   src/services/doctrines.ts  mergeSkillLevels, fit detail, recomputeAllFits
+  src/services/pilotSkills.ts, skillCheck.ts, fitCheck.ts  ESI skills, math, fit checks
   src/services/access.ts  login gate, managedOrgs(), memberOrgs()
   src/services/sde/     SDE: parse (pure JSONL parsers), importer (one-transaction
                         replace), zip (download/stream), update (lock, version
@@ -138,10 +139,20 @@ none is reachable (CANIFLY_TEST_DB=skip to skip the DB suites). Server gate is
    doctrines per org, 50 fits per doctrine.
 4. **Manager UI**: org managers create doctrines, paste fits, review computed
    minimum skills, set recommended levels. Routes check managedOrgs().
-5. **Pilot skills**: GET /characters/{id}/skills/ via getValidToken(userId,
-   [SCOPE.skills]); cache per character (ESI caches 120s; keep a short server
-   cache, and remember nexum's three instances share one IP's ESI error limit).
-   Skill queue optional (SCOPE.skillQueue) for "trained by" dates.
+5. **Pilot skills: DONE (server).** services/pilotSkills.ts fetches skills,
+   attributes and (if granted) the skill queue from ESI for the user's OWN
+   character; cached per character for ESI's Expires (30s..5min), one shared
+   in-flight fetch per character. utils/esi.ts tracks ESI's error limit for
+   the whole process and fails fast (EsiBackoffError -> 503 esi_busy) instead
+   of sending. services/skillCheck.ts (pure): SP table 250/1415/8000/45255/
+   256000 x rank, SP/min = primary + secondary/2 (omega rate), checkFit()
+   on ACTIVE levels -> status can_fly | min_only | missing, gaps with train
+   seconds from current SP and queue finish dates. Routes: GET
+   /api/doctrines/check (badges for every visible fit; no ESI call when there
+   are none) and GET /api/doctrines/fits/:fitId/check (named gaps), both on
+   esiLimiter. Errors: 409 scope_missing / relogin_needed (TokenInvalidError),
+   503 esi_busy, 502 esi_unavailable. Not modelled: alpha training speed,
+   implants/boosters on attributes beyond what ESI reports.
 6. **Pilot UI**: doctrine list with can-fly / min-only / missing badges per fit;
    fit page listing missing skills and total training time; ship renders from
    images.evetech.net (already allowed in the CSP).

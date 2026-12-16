@@ -4,7 +4,7 @@ import { db } from '../db.js';
 import { config } from '../config.js';
 import { encryptToken } from '../utils/tokenCrypto.js';
 import { verifyEveAccessToken } from '../utils/eveJwt.js';
-import { esiFetch, ESI_BASE } from '../utils/esi.js';
+import { esiFetch, ESI_BASE, EsiBackoffError } from '../utils/esi.js';
 import { LOGIN_SCOPES, scopesFromAccessToken } from '../utils/scopes.js';
 import { createLogger } from '../utils/logger.js';
 import { isLoginPermitted, managedOrgs } from '../services/access.js';
@@ -128,7 +128,7 @@ authRouter.get('/callback', async (req: Request, res: Response) => {
     res.redirect(`${config.frontendUrl}/`);
   } catch (err) {
     log.error('callback error:', err);
-    fail('sso_failed');
+    fail(err instanceof EsiBackoffError ? 'esi_unavailable' : 'sso_failed');
   }
 });
 
