@@ -164,7 +164,7 @@ export function DoctrinePage() {
         </>
       )}
       <ApiMessage code={error} />
-      {check.error && <ApiMessage code={check.error} />}
+      <ApiMessage code={check.error ?? check.data?.error ?? null} />
 
       <h3>{t('doctrine.fits')}</h3>
       {d.fits.length === 0 && <p className="muted">{t('doctrine.noFits')}</p>}

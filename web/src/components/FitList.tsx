@@ -42,7 +42,7 @@ export function FitList({ fits, badges, checking, showBadges, foldKey, check }: 
                 {checking ? <span className="muted small">{t('status.checking')}</span>
                   : showBadges && <>
                     {many && <CharacterDots characters={badgesFor(check, f.id)} />}
-                    <StatusBadge badge={badges?.[f.id]} />
+                    {!check?.error && <StatusBadge badge={badges?.[f.id]} />}
                   </>}
               </li>
             ))}

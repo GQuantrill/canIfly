@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../api/client';
 import { nextState, defaultState, statsQuery, readFitParams, writeFitParams, validStates } from '../lib/fitting';
+import { badgesFor, type CheckResponse } from '../api/types';
 import type { DoctrineDetail, FitCheck, FitDetail, Gap, SkillLevel, FitStatsResponse, BoostChoice, FitLayout, ModuleState, UnknownLine } from '../api/types';
 import { groupSkills, useCollapsed } from '../lib/skills';
 import { useApi, errorCode, type ApiState } from '../lib/useApi';
@@ -261,6 +262,9 @@ export function FitPage() {
   const [role, setRole] = useState('');
   const [error, setError] = useState<string | null>(null);
   const check = useApi<FitCheck>(`/api/doctrines/fits/${fitId}/check`);
+  // Every character's badge, from the account-wide check: it still answers
+  // when the active character's own skills can't be read.
+  const account = useApi<CheckResponse>('/api/doctrines/check');
   const [statSkills, setStatSkills] = useState<'pilot' | 'all5'>('pilot');
   // Module states and boosts live in the address, so a reload or a shared link keeps them.
   const [params, setParams] = useSearchParams();
@@ -279,7 +283,7 @@ export function FitPage() {
   const f = fit.data;
   const nf = (n: number) => new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 0 }).format(n);
   const canManage = doctrine.data?.canManage ?? false;
-  const refresh = () => { fit.reload(); stats.reload(); check.reload(); };
+  const refresh = () => { fit.reload(); stats.reload(); check.reload(); account.reload(); };
 
   // Click a module in the ring: step its state; back at its default it drops out of the query.
   const cycleState = (layout: FitLayout, key: string) => {
@@ -324,8 +328,8 @@ export function FitPage() {
         <div className="fit-title-status">
           {check.data ? <StatusBadge badge={check.data} detail={false} />
             : !check.error && <span className="muted small">{t('status.checking')}</span>}
-          {check.data && check.data.characters.length > 1 && (
-            <CharacterDots characters={check.data.characters} onPick={(id) => void switchCharacter(id)} />
+          {(account.data?.characters.length ?? 0) > 1 && (
+            <CharacterDots characters={badgesFor(account.data, f.id)} onPick={(id) => void switchCharacter(id)} />
           )}
         </div>
         {canManage && mode === 'view' && (

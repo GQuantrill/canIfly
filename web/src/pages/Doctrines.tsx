@@ -88,7 +88,7 @@ export function Doctrines() {
   return (
     <main className="page">
       <h2>{t('doctrines.title')}</h2>
-      {check.error && <ApiMessage code={check.error} />}
+      <ApiMessage code={check.error ?? check.data?.error ?? null} />
       {orgs.length === 0 && <p className="muted">{t('doctrines.noOrg')}</p>}
       {orgs.map((org) => {
         const mine = doctrines.filter((d) => d.orgKind === org.kind && d.orgId === org.id);

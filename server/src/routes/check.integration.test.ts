@@ -129,6 +129,21 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
     expect(calls.some((u) => u.includes('/3009/'))).toBe(false);
   });
 
+  it('still gives an alt\'s badges when the active character\'s token is dead', async () => {
+    const alt = await seedUser({ characterId: 3010, name: 'Alt', corpId: CORP, altOf: pilot });
+    await giveToken(alt, [SCOPE.skills]);
+    esi['/characters/3010/skills/'] = esi['/characters/3002/skills/'];
+    esi['/characters/3010/attributes/'] = esi['/characters/3002/attributes/'];
+    sessionUserId = pilot;
+    await db.query(`UPDATE users SET refresh_token = NULL WHERE id = $1`, [pilot]);
+    const r = await request(app).get('/api/doctrines/check');
+    expect(r.status).toBe(200);
+    expect(r.body.error).toBe('relogin_needed');
+    expect(r.body.characters.map((c: { characterId: number; error: string | null }) => [c.characterId, c.error]))
+      .toEqual([[3002, 'relogin_needed'], [3010, null]]);
+    expect(r.body.characters[1].fits[fitId].status).toBe('min_only');
+  });
+
   it('flags optional items the pilot cannot use', async () => {
     await seedDogma();
     await db.query(`UPDATE fits SET optional_eft = 'Warrior II x1' WHERE id = $1`, [fitId]);
@@ -275,9 +290,14 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
   it('asks for the scope before calling ESI, and a relogin on a dead token', async () => {
     sessionUserId = pilot;
     await giveToken(pilot, []);
+    // The fit's own check needs the active character's skills: it says why not.
+    const one = await request(app).get(`/api/doctrines/fits/${fitId}/check`);
+    expect(one.status).toBe(409);
+    expect(one.body).toEqual({ error: 'scope_missing', missing: [SCOPE.skills] });
+    // The account-wide check still answers, with the reason and no badges.
     const r = await request(app).get('/api/doctrines/check');
-    expect(r.status).toBe(409);
-    expect(r.body).toEqual({ error: 'scope_missing', missing: [SCOPE.skills] });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ fits: {}, fetchedAt: null, error: 'scope_missing' });
     expect(calls).toHaveLength(0);
 
     await db.query(`UPDATE users SET refresh_token = NULL WHERE id = $1`, [pilot]);
@@ -301,7 +321,7 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
     await giveToken(outsider, [SCOPE.skills]);
     sessionUserId = outsider;
     expect((await request(app).get(`/api/doctrines/fits/${fitId}/check`)).status).toBe(404);
-    expect((await request(app).get('/api/doctrines/check')).body).toEqual({ fits: {}, fetchedAt: null, characters: [] });
+    expect((await request(app).get('/api/doctrines/check')).body).toEqual({ fits: {}, fetchedAt: null, error: null, characters: [] });
     expect(calls).toHaveLength(0);
   });
 });

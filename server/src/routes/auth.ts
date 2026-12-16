@@ -131,6 +131,8 @@ authRouter.get('/callback', async (req: Request, res: Response) => {
       if (n.n >= MAX_CHARACTERS) { fail('too_many_characters'); return; }
     }
     const choice = chooseAccount(adding, existing, owner);
+    // Changed hands since it last signed in: the old owner's rights go too.
+    const transferred = !!existing?.owner_hash && !!owner && existing.owner_hash !== owner;
     const accountId = choice !== 'new' ? choice
       : (await db.query<{ id: number }>(`INSERT INTO accounts DEFAULT VALUES RETURNING id`)).rows[0].id;
     const { rows } = await db.query<{ id: number; blocked: boolean }>(
@@ -145,7 +147,7 @@ authRouter.get('/callback', async (req: Request, res: Response) => {
          refresh_token    = EXCLUDED.refresh_token,
          token_expires_at = EXCLUDED.token_expires_at,
          esi_scopes       = COALESCE(EXCLUDED.esi_scopes, users.esi_scopes),
-         site_admin       = users.site_admin OR EXCLUDED.site_admin,
+         site_admin       = CASE WHEN $12 THEN EXCLUDED.site_admin ELSE users.site_admin OR EXCLUDED.site_admin END,
          last_login_at    = NOW(),
          affiliation_checked_at = NOW(),
          account_id       = EXCLUDED.account_id,
@@ -154,8 +156,12 @@ authRouter.get('/callback', async (req: Request, res: Response) => {
        RETURNING id, blocked`,
       [characterId, claims.name, pilot.corpId, pilot.allianceId,
        encryptToken(tokens.access_token), encryptToken(tokens.refresh_token),
-       new Date(Date.now() + tokens.expires_in * 1000), scopesFromAccessToken(tokens.access_token), isAdminChar, accountId, owner],
+       new Date(Date.now() + tokens.expires_in * 1000), scopesFromAccessToken(tokens.access_token), isAdminChar, accountId, owner, transferred],
     );
+    if (transferred) {
+      await db.query(`DELETE FROM org_managers WHERE character_id = $1`, [characterId]);
+      log.info(`character ${characterId} changed owner: new account, manager and admin rights removed`);
+    }
     // A character moved here may leave an empty account behind.
     if (existing && existing.account_id !== accountId) {
       await db.query(`DELETE FROM accounts a WHERE a.id = $1 AND NOT EXISTS (SELECT 1 FROM users u WHERE u.account_id = a.id)`,

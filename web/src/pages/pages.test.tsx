@@ -75,7 +75,7 @@ describe('Doctrines page', () => {
         orgs: [{ kind: 'corp', id: 98000001, name: 'Test Corp', canManage: true }, { kind: 'alliance', id: 99000001, name: null, canManage: false }],
         doctrines: [{ id: 1, orgKind: 'corp', orgId: 98000001, name: 'Rifters', description: '', fits: [{ id: 7, name: 'Fleet Rifter', shipTypeId: 587, shipName: 'Rifter' }] }],
       },
-      '/api/doctrines/check': { fits: { 7: { status: 'can_fly', minTrainSeconds: 0, recommendedTrainSeconds: 0, minNeedsOmega: false, clone: 'omega' } }, fetchedAt: 'x', characters: [] },
+      '/api/doctrines/check': { fits: { 7: { status: 'can_fly', minTrainSeconds: 0, recommendedTrainSeconds: 0, minNeedsOmega: false, clone: 'omega' } }, fetchedAt: 'x', error: null, characters: [] },
     });
     render(<MemoryRouter><Routes><Route path="/" element={<Doctrines />} /></Routes></MemoryRouter>);
     expect(await screen.findByText('Test Corp')).toBeTruthy();
@@ -127,7 +127,7 @@ describe('grouped skills', () => {
       '/api/doctrines/1': { id: 1, orgKind: 'corp', orgId: 1, orgName: 'C', name: 'D', description: '', canManage: false, fits: [] },
       '/api/doctrines/fits/7/check': { status: 'missing', minTrainSeconds: 120, recommendedTrainSeconds: 120, minNeedsOmega: false, clone: 'omega',
         missingMin: [gap(1, 'Light Drone Operation', 'Drones'), gap(2, 'Drones', 'Drones'), gap(3, 'Gunnery', 'Gunnery')],
-        missingRecommended: [], hasQueueScope: true, fetchedAt: 'x', characters: [] },
+        missingRecommended: [], hasQueueScope: true, fetchedAt: 'x', error: null, characters: [] },
     });
     const { FitPage } = await import('./FitPage');
     render(<R initialEntries={['/fits/7']}><Routes><Route path="/fits/:fitId" element={<FitPage />} /></Routes></R>);
@@ -168,7 +168,7 @@ describe('doctrine roles', () => {
         doctrines: [{ id: 1, orgKind: 'corp', orgId: 1, name: 'NANI', description: '',
           fits: [fit(1, 'Naga', 'DPS'), fit(2, 'Basilisk', 'Logi'), fit(3, 'Spare', null)] }],
       },
-      '/api/doctrines/check': { fits: {}, fetchedAt: 'x', characters: [] },
+      '/api/doctrines/check': { fits: {}, fetchedAt: 'x', error: null, characters: [] },
     });
     render(<MemoryRouter><Doctrines /></MemoryRouter>);
     await screen.findByText('Naga');
@@ -182,7 +182,7 @@ describe('doctrine roles', () => {
         doctrines: [{ id: 1, orgKind: 'corp', orgId: 1, name: 'D', description: '',
           fits: [{ id: 1, name: 'F', role: null, shipTypeId: 587, shipName: 'Rifter' }] }],
       },
-      '/api/doctrines/check': { fits: {}, fetchedAt: 'x', characters: [] },
+      '/api/doctrines/check': { fits: {}, fetchedAt: 'x', error: null, characters: [] },
     });
     render(<MemoryRouter><Doctrines /></MemoryRouter>);
     await screen.findByText('F');
@@ -400,7 +400,7 @@ describe('optional items', () => {
         skills: [], updatedAt: 'x', optional: { eft: 'Warrior II x2\nNanofiber', items: [item(2488, 'Warrior II', 2), item(5, 'Nanofiber')] } },
       '/api/doctrines/1': { id: 1, orgKind: 'corp', orgId: 1, orgName: 'C', name: 'D', description: '', canManage: false, fits: [] },
       '/api/doctrines/fits/7/check': { status: 'can_fly', minTrainSeconds: 0, recommendedTrainSeconds: 0, minNeedsOmega: false, clone: 'omega',
-        missingMin: [], missingRecommended: [], hasQueueScope: true, fetchedAt: 'x', characters: [] },
+        missingMin: [], missingRecommended: [], hasQueueScope: true, fetchedAt: 'x', error: null, characters: [] },
       '/api/doctrines/fits/7/stats?skills=pilot': { skills: 'pilot', pilotAvailable: true, stats: null, missing: { 2488: [{ skillId: 3436, name: 'Drones', level: 1, have: 0 }] } },
     });
     const { FitPage } = await import('./FitPage');
@@ -413,5 +413,22 @@ describe('optional items', () => {
     Object.assign(navigator, { clipboard: { writeText: write } });
     fireEvent.click(screen.getByRole('button', { name: 'Copy with optional items' }));
     expect(write).toHaveBeenCalledWith('[Rifter, F]\nDamage Control II\n\nWarrior II x2\nNanofiber\n');
+  });
+});
+
+describe('fit list with a dead active token', () => {
+  it('shows the alts\' results and no badge for the active character', async () => {
+    const { MemoryRouter: R } = await import('react-router-dom');
+    const { FitList } = await import('../components/FitList');
+    const badge = { status: 'can_fly' as const, minTrainSeconds: 0, recommendedTrainSeconds: 0, minNeedsOmega: false, clone: 'omega' as const };
+    render(<R><FitList foldKey="d1" checking={false} showBadges badges={{}}
+      fits={[{ id: 7, name: 'Fleet Rifter', role: null, shipTypeId: 587, shipName: 'Rifter' }]}
+      check={{ fits: {}, fetchedAt: null, error: 'relogin_needed', characters: [
+        { characterId: 1, name: 'Main', active: true, error: 'relogin_needed', fits: {} },
+        { characterId: 2, name: 'Alt', active: false, error: null, fits: { 7: badge } },
+      ] }} /></R>);
+    expect(screen.getByLabelText('Alt: Can fly')).toBeTruthy();
+    expect(screen.getByLabelText('Main: skills not readable (Active)')).toBeTruthy();
+    expect(screen.queryByText('Unknown')).toBeNull();
   });
 });

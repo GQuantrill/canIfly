@@ -121,6 +121,8 @@ export interface CharacterBadge { characterId: number; name: string; active: boo
 export interface CheckResponse {
   fits: Record<string, FitBadge>;
   fetchedAt: string | null;
+  /** Why the active character's skills couldn't be read (then fits is empty); null when they were. */
+  error: string | null;
   characters: { characterId: number; name: string; active: boolean; error: string | null; fits: Record<string, FitBadge> }[];
 }
 
