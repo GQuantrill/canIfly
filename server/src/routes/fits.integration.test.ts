@@ -96,3 +96,36 @@ describe.skipIf(!dbReady)('implants (integration)', () => {
     expect(res.body.skills.map((s: { name: string }) => s.name)).toContain('Cybernetics');
   });
 });
+
+describe.skipIf(!dbReady)('drone bay and cargo (integration)', () => {
+  const parse = async (eft: string) => {
+    const res = await request(makeApp()).post('/api/fits/parse').send({ eft });
+    const counts = Object.fromEntries(res.body.items.map((i: { name: string; countsForSkills: boolean }) => [i.name, i.countsForSkills]));
+    return { counts, skills: res.body.skills.map((s: { name: string }) => s.name) as string[] };
+  };
+  beforeEach(async () => {
+    await truncateAll();
+    await seedSde();
+    sessionUserId = 1;
+  });
+
+  it('counts the drone bay and cargo ammo, not cargo spares', async () => {
+    const r = await parse('[Rifter, x]\n\n\nWarrior II x2\n\n\n200mm AutoCannon II x1\nTest Implant x1\nHail S x100');
+    expect(r.counts).toEqual({ 'Warrior II': true, '200mm AutoCannon II': false, 'Test Implant': false, 'Hail S': true });
+    expect(r.skills).toContain('Drones');
+    expect(r.skills).not.toContain('Small Projectile Turret');
+    expect(r.skills).not.toContain('Cybernetics');
+  });
+
+  it('treats drones mixed into cargo as cargo', async () => {
+    const r = await parse('[Rifter, x]\n\nWarrior II x1\nDamage Control II x1');
+    expect(r.counts).toEqual({ 'Warrior II': false, 'Damage Control II': false });
+    expect(r.skills).not.toContain('Drones');
+  });
+
+  it('counts a module that is both fitted and carried as a spare', async () => {
+    const r = await parse('[Rifter, x]\n200mm AutoCannon II, Hail S\n\n200mm AutoCannon II x1');
+    expect(r.counts).toEqual({ '200mm AutoCannon II': true, 'Hail S': true });
+    expect(r.skills).toContain('Small Projectile Turret');
+  });
+});

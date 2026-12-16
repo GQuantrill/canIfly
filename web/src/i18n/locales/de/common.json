@@ -18,7 +18,8 @@
     "not_permitted": "Diese Seite ist auf bestimmte Corporations und Allianzen beschränkt, und dein Charakter gehört keiner davon an.",
     "blocked": "Dieser Charakter wurde für diese Seite gesperrt.",
     "esi_unavailable": "Die EVE-Server haben nicht geantwortet. Bitte versuche es in einer Minute erneut.",
-    "sso_failed": "Die EVE-Anmeldung wurde nicht abgeschlossen. Bitte versuche es erneut."
+    "sso_failed": "Die EVE-Anmeldung wurde nicht abgeschlossen. Bitte versuche es erneut.",
+    "too_many_characters": "Dieses Konto hat bereits die maximale Zahl an Charakteren."
   },
   "doctrines": {
     "title": "Doktrinen",
@@ -84,12 +85,14 @@
     "underMinute": "unter einer Minute",
     "d": "{{n}} T",
     "h": "{{n}} Std",
-    "m": "{{n}} Min"
+    "m": "{{n}} Min",
+    "s": "{{n}} s"
   },
   "common": {
     "save": "Speichern",
     "cancel": "Abbrechen",
-    "edit": "Bearbeiten"
+    "edit": "Bearbeiten",
+    "close": "Schließen"
   },
   "doctrine": {
     "back": "Alle Doktrinen",
@@ -101,7 +104,10 @@
     "fits": "Fittings",
     "noFits": "Diese Doktrin hat noch keine Fittings.",
     "addFit": "Fitting hinzufügen",
-    "addFitButton": "Fitting hinzufügen"
+    "addFitButton": "Fitting hinzufügen",
+    "group": "Gruppe",
+    "groupOptional": "Gruppe (optional), z. B. Schild, Panzerung",
+    "noGroup": "Ohne Gruppe"
   },
   "fit": {
     "pasteHint": "Füge ein Fitting aus EVE (\"In Zwischenablage kopieren\" im Fitting-Fenster) oder aus Pyfa (EFT-Format) ein.",
@@ -141,7 +147,49 @@
     "noSkills": "Dieses Fitting braucht keine Skills.",
     "items": "Gegenstände",
     "alphaNote": "Du scheinst ein Alpha-Klon zu sein: Trainingszeiten gelten für Alpha-Geschwindigkeit (halb so schnell wie Omega), und mit Omega markierte Skills sind über dem Alpha-Limit nicht nutzbar.",
-    "otherSkills": "Sonstige"
+    "otherSkills": "Sonstige",
+    "role": "Rolle",
+    "roleOptional": "Rolle (optional), z. B. DPS, Logi",
+    "noRole": "Ohne Rolle",
+    "emptySlot": {
+      "high": "Leerer High-Slot",
+      "mid": "Leerer Mid-Slot",
+      "low": "Leerer Low-Slot",
+      "rig": "Leerer Rig-Slot",
+      "subsystem": "Leerer Subsystem-Slot"
+    },
+    "slotName": {
+      "high": "High-Slot",
+      "mid": "Mid-Slot",
+      "low": "Low-Slot",
+      "rig": "Rig-Slot",
+      "subsystem": "Subsystem-Slot"
+    },
+    "cannotUse": "Kannst du noch nicht nutzen",
+    "youHave": "du hast {{level}}",
+    "trainedOf": "{{trained}} von {{total}}",
+    "state": {
+      "active": "Aktiv",
+      "overheated": "Überhitzt",
+      "online": "Online",
+      "offline": "Offline"
+    },
+    "clickToCycle": "Klicken zum Umschalten: aktiv, überhitzt, online, offline",
+    "section": {
+      "fitting": "Fitting",
+      "skills": "Skills",
+      "items": "Gegenstände und EFT",
+      "fittingSummary": "{{dps}} DPS · {{ehp}} EHP",
+      "itemsSummary": "Gegenstände: {{count}}"
+    },
+    "optional": {
+      "title": "Optionale Gegenstände",
+      "hint": "Optionale Gegenstände, einer pro Zeile (EFT-Format). Ihre Skills zählen nicht für den Fit.",
+      "none": "Keine optionalen Gegenstände.",
+      "note": "Optionale Gegenstände zählen nicht zu den Skills dieses Fits.",
+      "edit": "Optionale Gegenstände bearbeiten"
+    },
+    "copyWithOptional": "Mit optionalen Gegenständen kopieren"
   },
   "apiErrors": {
     "scope_missing": "canIfly darf deine Skills nicht lesen. Melde dich ab und wieder an, um es zu erlauben.",
@@ -181,6 +229,119 @@
     "fit_levels": "hat Skillstufen in {{fit}} geändert",
     "fit_recompute": "hat nach einem Spieldaten-Update die benötigten Stufen in {{fit}} angepasst",
     "renamed": "vorher {{before}}",
-    "eftReplaced": "neue Version eingefügt"
+    "eftReplaced": "neue Version eingefügt",
+    "roleChanged": "Rolle {{before}} → {{after}}",
+    "groupChanged": "Gruppe {{before}} → {{after}}",
+    "optionalChanged": "optionale Gegenstände geändert"
+  },
+  "stats": {
+    "title": "Fitting-Werte",
+    "skillsUsed": "Für die Werte verwendete Skills",
+    "yourSkills": "Deine Skills",
+    "allFive": "Alle Skills V",
+    "pilotUnavailable": "Deine Skills konnten nicht geladen werden, daher gelten alle Skills auf V.",
+    "unavailable": "Noch keine Werte für dieses Schiff: Der Server lädt noch die Spieldaten.",
+    "note": "Geschätzt wie in Pyfa. Module starten aktiv mit geladener Munition; zum Ändern eines im Ring anklicken.",
+    "fitting": "Fitting",
+    "cpu": "CPU",
+    "power": "Energienetz",
+    "calibration": "Kalibrierung",
+    "turrets": "Geschütztürme",
+    "launchers": "Werfer",
+    "capacitor": "Energiespeicher",
+    "capacity": "Kapazität",
+    "capUse": "Verbrauch",
+    "capState": "Verlauf",
+    "stableAt": "Stabil bei {{pct}} %",
+    "lastsFor": "Hält {{time}}",
+    "offense": "Angriff",
+    "dps": "DPS",
+    "weapons": "Waffen",
+    "volley": "Salve",
+    "drones": "Drohnen",
+    "defense": "Verteidigung",
+    "ehp": "Effektive HP",
+    "hp": "HP",
+    "em": "EM",
+    "thermal": "Thermisch",
+    "kinetic": "Kinetisch",
+    "explosive": "Explosiv",
+    "emShort": "EM",
+    "thermalShort": "Th",
+    "kineticShort": "Ki",
+    "explosiveShort": "Ex",
+    "shield": "Schild",
+    "armor": "Panzerung",
+    "hull": "Struktur",
+    "shieldRecharge": "Passive Schildregeneration",
+    "repair": "Aktive Reparatur",
+    "navigation": "Navigation",
+    "speed": "Höchstgeschwindigkeit",
+    "align": "Ausrichtzeit",
+    "warp": "Warpgeschwindigkeit",
+    "signature": "Signaturradius",
+    "targeting": "Zielerfassung",
+    "range": "Erfassungsreichweite",
+    "scanRes": "Scanauflösung",
+    "maxTargets": "Max. Ziele",
+    "sensor": "Sensorstärke",
+    "bandwidth": "Bandbreite",
+    "droneBay": "Drohnenhangar",
+    "activeDrones": "Drohnen im All",
+    "sustained": "Mit Nachladen",
+    "onTarget": "Auf das Ziel",
+    "module": "Modul",
+    "effect": "Wirkung",
+    "strength": "Stärke",
+    "reach": "Optimal + Falloff",
+    "points": "{{n}} Pkt.",
+    "kind": {
+      "turret": "Geschützturm",
+      "missile": "Lenkwaffen",
+      "smartbomb": "Smartbomb",
+      "web": "Stasisnetz",
+      "paint": "Zielmarkierer",
+      "neut": "Neutralisierer",
+      "nos": "Nosferatu",
+      "scram": "Warpstörung",
+      "damp": "Sensordämpfer",
+      "ecm": "ECM",
+      "remoteShield": "Fern-Schild",
+      "remoteArmor": "Fern-Panzerung",
+      "remoteCap": "Fern-Energiespeicher",
+      "disruptor": "Waffenstörer",
+      "other": "Sonstiges"
+    },
+    "resetStates": "Module zurücksetzen",
+    "spooled": "Voll hochgefahren",
+    "spooledValue": "{{dps}} nach {{time}} s",
+    "fighters": "Jäger",
+    "fighterTubes": "Staffeln",
+    "boosts": "Flottenboni",
+    "family": {
+      "shield": "Schild",
+      "armor": "Panzerung",
+      "skirmish": "Gefecht",
+      "information": "Information"
+    },
+    "boosterShip": "Booster",
+    "noHullBonus": "Ohne Rumpfbonus",
+    "mindlink": "Mindlink",
+    "boostNote": "Der Booster hat alle Skills auf V und Tech-II-Bursts.",
+    "withRearm": "mit Nachladen"
+  },
+  "characters": {
+    "title": "Charaktere",
+    "active": "Aktiv",
+    "switch": "Wechseln",
+    "remove": "Entfernen",
+    "confirmRemove": "Vom Konto entfernen?",
+    "add": "Charakter hinzufügen",
+    "hint": "Doktrinen der Corps und Allianzen aller Charaktere werden angezeigt. Für Details zählen die Skills des aktiven Charakters.",
+    "added": "Charakter hinzugefügt.",
+    "addFailed": "Charakter konnte nicht hinzugefügt werden: {{reason}}",
+    "unchecked": "Skills nicht lesbar",
+    "signInAgain": "Erneut anmelden",
+    "unlinkedHint": "EVE akzeptiert die Anmeldung dieses Charakters nicht mehr. Melde ihn erneut an, um ihn hier zu nutzen."
   }
 }

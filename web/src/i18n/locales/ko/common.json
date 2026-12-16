@@ -18,7 +18,8 @@
     "not_permitted": "이 사이트는 특정 코퍼레이션과 얼라이언스만 이용할 수 있으며, 이 캐릭터는 해당되지 않습니다.",
     "blocked": "이 캐릭터는 이 사이트에서 차단되었습니다.",
     "esi_unavailable": "EVE 서버가 응답하지 않았습니다. 1분 후에 다시 시도하세요.",
-    "sso_failed": "EVE 로그인이 완료되지 않았습니다. 다시 시도하세요."
+    "sso_failed": "EVE 로그인이 완료되지 않았습니다. 다시 시도하세요.",
+    "too_many_characters": "이 계정은 이미 최대 캐릭터 수에 도달했습니다."
   },
   "doctrines": {
     "title": "독트린",
@@ -84,12 +85,14 @@
     "underMinute": "1분 미만",
     "d": "{{n}}일",
     "h": "{{n}}시간",
-    "m": "{{n}}분"
+    "m": "{{n}}분",
+    "s": "{{n}}초"
   },
   "common": {
     "save": "저장",
     "cancel": "취소",
-    "edit": "편집"
+    "edit": "편집",
+    "close": "닫기"
   },
   "doctrine": {
     "back": "모든 독트린",
@@ -101,7 +104,10 @@
     "fits": "피팅",
     "noFits": "이 독트린에는 아직 피팅이 없습니다.",
     "addFit": "피팅 추가",
-    "addFitButton": "피팅 추가"
+    "addFitButton": "피팅 추가",
+    "group": "그룹",
+    "groupOptional": "그룹 (선택), 예: 실드, 아머",
+    "noGroup": "그룹 없음"
   },
   "fit": {
     "pasteHint": "EVE(피팅 창의 \"클립보드에 복사\")나 Pyfa(EFT 형식)에서 피팅을 붙여넣으세요.",
@@ -141,7 +147,49 @@
     "noSkills": "이 피팅은 스킬이 필요 없습니다.",
     "items": "아이템",
     "alphaNote": "알파 클론으로 보입니다. 훈련 시간은 알파 속도(오메가의 절반) 기준이며, 오메가로 표시된 스킬은 알파 한도를 넘어 사용할 수 없습니다.",
-    "otherSkills": "기타"
+    "otherSkills": "기타",
+    "role": "역할",
+    "roleOptional": "역할 (선택), 예: DPS, Logi",
+    "noRole": "역할 없음",
+    "emptySlot": {
+      "high": "빈 하이 슬롯",
+      "mid": "빈 미드 슬롯",
+      "low": "빈 로우 슬롯",
+      "rig": "빈 리그 슬롯",
+      "subsystem": "빈 서브시스템 슬롯"
+    },
+    "slotName": {
+      "high": "하이 슬롯",
+      "mid": "미드 슬롯",
+      "low": "로우 슬롯",
+      "rig": "리그 슬롯",
+      "subsystem": "서브시스템 슬롯"
+    },
+    "cannotUse": "아직 사용할 수 없음",
+    "youHave": "보유 {{level}}",
+    "trainedOf": "{{total}}개 중 {{trained}}개",
+    "state": {
+      "active": "활성",
+      "overheated": "과열",
+      "online": "온라인",
+      "offline": "오프라인"
+    },
+    "clickToCycle": "클릭하여 전환: 활성, 과열, 온라인, 오프라인",
+    "section": {
+      "fitting": "피팅",
+      "skills": "스킬",
+      "items": "아이템 및 EFT",
+      "fittingSummary": "{{dps}} DPS · {{ehp}} 유효 HP",
+      "itemsSummary": "아이템: {{count}}"
+    },
+    "optional": {
+      "title": "선택 아이템",
+      "hint": "선택 아이템, 한 줄에 하나씩 (EFT 형식). 해당 스킬은 피팅 요구 스킬에 포함되지 않습니다.",
+      "none": "선택 아이템이 없습니다.",
+      "note": "선택 아이템은 이 피팅의 스킬 요구에 포함되지 않습니다.",
+      "edit": "선택 아이템 편집"
+    },
+    "copyWithOptional": "선택 아이템 포함 복사"
   },
   "apiErrors": {
     "scope_missing": "canIfly에 스킬 읽기 권한이 없습니다. 로그아웃 후 다시 로그인해 권한을 허용하세요.",
@@ -181,6 +229,119 @@
     "fit_levels": "{{fit}}의 스킬 레벨 변경",
     "fit_recompute": "게임 데이터 업데이트 후 {{fit}}의 필요 레벨 갱신",
     "renamed": "이전: {{before}}",
-    "eftReplaced": "새 버전 붙여넣음"
+    "eftReplaced": "새 버전 붙여넣음",
+    "roleChanged": "역할 {{before}} → {{after}}",
+    "groupChanged": "그룹 {{before}} → {{after}}",
+    "optionalChanged": "선택 아이템 변경됨"
+  },
+  "stats": {
+    "title": "피팅 스탯",
+    "skillsUsed": "스탯에 사용할 스킬",
+    "yourSkills": "내 스킬",
+    "allFive": "모든 스킬 V",
+    "pilotUnavailable": "스킬을 불러올 수 없어 모든 스킬 V 기준으로 표시합니다.",
+    "unavailable": "이 함선의 스탯이 아직 없습니다: 서버가 게임 데이터를 불러오는 중입니다.",
+    "note": "Pyfa처럼 추정합니다. 모듈은 탄약을 장전한 활성 상태로 시작하며, 링에서 클릭하면 바꿀 수 있습니다.",
+    "fitting": "피팅",
+    "cpu": "CPU",
+    "power": "파워그리드",
+    "calibration": "캘리브레이션",
+    "turrets": "터렛",
+    "launchers": "런처",
+    "capacitor": "캐패시터",
+    "capacity": "용량",
+    "capUse": "소모",
+    "capState": "지속",
+    "stableAt": "{{pct}}%에서 안정",
+    "lastsFor": "{{time}} 지속",
+    "offense": "공격",
+    "dps": "DPS",
+    "weapons": "무기",
+    "volley": "일제 사격",
+    "drones": "드론",
+    "defense": "방어",
+    "ehp": "유효 HP",
+    "hp": "HP",
+    "em": "EM",
+    "thermal": "열",
+    "kinetic": "키네틱",
+    "explosive": "폭발",
+    "emShort": "EM",
+    "thermalShort": "열",
+    "kineticShort": "키",
+    "explosiveShort": "폭",
+    "shield": "실드",
+    "armor": "아머",
+    "hull": "선체",
+    "shieldRecharge": "실드 자연 회복",
+    "repair": "능동 수리",
+    "navigation": "항법",
+    "speed": "최대 속도",
+    "align": "정렬 시간",
+    "warp": "워프 속도",
+    "signature": "시그니처 반경",
+    "targeting": "타겟팅",
+    "range": "락 거리",
+    "scanRes": "스캔 해상도",
+    "maxTargets": "최대 타겟 수",
+    "sensor": "센서 강도",
+    "bandwidth": "대역폭",
+    "droneBay": "드론 베이",
+    "activeDrones": "우주의 드론",
+    "sustained": "재장전 포함",
+    "onTarget": "대상에게",
+    "module": "모듈",
+    "effect": "효과",
+    "strength": "강도",
+    "reach": "최적 + 팔오프",
+    "points": "{{n}}점",
+    "kind": {
+      "turret": "터렛",
+      "missile": "미사일",
+      "smartbomb": "스마트밤",
+      "web": "웹",
+      "paint": "타겟 페인터",
+      "neut": "뉴트",
+      "nos": "노스",
+      "scram": "워프 방해",
+      "damp": "센서 댐프너",
+      "ecm": "ECM",
+      "remoteShield": "원격 실드",
+      "remoteArmor": "원격 아머",
+      "remoteCap": "원격 캐패시터",
+      "disruptor": "무기 교란기",
+      "other": "기타"
+    },
+    "resetStates": "모듈 초기화",
+    "spooled": "최대 가속",
+    "spooledValue": "{{time}}초 후 {{dps}}",
+    "fighters": "파이터",
+    "fighterTubes": "편대",
+    "boosts": "함대 부스트",
+    "family": {
+      "shield": "실드",
+      "armor": "아머",
+      "skirmish": "교전",
+      "information": "정보"
+    },
+    "boosterShip": "부스터",
+    "noHullBonus": "선체 보너스 없음",
+    "mindlink": "마인드링크",
+    "boostNote": "부스터는 모든 스킬 V, T2 버스트 기준입니다.",
+    "withRearm": "재무장 포함"
+  },
+  "characters": {
+    "title": "캐릭터",
+    "active": "활성",
+    "switch": "전환",
+    "remove": "제거",
+    "confirmRemove": "계정에서 제거할까요?",
+    "add": "캐릭터 추가",
+    "hint": "모든 캐릭터의 코퍼레이션과 얼라이언스 독트린이 표시됩니다. 세부 정보에는 활성 캐릭터의 스킬이 사용됩니다.",
+    "added": "캐릭터를 추가했습니다.",
+    "addFailed": "캐릭터를 추가할 수 없습니다: {{reason}}",
+    "unchecked": "스킬을 읽을 수 없음",
+    "signInAgain": "다시 로그인",
+    "unlinkedHint": "EVE가 더 이상 이 캐릭터의 로그인을 받지 않습니다. 여기서 사용하려면 이 캐릭터로 다시 로그인하세요."
   }
 }

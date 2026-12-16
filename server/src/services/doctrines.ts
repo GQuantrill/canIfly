@@ -1,8 +1,9 @@
 import type { PoolClient } from 'pg';
 import { db } from '../db.js';
 import type { Org, OrgKind } from './access.js';
-import { SKILL_CATEGORIES, type FitItem } from './fits/resolve.js';
-import { resolveRequiredSkills } from './sde/requirements.js';
+import { FitError, resolveEft, resolveOptional, type FitItem } from './fits/resolve.js';
+import { fitLayout, type FitLayout } from './fits/layout.js';
+import { EftError } from './fits/eft.js';
 
 export const MAX_DOCTRINES_PER_ORG = 200;
 export const MAX_FITS_PER_DOCTRINE = 50;
@@ -46,18 +47,20 @@ export interface DoctrineRow {
   orgId: number;
   name: string;
   description: string;
+  /** Optional group above doctrines (Shield, Armor...), null if none. */
+  category: string | null;
 }
 
 export async function getDoctrine(id: number): Promise<DoctrineRow | null> {
   const { rows } = await db.query<DoctrineRow>(
-    `SELECT id, org_kind AS "orgKind", org_id::float8 AS "orgId", name, description FROM doctrines WHERE id = $1`, [id]);
+    `SELECT id, org_kind AS "orgKind", org_id::float8 AS "orgId", name, description, category FROM doctrines WHERE id = $1`, [id]);
   return rows[0] ?? null;
 }
 
 /** The doctrine a fit belongs to, for access checks. */
 export async function getFitDoctrine(fitId: number): Promise<DoctrineRow | null> {
   const { rows } = await db.query<DoctrineRow>(
-    `SELECT d.id, d.org_kind AS "orgKind", d.org_id::float8 AS "orgId", d.name, d.description
+    `SELECT d.id, d.org_kind AS "orgKind", d.org_id::float8 AS "orgId", d.name, d.description, d.category
        FROM fits f JOIN doctrines d ON d.id = f.doctrine_id WHERE f.id = $1`, [fitId]);
   return rows[0] ?? null;
 }
@@ -103,17 +106,35 @@ export interface FitDetail {
   ship: { typeId: number; name: string };
   eft: string;
   items: FitItem[];
+  /** The fit's role in its doctrine (DPS, Logi...), null if none set. */
+  role: string | null;
+  /** Slot layout for the fitting view; null when the SDE has no slot data for the hull. */
+  layout: FitLayout | null;
   /** group: the skill's SDE group (Drones, Gunnery...), '' if unknown. */
   skills: (LevelRow & { name: string; group: string })[];
   updatedAt: string;
+  /** Items the fit may also carry (pasted text and what it names); their skills don't count. */
+  optional: { eft: string; items: FitItem[] };
+}
+
+
+/** Optional items, resolved on read so SDE renames reach them. Saved text that no longer reads gives none. */
+export async function optionalItems(shipName: string | null, text: string): Promise<FitItem[]> {
+  if (!shipName || !text.trim()) return [];
+  try {
+    return (await resolveOptional(shipName, text)).items;
+  } catch (err) {
+    if (err instanceof FitError || err instanceof EftError) return [];
+    throw err;
+  }
 }
 
 export async function getFitDetail(fitId: number): Promise<FitDetail | null> {
   const { rows } = await db.query<{
     id: number; doctrine_id: number; name: string; ship_type_id: number; ship_name: string | null;
-    eft_text: string; items: FitItem[]; updated_at: string;
+    eft_text: string; items: FitItem[]; role: string | null; updated_at: string; optional_eft: string;
   }>(
-    `SELECT f.id, f.doctrine_id, f.name, f.ship_type_id, t.name AS ship_name, f.eft_text, f.items, f.updated_at
+    `SELECT f.id, f.doctrine_id, f.name, f.ship_type_id, t.name AS ship_name, f.eft_text, f.items, f.role, f.updated_at, f.optional_eft
        FROM fits f LEFT JOIN sde_types t ON t.id = f.ship_type_id WHERE f.id = $1`, [fitId]);
   const f = rows[0];
   if (!f) return null;
@@ -127,7 +148,8 @@ export async function getFitDetail(fitId: number): Promise<FitDetail | null> {
   return {
     id: f.id, doctrineId: f.doctrine_id, name: f.name,
     ship: { typeId: f.ship_type_id, name: f.ship_name ?? `#${f.ship_type_id}` },
-    eft: f.eft_text, items: f.items, skills, updatedAt: f.updated_at,
+    eft: f.eft_text, items: f.items, role: f.role, layout: await fitLayout(f.ship_type_id, f.eft_text), skills, updatedAt: f.updated_at,
+    optional: { eft: f.optional_eft, items: await optionalItems(f.ship_name, f.optional_eft) },
   };
 }
 
@@ -138,23 +160,32 @@ export async function getFitDetail(fitId: number): Promise<FitDetail | null> {
  * transaction per fit. Returns how many fits changed.
  */
 export async function recomputeAllFits(): Promise<number> {
-  const { rows } = await db.query<{ id: number; name: string; ship_type_id: number; items: FitItem[]; doctrine_id: number; org_kind: string; org_id: string }>(
-    `SELECT f.id, f.name, f.ship_type_id, f.items, d.id AS doctrine_id, d.org_kind, d.org_id
+  const { rows } = await db.query<{ id: number; name: string; ship_type_id: number; items: FitItem[]; eft_text: string; doctrine_id: number; org_kind: string; org_id: string }>(
+    `SELECT f.id, f.name, f.ship_type_id, f.items, f.eft_text, d.id AS doctrine_id, d.org_kind, d.org_id
        FROM fits f JOIN doctrines d ON d.id = f.doctrine_id ORDER BY f.id`);
   let changed = 0;
   for (const f of rows) {
-    // By category, not the stored flag: the counted categories can change
-    // between releases (implants were added), and old fits must follow.
-    const counted = f.items.filter((i) => SKILL_CATEGORIES.has(i.categoryId));
-    const items = f.items.map((i) => ({ ...i, countsForSkills: SKILL_CATEGORIES.has(i.categoryId) }));
-    const typeIds = [f.ship_type_id, ...counted.map((i) => i.typeId)];
-    const computed = await resolveRequiredSkills(typeIds);
+    // Re-read the saved EFT, not the stored flags: which items count can
+    // change between releases (implants added, cargo spares dropped) and
+    // old fits must follow. A fit whose ship left the SDE keeps its levels.
+    let resolved: Awaited<ReturnType<typeof resolveEft>>;
+    try {
+      resolved = await resolveEft(f.eft_text);
+    } catch (err) {
+      if (err instanceof FitError || err instanceof EftError) continue;
+      throw err;
+    }
+    const items = resolved.items;
+    // resolveEft already walked the ship's and counted items' requirements.
+    const computed = new Map(resolved.skills.map((x) => [x.skillId, x.level]));
     const did = await withTx(async (tx) => {
       await tx.query(`SELECT 1 FROM fits WHERE id = $1 FOR UPDATE`, [f.id]);
       const old = await readLevels(tx, f.id);
       const next = mergeSkillLevels(old, computed);
       const key = (r: LevelRow[]) => JSON.stringify([...r].sort((a, b) => a.skillId - b.skillId).map((x) => [x.skillId, x.required, x.min, x.recommended]));
-      const flagsChanged = items.some((i, n) => i.countsForSkills !== f.items[n].countsForSkills);
+      // Field by field: jsonb reorders object keys, so whole-JSON compares never match.
+      const itemKey = (xs: FitItem[]) => JSON.stringify(xs.map((i) => [i.typeId, i.qty, i.fitted ?? null, i.countsForSkills, i.categoryId, i.name]));
+      const flagsChanged = itemKey(items) !== itemKey(f.items);
       if (key(old) === key(next) && !flagsChanged) return false;
       if (flagsChanged) await tx.query(`UPDATE fits SET items = $2 WHERE id = $1`, [f.id, JSON.stringify(items)]);
       await writeLevels(tx, f.id, next);

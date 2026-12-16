@@ -18,7 +18,8 @@
     "not_permitted": "このサイトは特定のコーポレーションとアライアンス専用で、あなたのキャラクターはどれにも所属していません。",
     "blocked": "このキャラクターはこのサイトでブロックされています。",
     "esi_unavailable": "EVE のサーバーが応答しませんでした。1 分後にもう一度お試しください。",
-    "sso_failed": "EVE のログインが完了しませんでした。もう一度お試しください。"
+    "sso_failed": "EVE のログインが完了しませんでした。もう一度お試しください。",
+    "too_many_characters": "このアカウントのキャラクター数は上限に達しています。"
   },
   "doctrines": {
     "title": "ドクトリン",
@@ -84,12 +85,14 @@
     "underMinute": "1 分未満",
     "d": "{{n}} 日",
     "h": "{{n}} 時間",
-    "m": "{{n}} 分"
+    "m": "{{n}} 分",
+    "s": "{{n}}秒"
   },
   "common": {
     "save": "保存",
     "cancel": "キャンセル",
-    "edit": "編集"
+    "edit": "編集",
+    "close": "閉じる"
   },
   "doctrine": {
     "back": "すべてのドクトリン",
@@ -101,7 +104,10 @@
     "fits": "フィッティング",
     "noFits": "このドクトリンにはまだフィッティングがありません。",
     "addFit": "フィッティングを追加",
-    "addFitButton": "フィッティングを追加"
+    "addFitButton": "フィッティングを追加",
+    "group": "グループ",
+    "groupOptional": "グループ（任意）、例: シールド、アーマー",
+    "noGroup": "グループなし"
   },
   "fit": {
     "pasteHint": "EVE（フィッティング画面の「クリップボードにコピー」）または Pyfa（EFT 形式）のフィッティングを貼り付けてください。",
@@ -141,7 +147,49 @@
     "noSkills": "このフィッティングにスキルは不要です。",
     "items": "アイテム",
     "alphaNote": "アルファクローンのようです。トレーニング時間はアルファの速度（オメガの半分）で、オメガと表示されたスキルはアルファの上限を超えて使えません。",
-    "otherSkills": "その他"
+    "otherSkills": "その他",
+    "role": "役割",
+    "roleOptional": "役割（任意）、例: DPS、Logi",
+    "noRole": "役割なし",
+    "emptySlot": {
+      "high": "空きハイスロット",
+      "mid": "空きミッドスロット",
+      "low": "空きロースロット",
+      "rig": "空きリグスロット",
+      "subsystem": "空きサブシステムスロット"
+    },
+    "slotName": {
+      "high": "ハイスロット",
+      "mid": "ミッドスロット",
+      "low": "ロースロット",
+      "rig": "リグスロット",
+      "subsystem": "サブシステムスロット"
+    },
+    "cannotUse": "まだ使用できません",
+    "youHave": "現在 {{level}}",
+    "trainedOf": "{{total}} 中 {{trained}}",
+    "state": {
+      "active": "起動中",
+      "overheated": "オーバーヒート",
+      "online": "オンライン",
+      "offline": "オフライン"
+    },
+    "clickToCycle": "クリックで切替: 起動、オーバーヒート、オンライン、オフライン",
+    "section": {
+      "fitting": "フィッティング",
+      "skills": "スキル",
+      "items": "アイテムと EFT",
+      "fittingSummary": "{{dps}} DPS · {{ehp}} 有効 HP",
+      "itemsSummary": "アイテム: {{count}}"
+    },
+    "optional": {
+      "title": "任意アイテム",
+      "hint": "任意アイテムを1行に1つ（EFT 形式）。これらのスキルはフィットの要件に含まれません。",
+      "none": "任意アイテムはありません。",
+      "note": "任意アイテムはこのフィットのスキル要件に含まれません。",
+      "edit": "任意アイテムを編集"
+    },
+    "copyWithOptional": "任意アイテム込みでコピー"
   },
   "apiErrors": {
     "scope_missing": "canIfly にスキルを読む権限がありません。ログアウトして再度ログインし、許可してください。",
@@ -181,6 +229,119 @@
     "fit_levels": "{{fit}} のスキルレベルを変更",
     "fit_recompute": "ゲームデータの更新後に {{fit}} の必要レベルを更新",
     "renamed": "以前: {{before}}",
-    "eftReplaced": "新しいバージョンを貼り付け"
+    "eftReplaced": "新しいバージョンを貼り付け",
+    "roleChanged": "役割 {{before}} → {{after}}",
+    "groupChanged": "グループ {{before}} → {{after}}",
+    "optionalChanged": "任意アイテムを変更"
+  },
+  "stats": {
+    "title": "フィッティング性能",
+    "skillsUsed": "性能に使うスキル",
+    "yourSkills": "自分のスキル",
+    "allFive": "全スキル V",
+    "pilotUnavailable": "スキルを読み込めなかったため、全スキル V で計算しています。",
+    "unavailable": "この艦船の性能はまだありません: サーバーがゲームデータを読み込み中です。",
+    "note": "Pyfa と同様に概算しています。モジュールはチャージ装填・起動状態で始まり、リング上でクリックすると変更できます。",
+    "fitting": "フィッティング",
+    "cpu": "CPU",
+    "power": "パワーグリッド",
+    "calibration": "キャリブレーション",
+    "turrets": "タレット",
+    "launchers": "ランチャー",
+    "capacitor": "キャパシタ",
+    "capacity": "容量",
+    "capUse": "消費",
+    "capState": "持続",
+    "stableAt": "{{pct}}% で安定",
+    "lastsFor": "{{time}} 持続",
+    "offense": "攻撃",
+    "dps": "DPS",
+    "weapons": "武器",
+    "volley": "斉射",
+    "drones": "ドローン",
+    "defense": "防御",
+    "ehp": "有効 HP",
+    "hp": "HP",
+    "em": "EM",
+    "thermal": "熱",
+    "kinetic": "キネティック",
+    "explosive": "爆発",
+    "emShort": "EM",
+    "thermalShort": "熱",
+    "kineticShort": "キ",
+    "explosiveShort": "爆",
+    "shield": "シールド",
+    "armor": "アーマー",
+    "hull": "船体",
+    "shieldRecharge": "シールド自然回復",
+    "repair": "アクティブ修理",
+    "navigation": "航行",
+    "speed": "最大速度",
+    "align": "アライン時間",
+    "warp": "ワープ速度",
+    "signature": "シグネチャ半径",
+    "targeting": "ターゲット",
+    "range": "ロック距離",
+    "scanRes": "スキャン解像度",
+    "maxTargets": "最大ターゲット数",
+    "sensor": "センサー強度",
+    "bandwidth": "帯域幅",
+    "droneBay": "ドローンベイ",
+    "activeDrones": "展開中のドローン",
+    "sustained": "リロード込み",
+    "onTarget": "対象への効果",
+    "module": "モジュール",
+    "effect": "効果",
+    "strength": "強さ",
+    "reach": "最適 + フォールオフ",
+    "points": "{{n}} pt",
+    "kind": {
+      "turret": "タレット",
+      "missile": "ミサイル",
+      "smartbomb": "スマートボム",
+      "web": "ウェビファイヤー",
+      "paint": "ターゲットペインター",
+      "neut": "ニュートラライザー",
+      "nos": "ノスフェラトゥ",
+      "scram": "ワープ妨害",
+      "damp": "センサーダンプナー",
+      "ecm": "ECM",
+      "remoteShield": "リモートシールド",
+      "remoteArmor": "リモートアーマー",
+      "remoteCap": "リモートキャパシタ",
+      "disruptor": "兵器妨害",
+      "other": "その他"
+    },
+    "resetStates": "モジュールをリセット",
+    "spooled": "最大スプール",
+    "spooledValue": "{{time}} 秒後に {{dps}}",
+    "fighters": "ファイター",
+    "fighterTubes": "スコードロン",
+    "boosts": "フリートブースト",
+    "family": {
+      "shield": "シールド",
+      "armor": "アーマー",
+      "skirmish": "スカーミッシュ",
+      "information": "インフォメーション"
+    },
+    "boosterShip": "ブースター",
+    "noHullBonus": "船体ボーナスなし",
+    "mindlink": "マインドリンク",
+    "boostNote": "ブースターは全スキル V、T2 バーストで計算します。",
+    "withRearm": "再装填込み"
+  },
+  "characters": {
+    "title": "キャラクター",
+    "active": "使用中",
+    "switch": "切り替え",
+    "remove": "削除",
+    "confirmRemove": "アカウントから削除しますか？",
+    "add": "キャラクターを追加",
+    "hint": "すべてのキャラクターのコーポレーションとアライアンスのドクトリンを表示します。詳細には使用中のキャラクターのスキルを使います。",
+    "added": "キャラクターを追加しました。",
+    "addFailed": "そのキャラクターを追加できませんでした: {{reason}}",
+    "unchecked": "スキルを読み取れません",
+    "signInAgain": "再ログイン",
+    "unlinkedHint": "EVE はこのキャラクターのログインを受け付けなくなりました。ここで使うには再度ログインしてください。"
   }
 }

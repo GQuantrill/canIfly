@@ -8,6 +8,7 @@ import { encryptToken } from '../utils/tokenCrypto.js';
 import { clearPilotSkillsCache } from '../services/pilotSkills.js';
 import { resetEsiBackoff } from '../utils/esi.js';
 import { SCOPE } from '../utils/scopes.js';
+import { clearDogmaCache } from '../services/fits/stats.js';
 
 const dbReady = await ensureIntegrationDb();
 
@@ -84,6 +85,179 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
   });
   afterEach(() => { vi.restoreAllMocks(); });
 
+  async function seedDogma() {
+    await db.query(`INSERT INTO sde_categories VALUES (1,'Owner',true)`);
+    await db.query(`INSERT INTO sde_groups VALUES (1,1,'Character',true)`);
+    await db.query(`INSERT INTO sde_types (id, group_id, name, published) VALUES (1373,1,'Character',false)`);
+    await db.query(`INSERT INTO sde_type_skills VALUES (2046,3300,3)`);
+    await db.query(`INSERT INTO sde_dogma_attributes VALUES
+      (50,'cpu',0,true,false),(48,'cpuOutput',0,true,true),(30,'power',0,true,false),(11,'powerOutput',0,true,true),
+      (51,'speed',0,false,false),(64,'damageMultiplier',1,false,true),(116,'explosiveDamage',0,true,true),
+      (117,'kineticDamage',0,true,true),(280,'skillLevel',0,true,true),(441,'turretSpeeBonus',0,true,true)`);
+    const mods = (m: object[]) => JSON.stringify(m);
+    await db.query(`INSERT INTO sde_dogma_effects VALUES
+      (10,'targetAttack',2,51,6,'[]'),(42,'turretFitted',0,null,null,'[]'),(16,'online',1,null,null,'[]'),
+      (9001,'gunnerySelf',0,null,null,$1),(9002,'gunneryRof',0,null,null,$2)`, [
+      mods([{ func: 'ItemModifier', domain: 'itemID', modifiedAttributeID: 441, modifyingAttributeID: 280, operation: 0 }]),
+      mods([{ func: 'LocationRequiredSkillModifier', domain: 'shipID', modifiedAttributeID: 51, modifyingAttributeID: 441, operation: 6, skillTypeID: 3300 }]),
+    ]);
+    await db.query(`INSERT INTO sde_type_dogma VALUES
+      (1373,'{}','{}'),
+      (587,'{"48":130,"11":41}','{}'),
+      (2873,'{"50":10,"30":5,"51":3000,"64":2,"182":3301,"183":3300,"54":1200,"158":5000,"38":1,"1795":10000,"2733":0.1,"2734":0.5}','{42,10}'),
+      (12608,'{"117":10,"116":5,"161":0.0125}','{}'),
+      (2046,'{"50":25,"30":1}','{16}'),
+      (3300,'{"441":-2}','{9001,9002}')`);
+    clearDogmaCache();
+  }
+
+  it('checks every character on the account; an alt that cannot be read is reported, not fatal', async () => {
+    await seedUser({ characterId: 3009, name: 'Alt', corpId: CORP, altOf: pilot });
+    sessionUserId = pilot;
+    const r = await request(app).get('/api/doctrines/check');
+    expect(r.status).toBe(200);
+    expect(r.body.characters.map((c: { characterId: number; active: boolean; error: string | null }) => [c.characterId, c.active, c.error]))
+      .toEqual([[3002, true, null], [3009, false, 'relogin_needed']]);
+    expect(r.body.characters[0].fits[fitId]).toEqual(r.body.fits[fitId]);
+    expect(r.body.characters[1].fits).toEqual({});
+    // Narrowed to one fit (the fit page) or one doctrine; other fits aren't checked.
+    sessionUserId = mgr;
+    const second = (await request(app).post(`/api/doctrines/${(await db.query(`SELECT doctrine_id FROM fits WHERE id = $1`, [fitId])).rows[0].doctrine_id}/fits`)
+      .send({ eft: RIFTER, name: 'Second' })).body.id;
+    sessionUserId = pilot;
+    const one = await request(app).get(`/api/doctrines/check?fit=${fitId}`);
+    expect(Object.keys(one.body.fits)).toEqual([String(fitId)]);
+    expect(Object.keys(one.body.characters[0].fits)).toEqual([String(fitId)]);
+    const all = await request(app).get('/api/doctrines/check');
+    expect(Object.keys(all.body.fits).sort()).toEqual([String(fitId), String(second)].sort());
+    expect((await request(app).get('/api/doctrines/check?doctrine=999999')).body.fits).toEqual({});
+    // The alt never reached ESI.
+    expect(calls.some((u) => u.includes('/3009/'))).toBe(false);
+  });
+
+  it('still gives an alt\'s badges when the active character\'s token is dead', async () => {
+    const alt = await seedUser({ characterId: 3010, name: 'Alt', corpId: CORP, altOf: pilot });
+    await giveToken(alt, [SCOPE.skills]);
+    esi['/characters/3010/skills/'] = esi['/characters/3002/skills/'];
+    esi['/characters/3010/attributes/'] = esi['/characters/3002/attributes/'];
+    sessionUserId = pilot;
+    await db.query(`UPDATE users SET refresh_token = NULL WHERE id = $1`, [pilot]);
+    const r = await request(app).get('/api/doctrines/check');
+    expect(r.status).toBe(200);
+    expect(r.body.error).toBe('relogin_needed');
+    expect(r.body.characters.map((c: { characterId: number; error: string | null }) => [c.characterId, c.error]))
+      .toEqual([[3002, 'relogin_needed'], [3010, null]]);
+    expect(r.body.characters[1].fits[fitId].status).toBe('min_only');
+  });
+
+  it('flags optional items the pilot cannot use', async () => {
+    await seedDogma();
+    await db.query(`UPDATE fits SET optional_eft = 'Warrior II x1' WHERE id = $1`, [fitId]);
+    sessionUserId = pilot;
+    const r = await request(app).get(`/api/doctrines/fits/${fitId}/stats`);
+    expect(r.body.missing[2488]).toEqual([{ skillId: 3436, name: 'Drones', level: 1, have: 0 }]);
+  });
+
+  it('gives fitting stats with the pilot\'s skills, or all at V, and flags what they cannot use', async () => {
+    await seedDogma();
+    sessionUserId = pilot;
+    const r = await request(app).get(`/api/doctrines/fits/${fitId}/stats`);
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ skills: 'pilot', pilotAvailable: true });
+    expect(r.body.stats.fitting.cpu).toEqual({ used: 35, total: 130 });
+    expect(r.body.stats.offense.weaponVolley).toBeCloseTo(30);
+    expect(r.body.stats.offense.weaponDps).toBeCloseTo(30 / 2.94); // Gunnery I: 2% faster
+    expect(r.body.missing).toEqual({ 2046: [{ skillId: 3300, name: 'Gunnery', level: 3, have: 1 }] });
+    // 80 shots a clip, then a 10 s reload.
+    expect(r.body.stats.offense.weaponDpsSustained).toBeCloseTo(30 * 80 / ((80 * 2940 + 10000) / 1000));
+    // Spool-up: +10% a cycle up to +50%, so five cycles.
+    expect(r.body.stats.offense.weaponDpsSpooled).toBeCloseTo(1.5 * 30 / 2.94);
+    expect(r.body.stats.offense.spoolSeconds).toBeCloseTo(5 * 2.94);
+    expect(r.body.stats.targets).toEqual([
+      { typeId: 2873, name: '200mm AutoCannon II', count: 1, kind: 'turret', value: null, valueSpooled: null, range: 1200, falloff: 5000 }]);
+
+    const all5 = await request(app).get(`/api/doctrines/fits/${fitId}/stats?skills=all5`);
+    expect(all5.body.skills).toBe('all5');
+    expect(all5.body.stats.offense.weaponDps).toBeCloseTo(30 / 2.7);
+    expect(all5.body.missing).toEqual(r.body.missing); // always the pilot's own gaps
+  });
+
+  it('takes module states: offline frees CPU, online stops firing', async () => {
+    await seedDogma();
+    sessionUserId = pilot;
+    // The layout says which modules can be switched on: the gun, not the damage control.
+    const layout = (await request(app).get(`/api/doctrines/fits/${fitId}`)).body.layout;
+    expect(layout.modules.high[0]).toMatchObject({ key: '4.0', canActivate: true });
+    expect(layout.modules.low[0]).toMatchObject({ key: '2.0', canActivate: false });
+    // RIFTER: line 2 = Damage Control II, line 4 = the autocannon.
+    const off = await request(app).get(`/api/doctrines/fits/${fitId}/stats?states=2.0:f,4.0:o`);
+    expect(off.body.stats.fitting.cpu.used).toBe(10);
+    expect(off.body.stats.offense.weaponDps).toBe(0);
+    const junk = await request(app).get(`/api/doctrines/fits/${fitId}/stats?states=x.y:z,2.0:q,,4:f`);
+    expect(junk.status).toBe(200);
+    expect(junk.body.stats.fitting.cpu.used).toBe(35); // nothing valid: defaults
+  });
+
+  it('applies fleet boosts from burst charges', async () => {
+    await seedDogma();
+    await db.query(`INSERT INTO sde_groups VALUES (1769,8,'Shield Command Burst Charges',true),(1770,7,'Command Burst',true)`);
+    await db.query(`INSERT INTO sde_types (id, group_id, name, published, meta_group_id) VALUES
+      (42695,1769,'Shield Harmonizing Charge',true,null),(43555,1770,'Shield Command Burst II',true,2)`);
+    await db.query(`INSERT INTO sde_dogma_attributes VALUES (271,'shieldEmDamageResonance',1,false,false)`);
+    await db.query(`INSERT INTO sde_dogma_effects (id, name, category, duration_attr, discharge_attr, modifiers) VALUES (6737,'chargeBonusWarfareCharge',0,null,null,$1)`, [
+      JSON.stringify([
+        { func: 'ItemModifier', domain: 'otherID', modifiedAttributeID: 2468, modifyingAttributeID: 2468, operation: 7 },
+        { func: 'ItemModifier', domain: 'otherID', modifiedAttributeID: 2469, modifyingAttributeID: 2596, operation: 4 },
+      ])]);
+    await db.query(`INSERT INTO sde_type_dogma VALUES (42695,'{"2468":10,"2596":-8}','{6737}'),(43555,'{"604":1769,"2469":1.25}','{}')`);
+    await db.query(`INSERT INTO sde_dbuffs VALUES (10,'min',6,'{"item":[271],"location":[],"locationGroup":[],"locationSkill":[]}')`);
+    clearDogmaCache();
+    sessionUserId = pilot;
+    const r = await request(app).get(`/api/doctrines/fits/${fitId}/stats?boosts=42695,999`);
+    expect(r.body.stats.boosts).toEqual([{ buffId: 10, value: -10 }]); // 1.25 x -8
+    expect(r.body.stats.defense.shield.resists[0]).toBeCloseTo(0.1);
+    const opts = await request(app).get('/api/doctrines/fits/0/stats'); // not a fit: 404, nothing leaks
+    expect(opts.status).toBe(404);
+  });
+
+  it('counts fighter squadrons within the hull\'s tubes', async () => {
+    await seedDogma();
+    await db.query(`INSERT INTO sde_categories VALUES (87,'Fighter',true)`);
+    await db.query(`INSERT INTO sde_groups VALUES (1652,87,'Light Fighter',true)`);
+    await db.query(`INSERT INTO sde_types (id, group_id, name, published) VALUES (40556,1652,'Templar II',true)`);
+    await db.query(`INSERT INTO sde_type_dogma VALUES (40556,'{"2212":1,"2215":6,"2226":1,"2227":108,"2233":5000,"2130":1,"2131":196.5,"2182":14000}','{6465,6431}')`);
+    await db.query(`INSERT INTO sde_fighter_charges VALUES (40556, 18, 4)`);
+    await db.query(`UPDATE sde_type_dogma SET attrs = attrs || '{"2216":1,"2217":1}' WHERE type_id = 587`);
+    clearDogmaCache();
+    sessionUserId = mgr;
+    const doc = (await request(app).post('/api/doctrines').send({ orgKind: 'corp', orgId: CORP, name: 'F' })).body.id;
+    const f = (await request(app).post(`/api/doctrines/${doc}/fits`).send({ eft: `${RIFTER}\n\nTemplar II x6\nTemplar II x6` })).body.id;
+    sessionUserId = pilot;
+    const r = await request(app).get(`/api/doctrines/fits/${f}/stats`);
+    expect(r.body.stats.fighters).toEqual({ tubes: { used: 1, total: 1 }, squadrons: 1 }); // one tube
+    const attack = 108 / 5, missiles = 196.5 / 14;
+    expect(r.body.stats.offense.fighterDps).toBeCloseTo((attack + missiles) * 6);
+    // Each missile charge takes 4 s to rearm after its 14 s cycle.
+    expect(r.body.stats.offense.fighterDpsSustained).toBeCloseTo((attack + missiles * 14 / 18) * 6);
+  });
+
+  it('falls back to all skills at V when ESI fails, flagging nothing', async () => {
+    await seedDogma();
+    esi = {};
+    sessionUserId = pilot;
+    const r = await request(app).get(`/api/doctrines/fits/${fitId}/stats`);
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ skills: 'all5', pilotAvailable: false, missing: {} });
+    expect(r.body.stats.offense.weaponDps).toBeCloseTo(30 / 2.7);
+  });
+
+  it('hides stats of fits outside the pilot\'s orgs', async () => {
+    await seedDogma();
+    sessionUserId = await seedUser({ characterId: 3009, corpId: 98000099 });
+    const r = await request(app).get(`/api/doctrines/fits/${fitId}/stats`);
+    expect(r.status).toBe(404);
+  });
+
   it('gives a badge per visible fit and caches the ESI calls', async () => {
     sessionUserId = pilot;
     const r1 = await request(app).get('/api/doctrines/check');
@@ -122,9 +296,14 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
   it('asks for the scope before calling ESI, and a relogin on a dead token', async () => {
     sessionUserId = pilot;
     await giveToken(pilot, []);
+    // The fit's own check needs the active character's skills: it says why not.
+    const one = await request(app).get(`/api/doctrines/fits/${fitId}/check`);
+    expect(one.status).toBe(409);
+    expect(one.body).toEqual({ error: 'scope_missing', missing: [SCOPE.skills] });
+    // The account-wide check still answers, with the reason and no badges.
     const r = await request(app).get('/api/doctrines/check');
-    expect(r.status).toBe(409);
-    expect(r.body).toEqual({ error: 'scope_missing', missing: [SCOPE.skills] });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ fits: {}, fetchedAt: null, error: 'scope_missing' });
     expect(calls).toHaveLength(0);
 
     await db.query(`UPDATE users SET refresh_token = NULL WHERE id = $1`, [pilot]);
@@ -148,7 +327,7 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
     await giveToken(outsider, [SCOPE.skills]);
     sessionUserId = outsider;
     expect((await request(app).get(`/api/doctrines/fits/${fitId}/check`)).status).toBe(404);
-    expect((await request(app).get('/api/doctrines/check')).body).toEqual({ fits: {}, fetchedAt: null });
+    expect((await request(app).get('/api/doctrines/check')).body).toEqual({ fits: {}, fetchedAt: null, error: null, characters: [] });
     expect(calls).toHaveLength(0);
   });
 });

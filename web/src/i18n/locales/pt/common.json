@@ -18,7 +18,8 @@
     "not_permitted": "Este site é restrito a certas corporações e alianças, e seu personagem não faz parte de nenhuma delas.",
     "blocked": "Este personagem foi bloqueado neste site.",
     "esi_unavailable": "Os servidores do EVE não responderam. Tente novamente em um minuto.",
-    "sso_failed": "O login do EVE não foi concluído. Tente novamente."
+    "sso_failed": "O login do EVE não foi concluído. Tente novamente.",
+    "too_many_characters": "Esta conta já tem o máximo de personagens."
   },
   "doctrines": {
     "title": "Doutrinas",
@@ -84,12 +85,14 @@
     "underMinute": "menos de um minuto",
     "d": "{{n}} d",
     "h": "{{n}} h",
-    "m": "{{n}} min"
+    "m": "{{n}} min",
+    "s": "{{n}}s"
   },
   "common": {
     "save": "Salvar",
     "cancel": "Cancelar",
-    "edit": "Editar"
+    "edit": "Editar",
+    "close": "Fechar"
   },
   "doctrine": {
     "back": "Todas as doutrinas",
@@ -101,7 +104,10 @@
     "fits": "Fits",
     "noFits": "Esta doutrina ainda não tem fits.",
     "addFit": "Adicionar um fit",
-    "addFitButton": "Adicionar fit"
+    "addFitButton": "Adicionar fit",
+    "group": "Grupo",
+    "groupOptional": "Grupo (opcional), ex.: Escudo, Blindagem",
+    "noGroup": "Sem grupo"
   },
   "fit": {
     "pasteHint": "Cole um fit do EVE (\"Copiar para a área de transferência\" na janela de fitting) ou do Pyfa (formato EFT).",
@@ -141,7 +147,49 @@
     "noSkills": "Este fit não exige habilidades.",
     "items": "Itens",
     "alphaNote": "Você parece ser um clone alfa: os tempos de treino estão na velocidade alfa (metade do Omega), e habilidades marcadas como Omega não podem ser usadas acima do limite alfa.",
-    "otherSkills": "Outras"
+    "otherSkills": "Outras",
+    "role": "Função",
+    "roleOptional": "Função (opcional), ex.: DPS, Logi",
+    "noRole": "Sem função",
+    "emptySlot": {
+      "high": "Slot alto vazio",
+      "mid": "Slot médio vazio",
+      "low": "Slot baixo vazio",
+      "rig": "Slot de rig vazio",
+      "subsystem": "Slot de subsistema vazio"
+    },
+    "slotName": {
+      "high": "Slot alto",
+      "mid": "Slot médio",
+      "low": "Slot baixo",
+      "rig": "Slot de rig",
+      "subsystem": "Slot de subsistema"
+    },
+    "cannotUse": "Você ainda não pode usar",
+    "youHave": "você tem {{level}}",
+    "trainedOf": "{{trained}} de {{total}}",
+    "state": {
+      "active": "Ativo",
+      "overheated": "Superaquecido",
+      "online": "Online",
+      "offline": "Offline"
+    },
+    "clickToCycle": "Clique para alternar: ativo, superaquecido, online, offline",
+    "section": {
+      "fitting": "Fitting",
+      "skills": "Habilidades",
+      "items": "Itens e EFT",
+      "fittingSummary": "{{dps}} DPS · {{ehp}} PV ef.",
+      "itemsSummary": "Itens: {{count}}"
+    },
+    "optional": {
+      "title": "Itens opcionais",
+      "hint": "Itens opcionais, um por linha (estilo EFT). As habilidades deles não contam para o fit.",
+      "none": "Nenhum item opcional.",
+      "note": "Itens opcionais não contam para as habilidades deste fit.",
+      "edit": "Editar itens opcionais"
+    },
+    "copyWithOptional": "Copiar com itens opcionais"
   },
   "apiErrors": {
     "scope_missing": "O canIfly não tem permissão para ler suas habilidades. Saia e entre novamente para concedê-la.",
@@ -181,6 +229,119 @@
     "fit_levels": "alterou níveis de habilidade em {{fit}}",
     "fit_recompute": "atualizou os níveis necessários de {{fit}} após uma atualização dos dados do jogo",
     "renamed": "antes {{before}}",
-    "eftReplaced": "nova versão colada"
+    "eftReplaced": "nova versão colada",
+    "roleChanged": "função {{before}} → {{after}}",
+    "groupChanged": "grupo {{before}} → {{after}}",
+    "optionalChanged": "itens opcionais alterados"
+  },
+  "stats": {
+    "title": "Estatísticas do fitting",
+    "skillsUsed": "Habilidades usadas nas estatísticas",
+    "yourSkills": "Suas habilidades",
+    "allFive": "Todas as habilidades V",
+    "pilotUnavailable": "Não foi possível carregar suas habilidades, então os valores usam todas no nível V.",
+    "unavailable": "Ainda não há estatísticas para esta nave: o servidor ainda está carregando os dados do jogo.",
+    "note": "Estimado como no Pyfa. Os módulos começam ativos com a munição carregada; clique em um no anel para mudar.",
+    "fitting": "Fitting",
+    "cpu": "CPU",
+    "power": "Rede de energia",
+    "calibration": "Calibração",
+    "turrets": "Torretas",
+    "launchers": "Lançadores",
+    "capacitor": "Capacitor",
+    "capacity": "Capacidade",
+    "capUse": "Consumo",
+    "capState": "Duração",
+    "stableAt": "Estável em {{pct}}%",
+    "lastsFor": "Dura {{time}}",
+    "offense": "Ataque",
+    "dps": "DPS",
+    "weapons": "Armas",
+    "volley": "salva",
+    "drones": "Drones",
+    "defense": "Defesa",
+    "ehp": "PV efetivos",
+    "hp": "PV",
+    "em": "EM",
+    "thermal": "Térmico",
+    "kinetic": "Cinético",
+    "explosive": "Explosivo",
+    "emShort": "EM",
+    "thermalShort": "Té",
+    "kineticShort": "Ci",
+    "explosiveShort": "Ex",
+    "shield": "Escudo",
+    "armor": "Blindagem",
+    "hull": "Casco",
+    "shieldRecharge": "Regeneração passiva do escudo",
+    "repair": "Reparo ativo",
+    "navigation": "Navegação",
+    "speed": "Velocidade máx.",
+    "align": "Tempo de alinhamento",
+    "warp": "Velocidade de warp",
+    "signature": "Raio de assinatura",
+    "targeting": "Mira",
+    "range": "Alcance de travamento",
+    "scanRes": "Resolução de varredura",
+    "maxTargets": "Alvos máx.",
+    "sensor": "Força do sensor",
+    "bandwidth": "Largura de banda",
+    "droneBay": "Baia de drones",
+    "activeDrones": "Drones no espaço",
+    "sustained": "Com recargas",
+    "onTarget": "No alvo",
+    "module": "Módulo",
+    "effect": "Efeito",
+    "strength": "Força",
+    "reach": "Ótimo + falloff",
+    "points": "{{n}} pts",
+    "kind": {
+      "turret": "Torreta",
+      "missile": "Mísseis",
+      "smartbomb": "Smartbomb",
+      "web": "Webifier",
+      "paint": "Pintor de alvo",
+      "neut": "Neutralizador",
+      "nos": "Nosferatu",
+      "scram": "Bloqueio de warp",
+      "damp": "Amortecedor de sensores",
+      "ecm": "ECM",
+      "remoteShield": "Escudo remoto",
+      "remoteArmor": "Blindagem remota",
+      "remoteCap": "Capacitor remoto",
+      "disruptor": "Perturbador de armas",
+      "other": "Outro"
+    },
+    "resetStates": "Redefinir módulos",
+    "spooled": "Carga máxima",
+    "spooledValue": "{{dps}} após {{time}} s",
+    "fighters": "Caças",
+    "fighterTubes": "Esquadrões",
+    "boosts": "Bônus de frota",
+    "family": {
+      "shield": "Escudo",
+      "armor": "Blindagem",
+      "skirmish": "Escaramuça",
+      "information": "Informação"
+    },
+    "boosterShip": "Booster",
+    "noHullBonus": "Sem bônus de casco",
+    "mindlink": "Mindlink",
+    "boostNote": "O booster tem todas as habilidades em V e bursts Tech II.",
+    "withRearm": "com rearmamento"
+  },
+  "characters": {
+    "title": "Personagens",
+    "active": "Ativo",
+    "switch": "Trocar",
+    "remove": "Remover",
+    "confirmRemove": "Remover da conta?",
+    "add": "Adicionar personagem",
+    "hint": "São mostradas as doutrinas da corporação e da aliança de cada personagem. Os detalhes usam as habilidades do personagem ativo.",
+    "added": "Personagem adicionado.",
+    "addFailed": "Não foi possível adicionar esse personagem: {{reason}}",
+    "unchecked": "habilidades ilegíveis",
+    "signInAgain": "Entrar novamente",
+    "unlinkedHint": "O EVE não aceita mais o login deste personagem. Entre com ele novamente para usá-lo aqui."
   }
 }

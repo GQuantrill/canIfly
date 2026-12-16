@@ -1,16 +1,24 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { api } from '../api/client';
-import type { DoctrineDetail, FitCheck, FitDetail, Gap, SkillLevel } from '../api/types';
+import { api, ApiError } from '../api/client';
+import { nextState, defaultState, statsQuery, readFitParams, writeFitParams, validStates } from '../lib/fitting';
+import type { CheckResponse } from '../api/types';
+import type { FitCheck, FitDetail, Gap, SkillLevel, FitStatsResponse, BoostChoice, FitLayout, ModuleState, UnknownLine } from '../api/types';
 import { groupSkills, useCollapsed } from '../lib/skills';
-import { useApi, errorCode } from '../lib/useApi';
+import { useApi, errorCode, type ApiState } from '../lib/useApi';
 import { formatDuration, levelLabel, shipRender, typeIcon } from '../lib/format';
 import { StatusBadge } from '../components/StatusBadge';
 import { ApiMessage } from '../components/ApiMessage';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { SkillGroupHeader } from '../components/SkillGroup';
-import { EftForm } from './DoctrinePage';
+import { EftForm, OptionalBox, UnknownLines } from '../components/EftForm';
+import { CharacterDots } from '../components/CharacterDots';
+import { badgesFor, switchCharacter } from '../lib/characters';
+import { LabelInput } from '../components/LabelInput';
+import { FittingRing } from '../components/FittingRing';
+import { FitStats } from '../components/FitStats';
+import { Panel } from '../components/Panel';
 
 function GapTable({ gaps, alpha }: { gaps: Gap[]; alpha: boolean }) {
   const { t, i18n } = useTranslation();
@@ -41,16 +49,14 @@ function GapTable({ gaps, alpha }: { gaps: Gap[]; alpha: boolean }) {
   );
 }
 
-function PilotStatus({ fitId }: { fitId: number }) {
+function PilotStatus({ check }: { check: ApiState<FitCheck> }) {
   const { t } = useTranslation();
-  const check = useApi<FitCheck>(`/api/doctrines/fits/${fitId}/check`);
   if (check.error) return <ApiMessage code={check.error} />;
   if (!check.data) return <p className="muted">{t('status.checking')}</p>;
   const c = check.data;
   const beyondMin = c.missingRecommended.filter((g) => !c.missingMin.some((m) => m.skillId === g.skillId && m.need >= g.need));
   return (
     <section>
-      <p><StatusBadge badge={c} detail={false} /></p>
       {c.status === 'missing' && (
         <>
           <h4>{t('fit.missingMin', { time: formatDuration(t, c.minTrainSeconds) })}</h4>
@@ -72,7 +78,11 @@ function PilotStatus({ fitId }: { fitId: number }) {
 type Draft = Record<number, { min: number; recommended: number | null }>;
 
 
-function SkillTable({ fit, canManage, onSaved }: { fit: FitDetail; canManage: boolean; onSaved: () => void }) {
+function SkillTable({ fit, canManage, onSaved, unmet }: {
+  fit: FitDetail; canManage: boolean; onSaved: () => void;
+  /** Skills below the minimum for this pilot; null while unknown (no trained counts then). */
+  unmet: Set<number> | null;
+}) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [added, setAdded] = useState<SkillLevel[]>([]);
@@ -120,7 +130,8 @@ function SkillTable({ fit, canManage, onSaved }: { fit: FitDetail; canManage: bo
           const open = isOpen(group);
           return (
             <tbody key={group}>
-              <SkillGroupHeader group={group} count={skills.length} open={open} columns={3} onToggle={() => toggle(group)} />
+              <SkillGroupHeader group={group} count={skills.length} open={open} columns={3} onToggle={() => toggle(group)}
+                trained={unmet ? skills.filter((s) => !unmet.has(s.skillId)).length : undefined} />
               {open && skills.map((s) => {
                 const v = value(s);
                 return (
@@ -173,37 +184,115 @@ function SkillTable({ fit, canManage, onSaved }: { fit: FitDetail; canManage: bo
   );
 }
 
-function CopyButton({ text }: { text: string }) {
+/** Items in two columns; ones in cannotUse are marked. */
+function ItemList({ items, cannotUse }: { items: FitDetail['items']; cannotUse?: Set<number> }) {
+  const { t } = useTranslation();
+  return (
+    <ul className="item-list item-cols">
+      {items.map((i) => {
+        const blocked = cannotUse?.has(i.typeId) ?? false;
+        return (
+          <li key={i.typeId} className={blocked ? 'item-blocked' : undefined}>
+            <img className="type-icon" alt="" loading="lazy" src={typeIcon(i.typeId)} />
+            {i.name}{i.qty > 1 && <span className="muted"> x{i.qty}</span>}
+            {blocked && <span className="badge badge-missing">{t('fit.cannotUse')}</span>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Managers edit the optional items on their own, without replacing the fit. */
+function OptionalEditor({ fitId, value, onSaved }: { fitId: number; value: string; onSaved: () => void }) {
+  const { t } = useTranslation();
+  const [draft, setDraft] = useState<string | null>(null);
+  const [unknown, setUnknown] = useState<UnknownLine[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  if (draft === null) return <button className="btn" onClick={() => setDraft(value)}>{t('fit.optional.edit')}</button>;
+  const save = (acceptUnknown: boolean) => {
+    setError(null);
+    api(`/api/doctrines/fits/${fitId}`, { method: 'PUT', body: JSON.stringify({ optional: draft, ...(acceptUnknown ? { acceptUnknown } : {}) }) })
+      .then(() => { setDraft(null); setUnknown(null); onSaved(); })
+      .catch((err) => {
+        if (err instanceof ApiError && err.code === 'unknown_lines') {
+          setUnknown((err.body as { optionalUnknown?: UnknownLine[] }).optionalUnknown ?? []);
+          return;
+        }
+        setError(errorCode(err));
+      });
+  };
+  return (
+    <div className="eft-form">
+      <OptionalBox value={draft} onChange={(v) => { setDraft(v); setUnknown(null); }} />
+      <ApiMessage code={error} />
+      {unknown && <UnknownLines unknown={[]} optionalUnknown={unknown} onSaveAnyway={() => save(true)} />}
+      <div className="row">
+        <button className="btn" onClick={() => save(false)}>{t('common.save')}</button>
+        <button className="btn" onClick={() => { setDraft(null); setUnknown(null); setError(null); }}>{t('common.cancel')}</button>
+      </div>
+    </div>
+  );
+}
+
+function CopyButton({ text, label }: { text: string; label?: string }) {
   const { t } = useTranslation();
   const [done, setDone] = useState(false);
   return (
     <button className="btn" onClick={() => {
       void navigator.clipboard.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 2000); });
-    }}>{done ? t('fit.copied') : t('fit.copy')}</button>
+    }}>{done ? t('fit.copied') : label ?? t('fit.copy')}</button>
   );
 }
 
 export function FitPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { fitId } = useParams();
   const navigate = useNavigate();
   const fit = useApi<FitDetail>(`/api/doctrines/fits/${fitId}`);
-  const doctrine = useApi<DoctrineDetail>(fit.data ? `/api/doctrines/${fit.data.doctrineId}` : null);
   const [mode, setMode] = useState<'view' | 'rename' | 'replace'>('view');
   const [name, setName] = useState('');
+  const [role, setRole] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [checkKey, setCheckKey] = useState(0);
+  const check = useApi<FitCheck>(`/api/doctrines/fits/${fitId}/check`);
+  // Every character's badge, from the account-wide check: it still answers
+  // when the active character's own skills can't be read.
+  const account = useApi<CheckResponse>(`/api/doctrines/check?fit=${fitId}`);
+  const [statSkills, setStatSkills] = useState<'pilot' | 'all5'>('pilot');
+  // Module states and boosts live in the address, so a reload or a shared link keeps them.
+  const [params, setParams] = useSearchParams();
+  const fromAddress = useMemo(() => readFitParams(params), [params]);
+  const { boosts } = fromAddress;
+  const states = validStates(fit.data?.layout ?? null, fromAddress.states);
+  const setStates = (next: Record<string, ModuleState> | ((s: Record<string, ModuleState>) => Record<string, ModuleState>)) =>
+    setParams(writeFitParams(typeof next === 'function' ? next(states) : next, boosts), { replace: true });
+  const setBoosts = (b: BoostChoice) => setParams(writeFitParams(states, b), { replace: true });
+  // Waits for the fit: its layout decides which states from the address count.
+  const stats = useApi<FitStatsResponse>(fit.data ? `/api/doctrines/fits/${fitId}/stats?skills=${statSkills}${statsQuery(states, boosts)}` : null);
 
   const items = useMemo(() => fit.data?.items ?? [], [fit.data]);
   if (fit.error) return <main className="page"><ApiMessage code={fit.error} /><Link to="/">{t('doctrine.back')}</Link></main>;
   if (!fit.data) return <main className="page muted">{t('app.loading')}</main>;
   const f = fit.data;
-  const canManage = doctrine.data?.canManage ?? false;
-  const refresh = () => { fit.reload(); setCheckKey((k) => k + 1); };
+  const nf = (n: number) => new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 0 }).format(n);
+  const canManage = f.doctrine?.canManage ?? false;
+  const refresh = () => { fit.reload(); stats.reload(); check.reload(); account.reload(); };
+
+  // Click a module in the ring: step its state; back at its default it drops out of the query.
+  const cycleState = (layout: FitLayout, key: string) => {
+    const m = Object.values(layout.modules).flat().find((x) => x?.key === key);
+    if (!m) return;
+    setStates((s) => {
+      const next = nextState(m, s[key] ?? defaultState(m));
+      const copy = { ...s };
+      if (next === defaultState(m)) delete copy[key]; else copy[key] = next;
+      return copy;
+    });
+  };
 
   const rename = (e: React.FormEvent) => {
     e.preventDefault();
-    api(`/api/doctrines/fits/${f.id}`, { method: 'PUT', body: JSON.stringify({ name }) })
+    api(`/api/doctrines/fits/${f.id}`, { method: 'PUT', body: JSON.stringify({ name, role: role.trim() }) })
       .then(() => { setMode('view'); refresh(); })
       .catch((err) => setError(errorCode(err)));
   };
@@ -215,56 +304,95 @@ export function FitPage() {
 
   return (
     <main className="page">
-      <Link to={`/doctrines/${f.doctrineId}`} className="small">{doctrine.data?.name ?? t('doctrine.backToDoctrine')}</Link>
-      <div className="fit-head">
-        <img className="ship-render" alt="" src={shipRender(f.ship.typeId, 128)} />
-        <div>
+      <Link to={`/doctrines/${f.doctrineId}`} className="fit-doctrine">{f.doctrine?.name ?? t('doctrine.backToDoctrine')}</Link>
+      <div className="fit-title">
+        <img className="type-icon-lg" alt="" src={typeIcon(f.ship.typeId, 64)} />
+        <div className="fit-title-text">
           {mode === 'rename' ? (
             <form className="row" onSubmit={rename}>
               <input className="input" maxLength={100} aria-label={t('fit.name')} value={name} onChange={(e) => setName(e.target.value)} />
+              <LabelInput kind="role" value={role} onChange={setRole} suggestions={f.doctrine?.roleSuggestions ?? []} />
               <button className="btn" disabled={!name.trim()}>{t('common.save')}</button>
               <button type="button" className="btn" onClick={() => setMode('view')}>{t('common.cancel')}</button>
             </form>
           ) : <h2>{f.name}</h2>}
-          <p className="muted">{f.ship.name}</p>
-          {canManage && mode === 'view' && (
-            <div className="row">
-              <button className="btn" onClick={() => { setName(f.name); setMode('rename'); }}>{t('fit.rename')}</button>
-              <button className="btn" onClick={() => setMode('replace')}>{t('fit.replace')}</button>
-              <ConfirmButton label={t('fit.delete')} confirmLabel={t('fit.confirmDelete')} onConfirm={remove} />
-            </div>
+          <p className="muted">{f.ship.name}{f.role && <> &middot; {f.role}</>}</p>
+        </div>
+        <div className="fit-title-status">
+          {check.data ? <StatusBadge badge={check.data} detail={false} />
+            : !check.error && <span className="muted small">{t('status.checking')}</span>}
+          {(account.data?.characters.length ?? 0) > 1 && (
+            <CharacterDots characters={badgesFor(account.data, f.id)} onPick={(id) => { setError(null); switchCharacter(id).catch((err) => setError(errorCode(err))); }} />
           )}
         </div>
+        {canManage && mode === 'view' && (
+          <div className="row fit-title-actions">
+            <button className="btn" onClick={() => { setName(f.name); setRole(f.role ?? ''); setMode('rename'); }}>{t('common.edit')}</button>
+            <button className="btn" onClick={() => setMode('replace')}>{t('fit.replace')}</button>
+            <ConfirmButton label={t('fit.delete')} confirmLabel={t('fit.confirmDelete')} onConfirm={remove} />
+          </div>
+        )}
       </div>
       <ApiMessage code={error} />
       {mode === 'replace' && (
         <>
           <p className="muted small">{t('fit.replaceHint')}</p>
-          <EftForm submitLabel={t('fit.replace')} onSubmit={replace} />
+          <EftForm submitLabel={t('fit.replace')} onSubmit={replace} initialOptional={f.optional.eft} />
           <button className="btn" onClick={() => setMode('view')}>{t('common.cancel')}</button>
         </>
       )}
 
-      <h3>{t('fit.yourSkills')}</h3>
-      <PilotStatus key={checkKey} fitId={f.id} />
+      <Panel id="fitting" title={t('fit.section.fitting')}
+        summary={stats.data?.stats && t('fit.section.fittingSummary', {
+          dps: nf(stats.data.stats.offense.weaponDps + stats.data.stats.offense.droneDps + stats.data.stats.offense.fighterDps),
+          ehp: nf(stats.data.stats.defense.ehp),
+        })}>
+      <div className="fit-head">
+        {f.layout
+          ? <FittingRing shipTypeId={f.ship.typeId} shipName={f.ship.name} layout={f.layout} missing={stats.data?.missing}
+              states={states} onCycle={(key) => cycleState(f.layout!, key)} />
+          : <img className="ship-render" alt="" src={shipRender(f.ship.typeId, 128)} />}
+        <div className="fit-head-main">
+          {stats.error ? <ApiMessage code={stats.error} />
+            : <FitStats data={stats.data} skills={stats.data?.skills ?? statSkills} onSkills={setStatSkills}
+                boosts={boosts} onBoosts={setBoosts} statesChanged={Object.keys(states).length > 0} onResetStates={() => setStates({})} />}
+        </div>
+      </div>
+      </Panel>
 
-      <h3>{t('fit.skills')}</h3>
-      {f.skills.length === 0 && !canManage ? <p className="muted">{t('fit.noSkills')}</p>
-        : <SkillTable key={f.updatedAt} fit={f} canManage={canManage} onSaved={refresh} />}
+      <Panel id="skills" title={t('fit.section.skills')}
+        summary={check.data && f.skills.length > 0 && t('fit.trainedOf', {
+          trained: f.skills.filter((s) => !check.data!.missingMin.some((g) => g.skillId === s.skillId)).length,
+          total: f.skills.length,
+        })}>
+        <PilotStatus check={check} />
+        <h4>{t('fit.skills')}</h4>
+        {f.skills.length === 0 && !canManage ? <p className="muted">{t('fit.noSkills')}</p>
+          : <SkillTable key={f.updatedAt} fit={f} canManage={canManage} onSaved={refresh}
+            unmet={check.data ? new Set(check.data.missingMin.map((g) => g.skillId)) : null} />}
+      </Panel>
 
-      <h3>{t('fit.items')}</h3>
-      <ul className="item-list">
-        {items.map((i) => (
-          <li key={i.typeId}>
-            <img className="type-icon" alt="" src={typeIcon(i.typeId)} />
-            {i.name}{i.qty > 1 && <span className="muted"> x{i.qty}</span>}
-          </li>
-        ))}
-      </ul>
+      <Panel id="items" title={t('fit.section.items')} defaultOpen={false} summary={t('fit.section.itemsSummary', { count: items.length })}>
+      <ItemList items={items} />
 
-      <h3>{t('fit.eft')}</h3>
+      {(f.optional.items.length > 0 || canManage) && (
+        <>
+          <h4>{t('fit.optional.title')}</h4>
+          {f.optional.items.length > 0
+            ? <ItemList items={f.optional.items} cannotUse={new Set(Object.keys(stats.data?.missing ?? {}).map(Number))} />
+            : <p className="muted small">{t('fit.optional.none')}</p>}
+          <p className="muted small">{t('fit.optional.note')}</p>
+          {canManage && <OptionalEditor fitId={f.id} value={f.optional.eft} onSaved={refresh} />}
+        </>
+      )}
+
+      <h4>{t('fit.eft')}</h4>
       <pre className="eft-view">{f.eft}</pre>
-      <CopyButton text={f.eft} />
+      <div className="row">
+        <CopyButton text={f.eft} />
+        {f.optional.eft.trim() && <CopyButton text={`${f.eft.trimEnd()}\n\n${f.optional.eft.trim()}\n`} label={t('fit.copyWithOptional')} />}
+      </div>
+      </Panel>
     </main>
   );
 }

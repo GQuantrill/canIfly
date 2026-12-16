@@ -180,6 +180,153 @@ export const MIGRATIONS: { id: number; name: string; sql: string }[] = [
       ALTER TABLE users ADD COLUMN affiliation_checked_at TIMESTAMPTZ;
     `,
   },
+  {
+    id: 5,
+    name: 'fit roles',
+    // A fit's role within its doctrine (DPS, Logi, E-War...): free text the
+    // org's managers choose; NULL = no role.
+    sql: `
+      ALTER TABLE fits ADD COLUMN role TEXT
+        CHECK (role IS NULL OR char_length(role) BETWEEN 1 AND 50);
+    `,
+  },
+  {
+    id: 6,
+    name: 'doctrine groups',
+    // Optional group above doctrines (Shield, Armor...): free text the org's
+    // managers choose; NULL = ungrouped. "group" is reserved in SQL.
+    sql: `
+      ALTER TABLE doctrines ADD COLUMN category TEXT
+        CHECK (category IS NULL OR char_length(category) BETWEEN 1 AND 50);
+    `,
+  },
+  {
+    id: 7,
+    name: 'sde slots',
+    // For the fit page's slot layout: which slot a module goes in, and the
+    // slots a hull has (or a T3 subsystem adds). Filled by the SDE import.
+    sql: `
+      CREATE TABLE sde_type_slots (
+        type_id INTEGER PRIMARY KEY,
+        slot    TEXT NOT NULL CHECK (slot IN ('high', 'mid', 'low', 'rig', 'subsystem'))
+      );
+      CREATE TABLE sde_slot_counts (
+        type_id INTEGER PRIMARY KEY,
+        high    SMALLINT NOT NULL,
+        mid     SMALLINT NOT NULL,
+        low     SMALLINT NOT NULL,
+        rig     SMALLINT NOT NULL
+      );
+    `,
+  },
+  {
+    id: 8,
+    name: 'sde dogma',
+    // For the fit page's stats (a small dogma engine): attribute metadata,
+    // effects with their modifiers, and the attributes and effects of the
+    // types a fit can hold (ships, modules, charges, drones, implants,
+    // subsystems, skills and the character). Filled by the SDE import.
+    sql: `
+      CREATE TABLE sde_dogma_attributes (
+        id            INTEGER PRIMARY KEY,
+        name          TEXT NOT NULL,
+        default_value DOUBLE PRECISION NOT NULL,
+        stackable     BOOLEAN NOT NULL,
+        high_is_good  BOOLEAN NOT NULL
+      );
+      CREATE TABLE sde_dogma_effects (
+        id            INTEGER PRIMARY KEY,
+        name          TEXT NOT NULL,
+        category      SMALLINT NOT NULL,
+        duration_attr INTEGER,
+        discharge_attr INTEGER,
+        modifiers     JSONB NOT NULL
+      );
+      CREATE TABLE sde_type_dogma (
+        type_id INTEGER PRIMARY KEY,
+        attrs   JSONB NOT NULL,
+        effects INTEGER[] NOT NULL
+      );
+    `,
+  },
+  {
+    id: 9,
+    name: 'sde effect ranges',
+    // Which attributes give an effect's optimal range and falloff, for the
+    // stats panel's "effects on target" list.
+    sql: `
+      ALTER TABLE sde_dogma_effects ADD COLUMN range_attr INTEGER, ADD COLUMN falloff_attr INTEGER;
+    `,
+  },
+  {
+    id: 10,
+    name: 'sde fleet buffs',
+    // Fleet boost (command burst) buffs: what each buff id changes and how
+    // several of one id combine. Filled by the SDE import.
+    sql: `
+      CREATE TABLE sde_dbuffs (
+        id        INTEGER PRIMARY KEY,
+        aggregate TEXT NOT NULL CHECK (aggregate IN ('max', 'min')),
+        operation SMALLINT NOT NULL,
+        modifiers JSONB NOT NULL
+      );
+    `,
+  },
+  {
+    id: 11,
+    name: 'sde fighter charges',
+    // A fighter's limited-charge ability (missiles, torpedoes, bombs): how
+    // many charges and the rearm time per charge, for sustained fighter DPS.
+    sql: `
+      CREATE TABLE sde_fighter_charges (
+        type_id       INTEGER PRIMARY KEY,
+        charge_count  SMALLINT NOT NULL,
+        rearm_seconds DOUBLE PRECISION NOT NULL
+      );
+    `,
+  },
+  {
+    id: 12,
+    name: 'accounts and optional items',
+    // An account groups a player's characters (each still its own users row,
+    // with its own tokens). Every existing character gets an account of its
+    // own. fits.optional_eft: item lines a fit may carry; they don't count
+    // towards its skills.
+    sql: `
+      CREATE TABLE accounts (
+        id         SERIAL PRIMARY KEY,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      ALTER TABLE users ADD COLUMN account_id INTEGER REFERENCES accounts(id);
+      DO $$
+      DECLARE r RECORD; a INTEGER;
+      BEGIN
+        FOR r IN SELECT id FROM users ORDER BY id LOOP
+          INSERT INTO accounts DEFAULT VALUES RETURNING id INTO a;
+          UPDATE users SET account_id = a WHERE id = r.id;
+        END LOOP;
+      END $$;
+      ALTER TABLE users ALTER COLUMN account_id SET NOT NULL;
+      -- A users row inserted without an account gets one of its own.
+      CREATE FUNCTION users_default_account() RETURNS trigger AS $f$
+      BEGIN
+        IF NEW.account_id IS NULL THEN
+          INSERT INTO accounts DEFAULT VALUES RETURNING id INTO NEW.account_id;
+        END IF;
+        RETURN NEW;
+      END $f$ LANGUAGE plpgsql;
+      CREATE TRIGGER users_default_account BEFORE INSERT ON users
+        FOR EACH ROW EXECUTE FUNCTION users_default_account();
+      CREATE INDEX idx_users_account ON users (account_id);
+      -- EVE SSO's owner hash: it changes when a character is sold or
+      -- transferred, and then the character must leave its old account.
+      ALTER TABLE users ADD COLUMN owner_hash TEXT;
+      -- Set when EVE revokes the character's token: it is signed out and
+      -- must sign in again. Cleared at its next sign-in.
+      ALTER TABLE users ADD COLUMN token_revoked_at TIMESTAMPTZ;
+      ALTER TABLE fits ADD COLUMN optional_eft TEXT NOT NULL DEFAULT '';
+    `,
+  },
 ];
 
 const LOCK_KEY = 0x63_61_6e_31; // "can1"

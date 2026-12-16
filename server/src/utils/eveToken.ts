@@ -1,7 +1,10 @@
 import { db } from '../db.js';
 import { config } from '../config.js';
 import { decryptToken, encryptToken } from './tokenCrypto.js';
+import { createLogger } from './logger.js';
 import { scopesFromAccessToken } from './scopes.js';
+
+const log = createLogger('token');
 
 const EVE_TOKEN_URL = 'https://login.eveonline.com/v2/oauth/token';
 
@@ -57,7 +60,23 @@ export async function getValidToken(userId: number, required: readonly string[] 
     body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: decryptToken(row.refresh_token) }),
     signal: AbortSignal.timeout(15_000),
   });
-  if (res.status === 400 || res.status === 401) throw new TokenInvalidError(`refresh refused (${res.status})`);
+  if (res.status === 400 || res.status === 401) {
+    // invalid_grant: EVE revoked the token (character sold or transferred, or
+    // the player revoked the app). Forget it, so the character no longer grants
+    // access until it signs in again. Only if it is still the token we sent:
+    // a concurrent refresh may already have stored a new one. A 401 (our own
+    // client credentials refused) is not the pilot's fault and clears nothing.
+    let body: { error?: unknown } = {};
+    try { body = await res.json() as { error?: unknown }; } catch { /* not JSON */ }
+    if (res.status === 400 && body.error === 'invalid_grant') {
+      log.info(`EVE revoked the token of user ${userId}: cleared, it must sign in again`);
+      await db.query(
+        `UPDATE users SET access_token = NULL, refresh_token = NULL, token_expires_at = NULL,
+                          token_revoked_at = NOW(), updated_at = NOW()
+          WHERE id = $1 AND refresh_token = $2`, [userId, row.refresh_token]);
+    }
+    throw new TokenInvalidError(`refresh refused (${res.status})`);
+  }
   if (!res.ok) throw new Error(`Token refresh failed: ${res.status}`);
 
   const tokens = await res.json() as { access_token: string; refresh_token: string; expires_in: number };

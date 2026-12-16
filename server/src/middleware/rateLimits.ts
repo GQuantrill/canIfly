@@ -4,7 +4,11 @@ import type { Request } from 'express';
 // Signed-in traffic is limited per user, anonymous traffic per IP. Keying on
 // the session keeps one busy user from rate-limiting everybody when the proxy
 // hop count (TRUST_PROXY) is wrong and every request looks like one address.
+// An account's characters share one allowance (switching character doesn't
+// reset it); a session from before accounts is keyed on its character.
 function userOrIpKey(req: Request): string {
+  const accountId = req.session?.accountId;
+  if (accountId != null) return `a:${accountId}`;
   const userId = req.session?.userId;
   return userId != null ? `u:${userId}` : ipKeyGenerator(req.ip ?? '');
 }

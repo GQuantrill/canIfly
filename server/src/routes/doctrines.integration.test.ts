@@ -86,7 +86,7 @@ describe.skipIf(!dbReady)('doctrine routes (integration)', () => {
 
     const list = await as(member).get('/api/doctrines');
     expect(list.body.doctrines.map((d: { name: string }) => d.name)).toEqual(['Alliance Rifters', 'Corp Rifters']);
-    expect(list.body.doctrines[1].fits).toEqual([{ id: expect.any(Number), name: 'Fleet Rifter', shipTypeId: 587, shipName: 'Rifter' }]);
+    expect(list.body.doctrines[1].fits).toEqual([{ id: expect.any(Number), name: 'Fleet Rifter', role: null, shipTypeId: 587, shipName: 'Rifter' }]);
     expect(list.body.orgs.every((o: { canManage: boolean }) => !o.canManage)).toBe(true);
     expect(list.body.orgs.map((o: { name: string }) => o.name).sort()).toEqual([`Org ${CORP}`, `Org ${ALLIANCE}`]);
 
@@ -138,6 +138,39 @@ describe.skipIf(!dbReady)('doctrine routes (integration)', () => {
     expect((await as(manager).post(`/api/doctrines/${doc}/fits`).send({ eft, acceptUnknown: true })).status).toBe(201);
     expect((await as(manager).post(`/api/doctrines/${doc}/fits`).send({ eft: 'nope' })).body.error).toBe('no_header');
     expect((await as(manager).post(`/api/doctrines/${doc}/fits`).send({ eft: '[Hail S, x]' })).body.error).toBe('not_a_ship');
+  });
+
+  it('keeps optional items apart: listed, confirmed when unknown, and their skills never count', async () => {
+    const doc = await makeDoctrine();
+    const opt = 'Warrior II x3\n200mm AutoCannon II, Hail S\nMystery Module';
+    const res = await as(manager).post(`/api/doctrines/${doc}/fits`).send({ eft: RIFTER_NO_DRONES, optional: opt });
+    expect(res.status).toBe(422);
+    expect(res.body.optionalUnknown).toEqual([{ lineNo: 3, text: 'Mystery Module', reason: 'unknown_item' }]);
+    const ok = await as(manager).post(`/api/doctrines/${doc}/fits`).send({ eft: RIFTER_NO_DRONES, optional: opt, acceptUnknown: true });
+    expect(ok.status).toBe(201);
+    expect(ok.body.optional.eft).toBe(opt);
+    expect(ok.body.optional.items.map((i: { name: string; qty: number }) => [i.name, i.qty]))
+      .toEqual([['Warrior II', 3], ['200mm AutoCannon II', 1], ['Hail S', 1]]);
+    // Drones (3436) is needed only by the optional Warrior II: not a fit skill.
+    expect(ok.body.skills.map((s: { name: string }) => s.name)).not.toContain('Drones');
+    // Members read them; managers change or clear them, which is recorded.
+    expect((await as(member).get(`/api/doctrines/fits/${ok.body.id}`)).body.optional.items).toHaveLength(3);
+    expect((await as(member).put(`/api/doctrines/fits/${ok.body.id}`).send({ optional: '' })).status).toBe(403);
+    const cleared = await as(manager).put(`/api/doctrines/fits/${ok.body.id}`).send({ optional: '' });
+    expect(cleared.body.optional).toEqual({ eft: '', items: [] });
+    const { rows } = await db.query(`SELECT detail FROM doctrine_history WHERE fit_id = $1 AND action = 'fit.update'`, [ok.body.id]);
+    expect(rows[0].detail.optionalChanged).toBe(true);
+    expect((await as(manager).put(`/api/doctrines/fits/${ok.body.id}`).send({ optional: 5 })).status).toBe(400);
+    expect((await as(manager).put(`/api/doctrines/fits/${ok.body.id}`).send({ optional: 'x\n'.repeat(3000) })).status).toBe(413);
+  });
+
+  it('lists fit summaries on the doctrine, and gives the fit page its doctrine', async () => {
+    const doc = await makeDoctrine();
+    const fit = await makeFit(doc);
+    const d = (await as(member).get(`/api/doctrines/${doc}`)).body;
+    expect(d.fits).toEqual([{ id: fit, name: 'Fleet Rifter', role: null, ship: { typeId: 587, name: 'Rifter' }, updatedAt: expect.any(String) }]);
+    expect((await as(member).get(`/api/doctrines/fits/${fit}`)).body.doctrine).toEqual({ name: 'Rifters', canManage: false, roleSuggestions: [] });
+    expect((await as(manager).get(`/api/doctrines/fits/${fit}`)).body.doctrine).toMatchObject({ name: 'Rifters', canManage: true });
   });
 
   it('edits levels within the rules', async () => {
@@ -302,5 +335,142 @@ describe.skipIf(!dbReady)('affiliation re-check (integration)', () => {
     const res = await request(makeApp()).get('/api/doctrines');
     expect(res.status).toBe(200);
     expect(res.body.orgs[0]).toMatchObject({ kind: 'corp', id: CORP });
+  });
+});
+
+describe.skipIf(!dbReady)('fit roles (integration)', () => {
+  beforeEach(() => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('[]', { status: 200 }));
+  });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('sets, groups, suggests, clears and records roles', async () => {
+    await truncateAll();
+    await seedMiniSde();
+    const mgr = await seedUser({ characterId: 8001, corpId: CORP });
+    const member = await seedUser({ characterId: 8002, corpId: CORP });
+    await db.query(`INSERT INTO org_managers VALUES ('corp', $1, 8001)`, [CORP]);
+    const app = makeApp();
+    sessionUserId = mgr;
+    const a = (await request(app).post('/api/doctrines').send({ orgKind: 'corp', orgId: CORP, name: 'NANI' })).body.id;
+    const b = (await request(app).post('/api/doctrines').send({ orgKind: 'corp', orgId: CORP, name: 'Other' })).body.id;
+    const dps = await request(app).post(`/api/doctrines/${a}/fits`).send({ eft: RIFTER, name: 'Z DPS', role: '  DPS ' });
+    expect(dps.status).toBe(201);
+    expect(dps.body.role).toBe('DPS');
+    await request(app).post(`/api/doctrines/${a}/fits`).send({ eft: RIFTER, name: 'A Logi', role: 'Logi' });
+    await request(app).post(`/api/doctrines/${a}/fits`).send({ eft: RIFTER, name: 'No role' });
+    await request(app).post(`/api/doctrines/${b}/fits`).send({ eft: RIFTER, name: 'Elsewhere', role: 'E-War' });
+
+    // Grouped by role (A-Z), fits without a role last.
+    const d = await request(app).get(`/api/doctrines/${a}`);
+    expect(d.body.fits.map((f: { name: string; role: string | null }) => [f.role, f.name])).toEqual(
+      [['DPS', 'Z DPS'], ['Logi', 'A Logi'], [null, 'No role']]);
+    expect(d.body.roleSuggestions).toEqual(['DPS', 'E-War', 'Logi']);
+    const list = await request(app).get('/api/doctrines');
+    expect(list.body.doctrines.find((x: { id: number }) => x.id === a).fits.map((f: { role: string | null }) => f.role)).toEqual(['DPS', 'Logi', null]);
+
+    // Change, then clear; both in the history.
+    const fitId = dps.body.id;
+    expect((await request(app).put(`/api/doctrines/fits/${fitId}`).send({ role: 'Anchor' })).body.role).toBe('Anchor');
+    expect((await request(app).put(`/api/doctrines/fits/${fitId}`).send({ role: '' })).body.role).toBeNull();
+    const h = await request(app).get(`/api/doctrines/${a}/history`);
+    expect(h.body.entries.slice(0, 2).map((e: { detail: object }) => e.detail)).toEqual([
+      expect.objectContaining({ roleBefore: 'Anchor', role: null }),
+      expect.objectContaining({ roleBefore: 'DPS', role: 'Anchor' }),
+    ]);
+
+    // Bad input, and members can't set roles or see suggestions.
+    expect((await request(app).put(`/api/doctrines/fits/${fitId}`).send({ role: 'x'.repeat(51) })).status).toBe(400);
+    expect((await request(app).put(`/api/doctrines/fits/${fitId}`).send({ role: 5 })).status).toBe(400);
+    sessionUserId = member;
+    expect((await request(app).put(`/api/doctrines/fits/${fitId}`).send({ role: 'DPS' })).status).toBe(403);
+    expect((await request(app).get(`/api/doctrines/${a}`)).body.roleSuggestions).toEqual([]);
+  });
+});
+
+describe.skipIf(!dbReady)('doctrine groups (integration)', () => {
+  beforeEach(() => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('[]', { status: 200 }));
+  });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('are optional, ordered first in the list, suggested, cleared and recorded', async () => {
+    await truncateAll();
+    const mgr = await seedUser({ characterId: 9001, corpId: CORP });
+    const member = await seedUser({ characterId: 9002, corpId: CORP });
+    await db.query(`INSERT INTO org_managers VALUES ('corp', $1, 9001)`, [CORP]);
+    const app = makeApp();
+    sessionUserId = mgr;
+    const mk = (name: string, category?: unknown) =>
+      request(app).post('/api/doctrines').send({ orgKind: 'corp', orgId: CORP, name, ...(category === undefined ? {} : { category }) });
+    const nani = (await mk('NANI', ' Shield ')).body.id;
+    await mk('Ferox', 'Shield');
+    await mk('Eagles', 'Armor');
+    await mk('Loose');
+    expect((await mk('Bad', 'x'.repeat(51))).status).toBe(400);
+
+    const list = await request(app).get('/api/doctrines');
+    expect(list.body.doctrines.map((d: { category: string | null; name: string }) => [d.category, d.name])).toEqual(
+      [['Armor', 'Eagles'], ['Shield', 'Ferox'], ['Shield', 'NANI'], [null, 'Loose']]);
+    const d = await request(app).get(`/api/doctrines/${nani}`);
+    expect(d.body).toMatchObject({ category: 'Shield', categorySuggestions: ['Armor', 'Shield'] });
+
+    // Editing other fields keeps the group; '' clears it.
+    await request(app).patch(`/api/doctrines/${nani}`).send({ description: 'x' });
+    expect((await request(app).get(`/api/doctrines/${nani}`)).body.category).toBe('Shield');
+    await request(app).patch(`/api/doctrines/${nani}`).send({ category: '' });
+    expect((await request(app).get(`/api/doctrines/${nani}`)).body.category).toBeNull();
+    const h = await request(app).get(`/api/doctrines/${nani}/history`);
+    expect(h.body.entries[0].detail).toMatchObject({ categoryBefore: 'Shield', category: null });
+
+    sessionUserId = member;
+    expect((await request(app).patch(`/api/doctrines/${nani}`).send({ category: 'Armor' })).status).toBe(403);
+    expect((await request(app).get(`/api/doctrines/${nani}`)).body.categorySuggestions).toEqual([]);
+  });
+});
+
+describe.skipIf(!dbReady)('fit slot layout (integration)', () => {
+  beforeEach(() => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('[]', { status: 200 }));
+  });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('places fitted modules by slot, ignoring spares in cargo', async () => {
+    await truncateAll();
+    await seedMiniSde();
+    const mgr = await seedUser({ characterId: 9101, corpId: CORP });
+    await db.query(`INSERT INTO org_managers VALUES ('corp', $1, 9101)`, [CORP]);
+    const app = makeApp();
+    sessionUserId = mgr;
+    const doc = (await request(app).post('/api/doctrines').send({ orgKind: 'corp', orgId: CORP, name: 'L' })).body.id;
+    const eft = '[Rifter, L]\nDamage Control II\n\n\n200mm AutoCannon II, Hail S\n200mm AutoCannon II, Hail S\n\n\nWarrior II x2\n\n\nDamage Control II x1\nHail S x100';
+    const fit = await request(app).post(`/api/doctrines/${doc}/fits`).send({ eft });
+    expect(fit.status).toBe(201);
+    const mod = (typeId: number, name: string, key: string) => ({ typeId, name, key, canActivate: false, canOverheat: false, offline: false });
+    expect(fit.body.layout).toEqual({
+      slots: { high: 3, mid: 3, low: 4, rig: 3, subsystem: 0 },
+      // key = EFT line and copy, so module states survive identical modules.
+      modules: { high: [mod(2873, '200mm AutoCannon II', '5.0'), mod(2873, '200mm AutoCannon II', '6.0')], mid: [],
+        low: [mod(2046, 'Damage Control II', '2.0')], rig: [], subsystem: [] },
+    });
+    expect(fit.body.items.find((i: { name: string }) => i.name === 'Damage Control II')).toMatchObject({ qty: 2, fitted: 1 });
+  });
+
+  it('keeps the pasted order within a rack, with empty slots where they were listed', async () => {
+    await truncateAll();
+    await seedMiniSde();
+    await db.query(`INSERT INTO sde_types (id, group_id, name, published) VALUES (5001, 60, 'Mid A', true), (5002, 60, 'Mid B', true)`);
+    await db.query(`INSERT INTO sde_type_slots VALUES (5001, 'mid'), (5002, 'mid')`);
+    const mgr = await seedUser({ characterId: 9102, corpId: CORP });
+    await db.query(`INSERT INTO org_managers VALUES ('corp', $1, 9102)`, [CORP]);
+    const app = makeApp();
+    sessionUserId = mgr;
+    const doc = (await request(app).post('/api/doctrines').send({ orgKind: 'corp', orgId: CORP, name: 'O' })).body.id;
+    const eft = '[Rifter, O]\n\nMid A\n[Empty Med slot]\nMid B\nMid A\n\n[Empty High slot]\n200mm AutoCannon II';
+    const fit = await request(app).post(`/api/doctrines/${doc}/fits`).send({ eft });
+    const names = (list: ({ name: string } | null)[]) => list.map((m) => m?.name ?? null);
+    expect(names(fit.body.layout.modules.mid)).toEqual(['Mid A', null, 'Mid B', 'Mid A']);
+    expect(names(fit.body.layout.modules.high)).toEqual([null, '200mm AutoCannon II']);
+    expect(fit.body.layout.slots).toMatchObject({ high: 3, mid: 4 });
   });
 });

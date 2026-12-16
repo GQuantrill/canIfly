@@ -18,7 +18,8 @@
     "not_permitted": "本站仅限特定军团和联盟使用，你的角色不属于其中任何一个。",
     "blocked": "该角色已被本站封禁。",
     "esi_unavailable": "EVE 服务器没有响应。请一分钟后再试。",
-    "sso_failed": "EVE 登录未完成。请重试。"
+    "sso_failed": "EVE 登录未完成。请重试。",
+    "too_many_characters": "该账户的角色数量已达上限。"
   },
   "doctrines": {
     "title": "制式",
@@ -84,12 +85,14 @@
     "underMinute": "不到一分钟",
     "d": "{{n}}天",
     "h": "{{n}}小时",
-    "m": "{{n}}分钟"
+    "m": "{{n}}分钟",
+    "s": "{{n}}秒"
   },
   "common": {
     "save": "保存",
     "cancel": "取消",
-    "edit": "编辑"
+    "edit": "编辑",
+    "close": "关闭"
   },
   "doctrine": {
     "back": "全部制式",
@@ -101,7 +104,10 @@
     "fits": "装配",
     "noFits": "此制式还没有装配。",
     "addFit": "添加装配",
-    "addFitButton": "添加装配"
+    "addFitButton": "添加装配",
+    "group": "分组",
+    "groupOptional": "分组（可选），如 护盾、装甲",
+    "noGroup": "未分组"
   },
   "fit": {
     "pasteHint": "粘贴来自 EVE（装配窗口中的\"复制到剪贴板\"）或 Pyfa（EFT 格式）的装配。",
@@ -141,7 +147,49 @@
     "noSkills": "此装配不需要技能。",
     "items": "物品",
     "alphaNote": "你似乎是阿尔法克隆：训练时间按阿尔法速度（欧米伽的一半）计算，标记为欧米伽的技能超出阿尔法上限的部分无法使用。",
-    "otherSkills": "其他"
+    "otherSkills": "其他",
+    "role": "职能",
+    "roleOptional": "职能（可选），如 DPS、Logi",
+    "noRole": "无职能",
+    "emptySlot": {
+      "high": "空高槽",
+      "mid": "空中槽",
+      "low": "空低槽",
+      "rig": "空改装件槽",
+      "subsystem": "空子系统槽"
+    },
+    "slotName": {
+      "high": "高槽",
+      "mid": "中槽",
+      "low": "低槽",
+      "rig": "改装件槽",
+      "subsystem": "子系统槽"
+    },
+    "cannotUse": "你还无法使用",
+    "youHave": "你的等级 {{level}}",
+    "trainedOf": "{{trained}}/{{total}}",
+    "state": {
+      "active": "激活",
+      "overheated": "超载",
+      "online": "在线",
+      "offline": "离线"
+    },
+    "clickToCycle": "点击切换：激活、超载、在线、离线",
+    "section": {
+      "fitting": "装配",
+      "skills": "技能",
+      "items": "物品和 EFT",
+      "fittingSummary": "{{dps}} DPS · {{ehp}} 有效 HP",
+      "itemsSummary": "物品：{{count}}"
+    },
+    "optional": {
+      "title": "可选物品",
+      "hint": "可选物品，每行一个（EFT 格式）。它们的技能不计入该装配。",
+      "none": "没有可选物品。",
+      "note": "可选物品不计入该装配的技能要求。",
+      "edit": "编辑可选物品"
+    },
+    "copyWithOptional": "连同可选物品复制"
   },
   "apiErrors": {
     "scope_missing": "canIfly 没有读取你技能的权限。请退出后重新登录以授权。",
@@ -181,6 +229,119 @@
     "fit_levels": "修改了 {{fit}} 的技能等级",
     "fit_recompute": "在游戏数据更新后调整了 {{fit}} 的所需等级",
     "renamed": "原为 {{before}}",
-    "eftReplaced": "粘贴了新版本"
+    "eftReplaced": "粘贴了新版本",
+    "roleChanged": "职能 {{before}} → {{after}}",
+    "groupChanged": "分组 {{before}} → {{after}}",
+    "optionalChanged": "可选物品已更改"
+  },
+  "stats": {
+    "title": "装配属性",
+    "skillsUsed": "属性所用技能",
+    "yourSkills": "你的技能",
+    "allFive": "全部技能 V",
+    "pilotUnavailable": "无法读取你的技能，因此按全部技能 V 级计算。",
+    "unavailable": "暂无此舰船的属性：服务器仍在加载游戏数据。",
+    "note": "按 Pyfa 方式估算。装备默认为激活状态并装填弹药；点击环上的装备可更改。",
+    "fitting": "装配",
+    "cpu": "CPU",
+    "power": "能量栅格",
+    "calibration": "校准值",
+    "turrets": "炮台",
+    "launchers": "发射器",
+    "capacitor": "电容",
+    "capacity": "容量",
+    "capUse": "消耗",
+    "capState": "持续",
+    "stableAt": "稳定于 {{pct}}%",
+    "lastsFor": "可持续 {{time}}",
+    "offense": "攻击",
+    "dps": "DPS",
+    "weapons": "武器",
+    "volley": "齐射",
+    "drones": "无人机",
+    "defense": "防御",
+    "ehp": "有效 HP",
+    "hp": "HP",
+    "em": "电磁",
+    "thermal": "热能",
+    "kinetic": "动能",
+    "explosive": "爆炸",
+    "emShort": "电",
+    "thermalShort": "热",
+    "kineticShort": "动",
+    "explosiveShort": "爆",
+    "shield": "护盾",
+    "armor": "装甲",
+    "hull": "结构",
+    "shieldRecharge": "护盾被动回复",
+    "repair": "主动维修",
+    "navigation": "导航",
+    "speed": "最大速度",
+    "align": "起跳时间",
+    "warp": "跃迁速度",
+    "signature": "信号半径",
+    "targeting": "锁定",
+    "range": "锁定距离",
+    "scanRes": "扫描分辨率",
+    "maxTargets": "最大目标数",
+    "sensor": "传感器强度",
+    "bandwidth": "带宽",
+    "droneBay": "无人机舱",
+    "activeDrones": "太空中的无人机",
+    "sustained": "含装填",
+    "onTarget": "对目标",
+    "module": "装备",
+    "effect": "效果",
+    "strength": "强度",
+    "reach": "最佳射程 + 失准范围",
+    "points": "{{n}} 点",
+    "kind": {
+      "turret": "炮台",
+      "missile": "导弹",
+      "smartbomb": "立体炸弹",
+      "web": "停滞缠绕",
+      "paint": "目标标记",
+      "neut": "能量中和",
+      "nos": "能量吸取",
+      "scram": "跃迁干扰",
+      "damp": "感应抑阻",
+      "ecm": "ECM",
+      "remoteShield": "远程护盾",
+      "remoteArmor": "远程装甲",
+      "remoteCap": "远程电容",
+      "disruptor": "武器扰断",
+      "other": "其他"
+    },
+    "resetStates": "重置装备",
+    "spooled": "完全充能",
+    "spooledValue": "{{time}} 秒后 {{dps}}",
+    "fighters": "铁骑舰载机",
+    "fighterTubes": "中队",
+    "boosts": "舰队加成",
+    "family": {
+      "shield": "护盾",
+      "armor": "装甲",
+      "skirmish": "游击",
+      "information": "信息"
+    },
+    "boosterShip": "加成舰",
+    "noHullBonus": "无舰体加成",
+    "mindlink": "思维链",
+    "boostNote": "加成者所有技能为 V 级，使用二级脉冲。",
+    "withRearm": "含重新装弹"
+  },
+  "characters": {
+    "title": "角色",
+    "active": "当前",
+    "switch": "切换",
+    "remove": "移除",
+    "confirmRemove": "从账户移除？",
+    "add": "添加角色",
+    "hint": "显示每个角色所在军团和联盟的配置方案。详情使用当前角色的技能。",
+    "added": "角色已添加。",
+    "addFailed": "无法添加该角色：{{reason}}",
+    "unchecked": "无法读取技能",
+    "signInAgain": "重新登录",
+    "unlinkedHint": "EVE 已不再接受该角色的登录。请用该角色重新登录后再在此使用。"
   }
 }

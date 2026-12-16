@@ -18,7 +18,8 @@
     "not_permitted": "Ce site est réservé à certaines corporations et alliances, et votre personnage n'en fait pas partie.",
     "blocked": "Ce personnage a été bloqué sur ce site.",
     "esi_unavailable": "Les serveurs d'EVE n'ont pas répondu. Réessayez dans une minute.",
-    "sso_failed": "La connexion EVE n'a pas abouti. Veuillez réessayer."
+    "sso_failed": "La connexion EVE n'a pas abouti. Veuillez réessayer.",
+    "too_many_characters": "Ce compte a déjà le nombre maximal de personnages."
   },
   "doctrines": {
     "title": "Doctrines",
@@ -84,12 +85,14 @@
     "underMinute": "moins d'une minute",
     "d": "{{n}} j",
     "h": "{{n}} h",
-    "m": "{{n}} min"
+    "m": "{{n}} min",
+    "s": "{{n}} s"
   },
   "common": {
     "save": "Enregistrer",
     "cancel": "Annuler",
-    "edit": "Modifier"
+    "edit": "Modifier",
+    "close": "Fermer"
   },
   "doctrine": {
     "back": "Toutes les doctrines",
@@ -101,7 +104,10 @@
     "fits": "Fittings",
     "noFits": "Cette doctrine n'a pas encore de fitting.",
     "addFit": "Ajouter un fitting",
-    "addFitButton": "Ajouter le fitting"
+    "addFitButton": "Ajouter le fitting",
+    "group": "Groupe",
+    "groupOptional": "Groupe (facultatif), p. ex. Bouclier, Blindage",
+    "noGroup": "Sans groupe"
   },
   "fit": {
     "pasteHint": "Collez un fitting depuis EVE (« Copier dans le presse-papiers » dans la fenêtre d'équipement) ou depuis Pyfa (format EFT).",
@@ -141,7 +147,49 @@
     "noSkills": "Ce fitting ne demande aucune compétence.",
     "items": "Objets",
     "alphaNote": "Vous semblez être un clone alpha : les temps d'entraînement sont à la vitesse alpha (moitié de l'Omega), et les compétences marquées Omega ne sont pas utilisables au-delà de la limite alpha.",
-    "otherSkills": "Autres"
+    "otherSkills": "Autres",
+    "role": "Rôle",
+    "roleOptional": "Rôle (facultatif), p. ex. DPS, Logi",
+    "noRole": "Sans rôle",
+    "emptySlot": {
+      "high": "Emplacement haut vide",
+      "mid": "Emplacement moyen vide",
+      "low": "Emplacement bas vide",
+      "rig": "Emplacement d'optimisation vide",
+      "subsystem": "Emplacement de sous-système vide"
+    },
+    "slotName": {
+      "high": "Emplacement haut",
+      "mid": "Emplacement moyen",
+      "low": "Emplacement bas",
+      "rig": "Emplacement d'optimisation",
+      "subsystem": "Emplacement de sous-système"
+    },
+    "cannotUse": "Pas encore utilisable",
+    "youHave": "vous avez {{level}}",
+    "trainedOf": "{{trained}} sur {{total}}",
+    "state": {
+      "active": "Actif",
+      "overheated": "Surchauffé",
+      "online": "En ligne",
+      "offline": "Hors ligne"
+    },
+    "clickToCycle": "Cliquez pour changer : actif, surchauffé, en ligne, hors ligne",
+    "section": {
+      "fitting": "Fitting",
+      "skills": "Compétences",
+      "items": "Objets et EFT",
+      "fittingSummary": "{{dps}} DPS · {{ehp}} PV eff.",
+      "itemsSummary": "Objets : {{count}}"
+    },
+    "optional": {
+      "title": "Objets optionnels",
+      "hint": "Objets optionnels, un par ligne (format EFT). Leurs compétences ne comptent pas pour le fit.",
+      "none": "Aucun objet optionnel.",
+      "note": "Les objets optionnels ne comptent pas dans les compétences de ce fit.",
+      "edit": "Modifier les objets optionnels"
+    },
+    "copyWithOptional": "Copier avec les objets optionnels"
   },
   "apiErrors": {
     "scope_missing": "canIfly n'a pas l'autorisation de lire vos compétences. Déconnectez-vous puis reconnectez-vous pour l'accorder.",
@@ -181,6 +229,119 @@
     "fit_levels": "a modifié les niveaux de compétence de {{fit}}",
     "fit_recompute": "a mis à jour les niveaux requis de {{fit}} après une mise à jour des données du jeu",
     "renamed": "auparavant {{before}}",
-    "eftReplaced": "nouvelle version collée"
+    "eftReplaced": "nouvelle version collée",
+    "roleChanged": "rôle {{before}} → {{after}}",
+    "groupChanged": "groupe {{before}} → {{after}}",
+    "optionalChanged": "objets optionnels modifiés"
+  },
+  "stats": {
+    "title": "Statistiques du fitting",
+    "skillsUsed": "Compétences utilisées pour les statistiques",
+    "yourSkills": "Vos compétences",
+    "allFive": "Toutes compétences V",
+    "pilotUnavailable": "Vos compétences n'ont pas pu être chargées : ces valeurs supposent toutes les compétences au niveau V.",
+    "unavailable": "Pas encore de statistiques pour ce vaisseau : le serveur charge encore les données du jeu.",
+    "note": "Estimé comme dans Pyfa. Les modules démarrent actifs avec leurs charges ; cliquez sur l'un d'eux dans l'anneau pour le changer.",
+    "fitting": "Fitting",
+    "cpu": "CPU",
+    "power": "Réseau d'alimentation",
+    "calibration": "Calibrage",
+    "turrets": "Tourelles",
+    "launchers": "Lanceurs",
+    "capacitor": "Capaciteur",
+    "capacity": "Capacité",
+    "capUse": "Consommation",
+    "capState": "Dans la durée",
+    "stableAt": "Stable à {{pct}} %",
+    "lastsFor": "Tient {{time}}",
+    "offense": "Attaque",
+    "dps": "DPS",
+    "weapons": "Armes",
+    "volley": "salve",
+    "drones": "Drones",
+    "defense": "Défense",
+    "ehp": "PV effectifs",
+    "hp": "PV",
+    "em": "EM",
+    "thermal": "Thermique",
+    "kinetic": "Cinétique",
+    "explosive": "Explosif",
+    "emShort": "EM",
+    "thermalShort": "Th",
+    "kineticShort": "Ci",
+    "explosiveShort": "Ex",
+    "shield": "Bouclier",
+    "armor": "Blindage",
+    "hull": "Structure",
+    "shieldRecharge": "Régénération passive du bouclier",
+    "repair": "Réparation active",
+    "navigation": "Navigation",
+    "speed": "Vitesse max.",
+    "align": "Temps d'alignement",
+    "warp": "Vitesse de warp",
+    "signature": "Rayon de signature",
+    "targeting": "Ciblage",
+    "range": "Portée de verrouillage",
+    "scanRes": "Résolution de scan",
+    "maxTargets": "Cibles max.",
+    "sensor": "Force du capteur",
+    "bandwidth": "Bande passante",
+    "droneBay": "Baie à drones",
+    "activeDrones": "Drones déployés",
+    "sustained": "Avec rechargements",
+    "onTarget": "Sur la cible",
+    "module": "Module",
+    "effect": "Effet",
+    "strength": "Puissance",
+    "reach": "Optimale + falloff",
+    "points": "{{n}} pts",
+    "kind": {
+      "turret": "Tourelle",
+      "missile": "Missiles",
+      "smartbomb": "Smartbomb",
+      "web": "Webifier",
+      "paint": "Marqueur de cible",
+      "neut": "Neutraliseur",
+      "nos": "Nosferatu",
+      "scram": "Brouillage de warp",
+      "damp": "Atténuateur de capteurs",
+      "ecm": "ECM",
+      "remoteShield": "Bouclier à distance",
+      "remoteArmor": "Blindage à distance",
+      "remoteCap": "Capaciteur à distance",
+      "disruptor": "Perturbateur d'armes",
+      "other": "Autre"
+    },
+    "resetStates": "Réinitialiser les modules",
+    "spooled": "Montée en puissance complète",
+    "spooledValue": "{{dps}} après {{time}} s",
+    "fighters": "Chasseurs",
+    "fighterTubes": "Escadrons",
+    "boosts": "Bonus de flotte",
+    "family": {
+      "shield": "Bouclier",
+      "armor": "Blindage",
+      "skirmish": "Escarmouche",
+      "information": "Information"
+    },
+    "boosterShip": "Booster",
+    "noHullBonus": "Sans bonus de coque",
+    "mindlink": "Mindlink",
+    "boostNote": "Le booster a toutes les compétences au niveau V et des bursts Tech II.",
+    "withRearm": "avec réarmement"
+  },
+  "characters": {
+    "title": "Personnages",
+    "active": "Actif",
+    "switch": "Changer",
+    "remove": "Retirer",
+    "confirmRemove": "Retirer du compte ?",
+    "add": "Ajouter un personnage",
+    "hint": "Les doctrines de la corpo et de l'alliance de chaque personnage sont affichées. Les compétences du personnage actif servent aux détails.",
+    "added": "Personnage ajouté.",
+    "addFailed": "Impossible d'ajouter ce personnage : {{reason}}",
+    "unchecked": "compétences illisibles",
+    "signInAgain": "Se reconnecter",
+    "unlinkedHint": "EVE n'accepte plus la connexion de ce personnage. Reconnectez-le pour l'utiliser ici."
   }
 }

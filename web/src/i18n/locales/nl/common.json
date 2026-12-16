@@ -18,7 +18,8 @@
     "not_permitted": "Deze site is beperkt tot bepaalde corporations en alliances, en je character hoort bij geen daarvan.",
     "blocked": "Dit character is geblokkeerd op deze site.",
     "esi_unavailable": "De EVE-servers gaven geen antwoord. Probeer het over een minuut opnieuw.",
-    "sso_failed": "De EVE-login is niet voltooid. Probeer het opnieuw."
+    "sso_failed": "De EVE-login is niet voltooid. Probeer het opnieuw.",
+    "too_many_characters": "Dit account heeft al het maximale aantal personages."
   },
   "doctrines": {
     "title": "Doctrines",
@@ -84,12 +85,14 @@
     "underMinute": "minder dan een minuut",
     "d": "{{n}}d",
     "h": "{{n}}u",
-    "m": "{{n}}m"
+    "m": "{{n}}m",
+    "s": "{{n}}s"
   },
   "common": {
     "save": "Opslaan",
     "cancel": "Annuleren",
-    "edit": "Bewerken"
+    "edit": "Bewerken",
+    "close": "Sluiten"
   },
   "doctrine": {
     "back": "Alle doctrines",
@@ -101,7 +104,10 @@
     "fits": "Fits",
     "noFits": "Deze doctrine heeft nog geen fits.",
     "addFit": "Een fit toevoegen",
-    "addFitButton": "Fit toevoegen"
+    "addFitButton": "Fit toevoegen",
+    "group": "Groep",
+    "groupOptional": "Groep (optioneel), bijv. Shield, Armor",
+    "noGroup": "Geen groep"
   },
   "fit": {
     "pasteHint": "Plak een fit uit EVE (\"Kopiëren naar klembord\" in het fittingvenster) of uit Pyfa (EFT-formaat).",
@@ -141,7 +147,49 @@
     "noSkills": "Deze fit heeft geen skills nodig.",
     "items": "Items",
     "alphaNote": "Je lijkt een alpha-kloon te zijn: trainingstijden gelden voor alpha-snelheid (half zo snel als Omega), en skills gemarkeerd met Omega zijn boven de alpha-limiet niet bruikbaar.",
-    "otherSkills": "Overig"
+    "otherSkills": "Overig",
+    "role": "Rol",
+    "roleOptional": "Rol (optioneel), bijv. DPS, Logi",
+    "noRole": "Geen rol",
+    "emptySlot": {
+      "high": "Lege high slot",
+      "mid": "Lege mid slot",
+      "low": "Lege low slot",
+      "rig": "Lege rig slot",
+      "subsystem": "Lege subsystem slot"
+    },
+    "slotName": {
+      "high": "High slot",
+      "mid": "Mid slot",
+      "low": "Low slot",
+      "rig": "Rig slot",
+      "subsystem": "Subsystem slot"
+    },
+    "cannotUse": "Kun je nog niet gebruiken",
+    "youHave": "jij hebt {{level}}",
+    "trainedOf": "{{trained}} van {{total}}",
+    "state": {
+      "active": "Actief",
+      "overheated": "Oververhit",
+      "online": "Online",
+      "offline": "Offline"
+    },
+    "clickToCycle": "Klik om te wisselen: actief, oververhit, online, offline",
+    "section": {
+      "fitting": "Fitting",
+      "skills": "Skills",
+      "items": "Items en EFT",
+      "fittingSummary": "{{dps}} DPS · {{ehp}} EHP",
+      "itemsSummary": "Items: {{count}}"
+    },
+    "optional": {
+      "title": "Optionele items",
+      "hint": "Optionele items, één per regel (EFT-stijl). Hun skills tellen niet mee voor de fit.",
+      "none": "Geen optionele items.",
+      "note": "Optionele items tellen niet mee voor de skills van deze fit.",
+      "edit": "Optionele items bewerken"
+    },
+    "copyWithOptional": "Kopiëren met optionele items"
   },
   "apiErrors": {
     "scope_missing": "canIfly heeft geen toestemming om je skills te lezen. Log uit en weer in om die te geven.",
@@ -181,6 +229,119 @@
     "fit_levels": "heeft skillniveaus in {{fit}} gewijzigd",
     "fit_recompute": "heeft na een update van de speldata de benodigde niveaus in {{fit}} bijgewerkt",
     "renamed": "was {{before}}",
-    "eftReplaced": "nieuwe versie geplakt"
+    "eftReplaced": "nieuwe versie geplakt",
+    "roleChanged": "rol {{before}} → {{after}}",
+    "groupChanged": "groep {{before}} → {{after}}",
+    "optionalChanged": "optionele items gewijzigd"
+  },
+  "stats": {
+    "title": "Fittingwaarden",
+    "skillsUsed": "Skills voor de waarden",
+    "yourSkills": "Jouw skills",
+    "allFive": "Alle skills V",
+    "pilotUnavailable": "Je skills konden niet worden geladen, dus dit gaat uit van alle skills op V.",
+    "unavailable": "Nog geen waarden voor dit schip: de server laadt de spelgegevens nog.",
+    "note": "Geschat zoals Pyfa. Modules beginnen actief met geladen munitie; klik er een in de ring aan om dat te wijzigen.",
+    "fitting": "Fitting",
+    "cpu": "CPU",
+    "power": "Powergrid",
+    "calibration": "Kalibratie",
+    "turrets": "Turrets",
+    "launchers": "Launchers",
+    "capacitor": "Capacitor",
+    "capacity": "Capaciteit",
+    "capUse": "Verbruik",
+    "capState": "Verloop",
+    "stableAt": "Stabiel op {{pct}}%",
+    "lastsFor": "Houdt {{time}} vol",
+    "offense": "Aanval",
+    "dps": "DPS",
+    "weapons": "Wapens",
+    "volley": "salvo",
+    "drones": "Drones",
+    "defense": "Verdediging",
+    "ehp": "Effectieve HP",
+    "hp": "HP",
+    "em": "EM",
+    "thermal": "Thermisch",
+    "kinetic": "Kinetisch",
+    "explosive": "Explosief",
+    "emShort": "EM",
+    "thermalShort": "Th",
+    "kineticShort": "Ki",
+    "explosiveShort": "Ex",
+    "shield": "Shield",
+    "armor": "Armor",
+    "hull": "Hull",
+    "shieldRecharge": "Passieve shieldregeneratie",
+    "repair": "Actieve reparatie",
+    "navigation": "Navigatie",
+    "speed": "Maximumsnelheid",
+    "align": "Uitlijntijd",
+    "warp": "Warpsnelheid",
+    "signature": "Signatuurradius",
+    "targeting": "Targeting",
+    "range": "Lockbereik",
+    "scanRes": "Scanresolutie",
+    "maxTargets": "Max. doelen",
+    "sensor": "Sensorsterkte",
+    "bandwidth": "Bandbreedte",
+    "droneBay": "Dronebay",
+    "activeDrones": "Drones in de ruimte",
+    "sustained": "Met herladen",
+    "onTarget": "Op het doel",
+    "module": "Module",
+    "effect": "Effect",
+    "strength": "Sterkte",
+    "reach": "Optimaal + falloff",
+    "points": "{{n}} pt",
+    "kind": {
+      "turret": "Turret",
+      "missile": "Raketten",
+      "smartbomb": "Smartbomb",
+      "web": "Webifier",
+      "paint": "Target painter",
+      "neut": "Neutralizer",
+      "nos": "Nosferatu",
+      "scram": "Warpverstoring",
+      "damp": "Sensor dampener",
+      "ecm": "ECM",
+      "remoteShield": "Remote shield",
+      "remoteArmor": "Remote armor",
+      "remoteCap": "Remote capacitor",
+      "disruptor": "Wapenverstoorder",
+      "other": "Overig"
+    },
+    "resetStates": "Modules herstellen",
+    "spooled": "Volledig opgespoeld",
+    "spooledValue": "{{dps}} na {{time}} s",
+    "fighters": "Fighters",
+    "fighterTubes": "Squadrons",
+    "boosts": "Fleetboosts",
+    "family": {
+      "shield": "Shield",
+      "armor": "Armor",
+      "skirmish": "Skirmish",
+      "information": "Information"
+    },
+    "boosterShip": "Booster",
+    "noHullBonus": "Geen rompbonus",
+    "mindlink": "Mindlink",
+    "boostNote": "De booster heeft alle skills op V en Tech II-bursts.",
+    "withRearm": "met herbewapenen"
+  },
+  "characters": {
+    "title": "Personages",
+    "active": "Actief",
+    "switch": "Wisselen",
+    "remove": "Verwijderen",
+    "confirmRemove": "Van account verwijderen?",
+    "add": "Personage toevoegen",
+    "hint": "Doctrines van de corp en alliantie van elk personage worden getoond. Voor details tellen de skills van het actieve personage.",
+    "added": "Personage toegevoegd.",
+    "addFailed": "Kon dat personage niet toevoegen: {{reason}}",
+    "unchecked": "skills niet leesbaar",
+    "signInAgain": "Opnieuw inloggen",
+    "unlinkedHint": "EVE accepteert de login van dit personage niet meer. Log er opnieuw mee in om het hier te gebruiken."
   }
 }

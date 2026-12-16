@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseEft, EftError, MAX_EFT_CHARS } from './eft.js';
+import { parseEft, EftError, MAX_EFT_CHARS, MAX_FITTED_COPIES, moduleKeys } from './eft.js';
 
 const fit = `[Rifter, Fleet Rifter, v2]
 Damage Control II
@@ -70,12 +70,19 @@ describe('parseEft', () => {
 
   it('only treats a trailing xN token as a quantity', () => {
     const p = parseEft('[Rifter, x]\nHail S x\nTwo x Four\nHail S X5');
-    expect(p.lines.map((l) => [l.name, l.qty])).toEqual([['Hail S x', 1], ['Two x Four', 1], ['Hail S', 5]]);
+    expect(p.lines.map((l) => [l.name, l.qty, l.stacked])).toEqual([['Hail S x', 1, false], ['Two x Four', 1, false], ['Hail S', 5, true]]);
   });
 
   it('is fast on hostile input', () => {
     const t0 = performance.now();
     parseEft('[Rifter, x]\n' + Array.from({ length: 49 }, () => '[1'.repeat(150) + ' x'.repeat(40)).join('\n'));
     expect(performance.now() - t0).toBeLessThan(200);
+  });
+});
+
+describe('moduleKeys', () => {
+  it('names each fitted copy "<line>.<copy>", capped', () => {
+    expect(moduleKeys({ lineNo: 4, qty: 3 })).toEqual(['4.0', '4.1', '4.2']);
+    expect(moduleKeys({ lineNo: 2, qty: 1000 })).toHaveLength(MAX_FITTED_COPIES);
   });
 });

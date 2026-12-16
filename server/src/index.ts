@@ -41,7 +41,9 @@ export function createApp(): express.Express {
   app.use(express.json({ limit: '1mb', inflate: false }));
 
   app.use(session({
-    store: new PgStore({ pool: db, tableName: 'sessions', createTableIfMissing: true }),
+    // No touch: with rolling off the expiry comes from the cookie, which
+    // doesn't move, so a touch only rewrote the same value on every request.
+    store: new PgStore({ pool: db, tableName: 'sessions', createTableIfMissing: true, disableTouch: true }),
     secret: config.sessionSecret,
     resave: false,
     saveUninitialized: false,

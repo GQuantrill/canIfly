@@ -28,6 +28,8 @@ export interface EftLine {
   section: number;    // 0-based rack/section index (blank-line separated)
   name: string;       // as written, maybe "Module, Charge" (split in resolve.ts)
   qty: number;
+  /** Written with an "xN" quantity: a drone bay or cargo line, not fitted. */
+  stacked: boolean;
   offline: boolean;
 }
 
@@ -37,12 +39,32 @@ export interface EftProblem {
   reason: 'too_long' | 'bad_header' | 'bad_quantity';
 }
 
+export type { SlotKind } from '../sde/parse.js';
+import type { SlotKind } from '../sde/parse.js';
+
+/** Copies of one fitted line that get a module each ("Module x3" fitted = 3); more is a paste error. */
+export const MAX_FITTED_COPIES = 20;
+
+/**
+ * The keys of a fitted line's modules, "<EFT line>.<copy>": the slot layout,
+ * the stats and the module states in the page address all name modules so.
+ */
+export function moduleKeys(line: Pick<EftLine, 'lineNo' | 'qty'>): string[] {
+  return Array.from({ length: Math.min(line.qty, MAX_FITTED_COPIES) }, (_, k) => `${line.lineNo}.${k}`);
+}
+
 export interface EftParsed {
   shipName: string;
   fitName: string;
   lines: EftLine[];
   problems: EftProblem[];
+  /** "[Empty Med slot]" lines, kept so a slot layout can show them in place. */
+  empties: { lineNo: number; kind: SlotKind }[];
 }
+
+const EMPTY_KINDS: Record<string, SlotKind> = {
+  high: 'high', med: 'mid', medium: 'mid', mid: 'mid', low: 'low', rig: 'rig', subsystem: 'subsystem',
+};
 
 export class EftError extends Error {
   constructor(public code: 'empty' | 'too_large' | 'no_header') {
@@ -92,6 +114,7 @@ export function parseEft(text: string): EftParsed {
 
   const lines: EftLine[] = [];
   const problems: EftProblem[] = [];
+  const empties: EftParsed['empties'] = [];
   let section = 0;
   let sawContent = false;
   let inMutation = false;
@@ -114,7 +137,11 @@ export function parseEft(text: string): EftParsed {
     }
     if (isMutationHeader(s)) { inMutation = true; continue; }
     sawContent = true;
-    if (isEmptySlot(s)) continue;
+    if (isEmptySlot(s)) {
+      const kind = EMPTY_KINDS[s.slice('[empty '.length, -' slot]'.length).trim().toLowerCase()];
+      if (kind) empties.push({ lineNo, kind });
+      continue;
+    }
     if (s.startsWith('[')) {
       // A second "[Ship, Fit]" (two fits pasted at once) or other bracket line.
       problems.push({ lineNo, text: s, reason: 'bad_header' });
@@ -129,6 +156,7 @@ export function parseEft(text: string): EftParsed {
     s = stripMutationRef(s);
 
     let qty = 1;
+    let stacked = false;
     const sp = s.lastIndexOf(' ');
     const last = sp === -1 ? '' : s.slice(sp + 1);
     if (last.length > 1 && (last[0] === 'x' || last[0] === 'X') && isDigits(last.slice(1))) {
@@ -138,10 +166,11 @@ export function parseEft(text: string): EftParsed {
         continue;
       }
       s = s.slice(0, sp).trimEnd();
+      stacked = true;
     }
     if (!s) continue;
-    lines.push({ lineNo, section, name: s, qty, offline });
+    lines.push({ lineNo, section, name: s, qty, stacked, offline });
   }
 
-  return { shipName, fitName, lines, problems };
+  return { shipName, fitName, lines, problems, empties };
 }

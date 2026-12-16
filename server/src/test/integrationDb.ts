@@ -5,6 +5,9 @@
 // returns false and the suites skip.
 import { db } from '../db.js';
 import { migrate } from '../migrate.js';
+import { clearAffiliationFailures } from '../services/affiliation.js';
+import { clearTokenChecks } from '../services/access.js';
+import { clearFitCheckCache } from '../services/fitCheck.js';
 
 // connect-pg-simple creates this lazily on first login; tests need it up front.
 const SESSIONS_DDL = `
@@ -30,16 +33,21 @@ export function ensureIntegrationDb(): Promise<boolean> {
 
 // Add each new table here, or rows leak between test cases.
 const TABLES = [
-  'fit_skill_levels', 'fits', 'doctrines', 'org_managers', 'sessions', 'users',
+  'fit_skill_levels', 'fits', 'doctrines', 'org_managers', 'sessions', 'users', 'accounts',
   'sde_categories', 'sde_groups', 'sde_types', 'sde_type_skills', 'sde_skills', 'sde_meta',
-  'sde_alpha_caps', 'doctrine_history',
+  'sde_alpha_caps', 'sde_fighter_charges', 'sde_dbuffs', 'sde_type_dogma', 'sde_dogma_effects', 'sde_dogma_attributes', 'sde_type_slots', 'sde_slot_counts', 'doctrine_history',
 ];
 
 export async function truncateAll(): Promise<void> {
   await db.query(`TRUNCATE ${TABLES.join(', ')} RESTART IDENTITY CASCADE`);
+  clearAffiliationFailures();
+  clearTokenChecks();
+  clearFitCheckCache();
 }
 
 export interface SeedUser {
+  /** Put this character on the same account as this users row. */
+  altOf?: number;
   characterId: number;
   corpId?: number | null;
   allianceId?: number | null;
@@ -50,10 +58,10 @@ export interface SeedUser {
 
 export async function seedUser(u: SeedUser): Promise<number> {
   const { rows } = await db.query<{ id: number }>(
-    `INSERT INTO users (character_id, character_name, corp_id, alliance_id, site_admin, blocked, affiliation_checked_at)
-     VALUES ($1, $2, $3, $4, $5, $6, NOW()) RETURNING id`,
+    `INSERT INTO users (character_id, character_name, corp_id, alliance_id, site_admin, blocked, affiliation_checked_at, account_id)
+     VALUES ($1, $2, $3, $4, $5, $6, NOW(), (SELECT account_id FROM users WHERE id = $7)) RETURNING id`,
     [u.characterId, u.name ?? `Pilot ${u.characterId}`, u.corpId ?? null, u.allianceId ?? null,
-     u.siteAdmin ?? false, u.blocked ?? false],
+     u.siteAdmin ?? false, u.blocked ?? false, u.altOf ?? null],
   );
   return rows[0].id;
 }
@@ -75,6 +83,8 @@ export async function seedMiniSde(): Promise<void> {
     (3411,257,'Cybernetics',true),(13209,300,'Test Implant',true)`);
   await db.query(`INSERT INTO sde_skills VALUES (3329,2,167,168),(3327,1,167,168),(3301,1,167,168),(3300,1,167,168),(3436,1,166,167),(3411,3,165,166)`);
   await db.query(`INSERT INTO sde_type_skills VALUES (587,3329,1),(3329,3327,1),(2873,3301,2),(3301,3300,1),(2488,3436,1),(17765,3300,5),(13209,3411,1)`);
+  await db.query(`INSERT INTO sde_type_slots VALUES (2873, 'high'), (2046, 'low')`);
+  await db.query(`INSERT INTO sde_slot_counts VALUES (587, 3, 3, 4, 3)`);
   await db.query(`INSERT INTO sde_meta (key, value) VALUES ('sde_version', '1')`);
 }
 

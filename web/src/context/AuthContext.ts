@@ -12,6 +12,14 @@ export interface AuthUser {
   /** Orgs whose doctrines this pilot manages. */
   managedOrgs: Org[];
   scopes: string[] | null;
+  /** Every character on the account, the active one first. */
+  characters: AccountCharacter[];
+}
+
+export interface AccountCharacter {
+  characterId: number; name: string; active: boolean;
+  /** False when EVE revoked its token: it must sign in again before it counts. */
+  linked: boolean;
 }
 
 interface AuthContextValue {
