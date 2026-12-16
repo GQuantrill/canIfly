@@ -7,7 +7,8 @@ import { verifyEveAccessToken } from '../utils/eveJwt.js';
 import { esiFetch, ESI_BASE, EsiBackoffError } from '../utils/esi.js';
 import { LOGIN_SCOPES, scopesFromAccessToken } from '../utils/scopes.js';
 import { createLogger } from '../utils/logger.js';
-import { accountContext, chooseAccount, isLoginPermitted, MAX_CHARACTERS, type AccountContext } from '../services/access.js';
+import { chooseAccount, endSessions, isLoginPermitted, sessionAccount, MAX_CHARACTERS, type AccountContext } from '../services/access.js';
+import { withTx } from '../services/doctrines.js';
 
 const log = createLogger('auth');
 
@@ -21,12 +22,9 @@ const saveSession = (req: Request) =>
 
 /** The signed-in account, or null (signed out, blocked, or no longer allowed). */
 async function signedIn(req: Request): Promise<AccountContext | null> {
-  if (!req.session.userId) return null;
-  const ctx = await accountContext(req.session.userId);
+  const ctx = await sessionAccount(req);
   return typeof ctx === 'object' ? ctx : null;
 }
-
-const accountIdOf = (ctx: AccountContext | 'not_permitted' | null) => (ctx && typeof ctx === 'object' ? ctx.accountId : null);
 
 function toSso(req: Request, res: Response) {
   const state = randomBytes(32).toString('hex');
@@ -72,9 +70,7 @@ authRouter.get('/callback', async (req: Request, res: Response) => {
   // Adding a character: only while still signed in to the account that asked.
   const addTo = req.session.addToAccount;
   delete req.session.addToAccount;
-  const adding = addTo !== undefined && req.session.userId !== undefined
-    ? accountIdOf(await accountContext(req.session.userId)) === addTo ? addTo : null
-    : null;
+  const adding = addTo !== undefined && (await signedIn(req))?.accountId === addTo ? addTo : null;
   const fail = (reason: string) => res.redirect(`${config.frontendUrl}/?${adding !== null ? 'add_error' : 'error'}=${reason}`);
 
   try {
@@ -133,40 +129,44 @@ authRouter.get('/callback', async (req: Request, res: Response) => {
     const choice = chooseAccount(adding, existing, owner);
     // Changed hands since it last signed in: the old owner's rights go too.
     const transferred = !!existing?.owner_hash && !!owner && existing.owner_hash !== owner;
-    const accountId = choice !== 'new' ? choice
-      : (await db.query<{ id: number }>(`INSERT INTO accounts DEFAULT VALUES RETURNING id`)).rows[0].id;
-    const { rows } = await db.query<{ id: number; blocked: boolean }>(
-      `INSERT INTO users (character_id, character_name, corp_id, alliance_id, access_token, refresh_token,
-                          token_expires_at, esi_scopes, site_admin, last_login_at, affiliation_checked_at, account_id, owner_hash)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW(), NOW(), $10, $11)
-       ON CONFLICT (character_id) DO UPDATE SET
-         character_name   = EXCLUDED.character_name,
-         corp_id          = EXCLUDED.corp_id,
-         alliance_id      = EXCLUDED.alliance_id,
-         access_token     = EXCLUDED.access_token,
-         refresh_token    = EXCLUDED.refresh_token,
-         token_expires_at = EXCLUDED.token_expires_at,
-         esi_scopes       = COALESCE(EXCLUDED.esi_scopes, users.esi_scopes),
-         site_admin       = CASE WHEN $12 THEN EXCLUDED.site_admin ELSE users.site_admin OR EXCLUDED.site_admin END,
-         last_login_at    = NOW(),
-         affiliation_checked_at = NOW(),
-         account_id       = EXCLUDED.account_id,
-         owner_hash       = COALESCE(EXCLUDED.owner_hash, users.owner_hash),
-         updated_at       = NOW()
-       RETURNING id, blocked`,
-      [characterId, claims.name, pilot.corpId, pilot.allianceId,
-       encryptToken(tokens.access_token), encryptToken(tokens.refresh_token),
-       new Date(Date.now() + tokens.expires_in * 1000), scopesFromAccessToken(tokens.access_token), isAdminChar, accountId, owner, transferred],
-    );
-    if (transferred) {
-      await db.query(`DELETE FROM org_managers WHERE character_id = $1`, [characterId]);
-      log.info(`character ${characterId} changed owner: new account, manager and admin rights removed`);
-    }
-    // A character moved here may leave an empty account behind.
-    if (existing && existing.account_id !== accountId) {
-      await db.query(`DELETE FROM accounts a WHERE a.id = $1 AND NOT EXISTS (SELECT 1 FROM users u WHERE u.account_id = a.id)`,
-        [existing.account_id]);
-    }
+    const rows = await withTx(async (tx) => {
+      const accountId = choice !== 'new' ? choice
+        : (await tx.query<{ id: number }>(`INSERT INTO accounts DEFAULT VALUES RETURNING id`)).rows[0].id;
+      const { rows } = await tx.query<{ id: number; blocked: boolean }>(
+        `INSERT INTO users (character_id, character_name, corp_id, alliance_id, access_token, refresh_token,
+                            token_expires_at, esi_scopes, site_admin, last_login_at, affiliation_checked_at, account_id, owner_hash)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW(), NOW(), $10, $11)
+         ON CONFLICT (character_id) DO UPDATE SET
+           character_name   = EXCLUDED.character_name,
+           corp_id          = EXCLUDED.corp_id,
+           alliance_id      = EXCLUDED.alliance_id,
+           access_token     = EXCLUDED.access_token,
+           refresh_token    = EXCLUDED.refresh_token,
+           token_expires_at = EXCLUDED.token_expires_at,
+           token_revoked_at = NULL,
+           esi_scopes       = COALESCE(EXCLUDED.esi_scopes, users.esi_scopes),
+           site_admin       = CASE WHEN $12 THEN EXCLUDED.site_admin ELSE users.site_admin OR EXCLUDED.site_admin END,
+           last_login_at    = NOW(),
+           affiliation_checked_at = NOW(),
+           account_id       = EXCLUDED.account_id,
+           owner_hash       = COALESCE(EXCLUDED.owner_hash, users.owner_hash),
+           updated_at       = NOW()
+         RETURNING id, blocked`,
+        [characterId, claims.name, pilot.corpId, pilot.allianceId,
+         encryptToken(tokens.access_token), encryptToken(tokens.refresh_token),
+         new Date(Date.now() + tokens.expires_in * 1000), scopesFromAccessToken(tokens.access_token), isAdminChar, accountId, owner, transferred],
+      );
+      if (transferred) await tx.query(`DELETE FROM org_managers WHERE character_id = $1`, [characterId]);
+      if (existing && existing.account_id !== accountId) {
+        // It moved account: sessions signed in as it belong to the old one.
+        await endSessions(tx, rows[0].id);
+        // ...and it may leave an empty account behind.
+        await tx.query(`DELETE FROM accounts a WHERE a.id = $1 AND NOT EXISTS (SELECT 1 FROM users u WHERE u.account_id = a.id)`,
+          [existing.account_id]);
+      }
+      return rows;
+    });
+    if (transferred) log.info(`character ${characterId} changed owner: new account, manager and admin rights removed`);
     // ADMIN_CHAR_ID can't be locked out, so the install always has an admin.
     if (rows[0].blocked && !isAdminChar) {
       fail('blocked');
@@ -190,14 +190,15 @@ authRouter.get('/callback', async (req: Request, res: Response) => {
 
 /** A fresh session id (session fixation), signed in as this users row. */
 async function signIn(req: Request, userId: number): Promise<void> {
-  const { rows: [u] } = await db.query<{ character_id: string; character_name: string; corp_id: string | null; alliance_id: string | null }>(
-    `SELECT character_id, character_name, corp_id, alliance_id FROM users WHERE id = $1`, [userId]);
+  const { rows: [u] } = await db.query<{ character_id: string; character_name: string; corp_id: string | null; alliance_id: string | null; account_id: number }>(
+    `SELECT character_id, character_name, corp_id, alliance_id, account_id FROM users WHERE id = $1`, [userId]);
   await new Promise<void>((resolve, reject) => req.session.regenerate((err) => (err ? reject(err) : resolve())));
   req.session.userId        = userId;
   req.session.characterId   = Number(u.character_id);
   req.session.characterName = u.character_name;
   req.session.corpId        = u.corp_id === null ? null : Number(u.corp_id);
   req.session.allianceId    = u.alliance_id === null ? null : Number(u.alliance_id);
+  req.session.accountId     = u.account_id;
   await saveSession(req);
 }
 
@@ -227,8 +228,12 @@ authRouter.post('/remove-character', async (req, res) => {
   const { rows: [u] } = await db.query<{ id: number }>(
     `SELECT id FROM users WHERE character_id = $1 AND account_id = $2`, [id, ctx.accountId]);
   if (!u) { res.status(404).json({ error: 'not_found' }); return; }
-  const { rows: [a] } = await db.query<{ id: number }>(`INSERT INTO accounts DEFAULT VALUES RETURNING id`);
-  await db.query(`UPDATE users SET account_id = $2 WHERE id = $1`, [u.id, a.id]);
+  await withTx(async (tx) => {
+    const { rows: [a] } = await tx.query<{ id: number }>(`INSERT INTO accounts DEFAULT VALUES RETURNING id`);
+    await tx.query(`UPDATE users SET account_id = $2 WHERE id = $1`, [u.id, a.id]);
+    // Sessions signed in as it (on another device) were part of this account.
+    await endSessions(tx, u.id);
+  });
   res.json({ ok: true });
 });
 

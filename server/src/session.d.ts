@@ -10,5 +10,7 @@ declare module 'express-session' {
     oauthState: string;
     /** Set by /auth/add-character: the account the returning character joins. */
     addToAccount: number;
+    /** The account signed in to: the session ends if the character moves to another. */
+    accountId: number;
   }
 }

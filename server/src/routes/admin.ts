@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { endSessions } from '../services/access.js';
 import { db } from '../db.js';
 import { config } from '../config.js';
 import { requireSiteAdmin } from '../middleware/requireAuth.js';
@@ -43,7 +44,7 @@ adminRouter.patch('/users/:id', async (req, res) => {
       WHERE id = $1`, [id, siteAdmin ?? null, blocked ?? null]);
   if (blocked === true) {
     // End their sessions now, not when the cookie expires.
-    await db.query(`DELETE FROM sessions WHERE (sess->>'userId')::int = $1`, [id]).catch(() => {});
+    await endSessions(db, id).catch(() => {});
   }
   res.json({ ok: true });
 });

@@ -1,6 +1,6 @@
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import { db } from '../db.js';
-import { accountContext, type AccountCharacter, type ManagedOrg, type Org, type OrgKind, type Pilot } from '../services/access.js';
+import { sessionAccount, type AccountCharacter, type ManagedOrg, type Org, type OrgKind, type Pilot } from '../services/access.js';
 import {
   getDoctrine, getFitDoctrine, getFitDetail, inOrgs, mergeSkillLevels, readLevels, writeLevels, withTx,
   recordHistory, levelChanges,
@@ -40,7 +40,7 @@ interface Ctx {
 async function loadPilot(req: Request, res: Response, next: NextFunction) {
   const userId = req.session.userId;
   if (!userId) { res.status(401).json({ error: 'Not authenticated' }); return; }
-  const a = await accountContext(userId);
+  const a = await sessionAccount(req);
   if (a === 'not_permitted') { res.status(401).json({ error: 'not_permitted' }); return; }
   if (!a) { res.status(401).json({ error: 'Not authenticated' }); return; }
   const ctx: Ctx = { pilot: a.active, userId: a.active.userId, characters: a.characters, member: a.member, managed: a.managed };

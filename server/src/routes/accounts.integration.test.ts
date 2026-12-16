@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { encryptToken } from '../utils/tokenCrypto.js';
 import express from 'express';
 import session from 'express-session';
 import request from 'supertest';
@@ -6,6 +7,7 @@ import { ensureIntegrationDb, truncateAll, seedUser, seedMiniSde } from '../test
 import { db } from '../db.js';
 import { doctrinesRouter } from './doctrines.js';
 import { authRouter } from './auth.js';
+import { adminRouter } from './admin.js';
 
 const dbReady = await ensureIntegrationDb();
 
@@ -18,6 +20,7 @@ function makeApp() {
   app.post('/test/login', (req, res) => { req.session.userId = req.body.userId; res.json({ ok: true }); });
   app.use('/auth', authRouter);
   app.use('/api/doctrines', doctrinesRouter);
+  app.use('/api/admin', adminRouter);
   return app;
 }
 
@@ -34,12 +37,17 @@ describe.skipIf(!dbReady)('accounts with several characters (integration)', () =
     alt = await seedUser({ characterId: 4002, name: 'Alt', corpId: CORP_B, altOf: main });
     other = await seedUser({ characterId: 4003, name: 'Other', corpId: CORP_B });
     // Characters signed in through EVE have a token; an alt needs one to count.
-    await db.query(`UPDATE users SET refresh_token = 'x'`);
+    await db.query(`UPDATE users SET access_token = $1, refresh_token = $2, token_expires_at = NOW() + interval '1 hour'`,
+      [encryptToken('access'), encryptToken('refresh')]);
+    // Nothing here may reach EVE: a token check would need the network.
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('no network in tests'));
     // The alt manages corp B; nobody on the account manages corp A.
     await db.query(`INSERT INTO org_managers VALUES ('corp', $1, 4002), ('corp', $2, 4003)`, [CORP_B, CORP_A]);
     agent = request.agent(makeApp());
     await agent.post('/test/login').send({ userId: main });
   });
+
+  afterEach(() => { vi.restoreAllMocks(); });
 
   it('lists the characters, active first, and reads every character\'s orgs', async () => {
     const me = (await agent.get('/auth/me')).body.user;
@@ -109,6 +117,23 @@ describe.skipIf(!dbReady)('accounts with several characters (integration)', () =
     expect((await agent.get('/api/doctrines')).body.orgs.map((o: { id: number }) => o.id)).toEqual([CORP_A]);
     expect((await agent.post('/api/doctrines').send({ orgKind: 'corp', orgId: CORP_B, name: 'X' })).status).toBe(403);
     expect((await agent.post('/auth/switch-character').send({ characterId: 4002 })).body.error).toBe('relogin_needed');
+  });
+
+  it('ends a session whose character has moved to another account', async () => {
+    await db.query(`UPDATE users SET site_admin = true WHERE id = $1`, [main]);
+    expect((await agent.get('/api/admin/users')).status).toBe(200);
+    // The character is sold and the buyer signs in with it: it lands elsewhere.
+    const { rows: [a] } = await db.query(`INSERT INTO accounts DEFAULT VALUES RETURNING id`);
+    await db.query(`UPDATE users SET account_id = $2 WHERE id = $1`, [main, a.id]);
+    expect((await agent.get('/auth/me')).body.user).toBeNull();
+    expect((await agent.get('/api/doctrines')).status).toBe(401);
+    expect((await agent.get('/api/admin/users')).status).toBe(401);
+  });
+
+  it('signs out a character whose EVE token was revoked', async () => {
+    await db.query(`UPDATE users SET token_revoked_at = NOW() WHERE id = $1`, [main]);
+    expect((await agent.get('/api/doctrines')).status).toBe(401);
+    expect((await agent.get('/auth/me')).body.user).toBeNull();
   });
 
   it('gives each new user an account of its own', async () => {

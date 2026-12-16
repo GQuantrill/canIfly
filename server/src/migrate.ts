@@ -321,6 +321,9 @@ export const MIGRATIONS: { id: number; name: string; sql: string }[] = [
       -- EVE SSO's owner hash: it changes when a character is sold or
       -- transferred, and then the character must leave its old account.
       ALTER TABLE users ADD COLUMN owner_hash TEXT;
+      -- Set when EVE revokes the character's token: it is signed out and
+      -- must sign in again. Cleared at its next sign-in.
+      ALTER TABLE users ADD COLUMN token_revoked_at TIMESTAMPTZ;
       ALTER TABLE fits ADD COLUMN optional_eft TEXT NOT NULL DEFAULT '';
     `,
   },

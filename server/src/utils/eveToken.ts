@@ -67,7 +67,8 @@ export async function getValidToken(userId: number, required: readonly string[] 
     try { body = await res.json() as { error?: unknown }; } catch { /* not JSON */ }
     if (res.status === 400 && body.error === 'invalid_grant') {
       await db.query(
-        `UPDATE users SET access_token = NULL, refresh_token = NULL, token_expires_at = NULL, updated_at = NOW()
+        `UPDATE users SET access_token = NULL, refresh_token = NULL, token_expires_at = NULL,
+                          token_revoked_at = NOW(), updated_at = NOW()
           WHERE id = $1 AND refresh_token = $2`, [userId, row.refresh_token]);
     }
     throw new TokenInvalidError(`refresh refused (${res.status})`);

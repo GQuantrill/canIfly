@@ -5,6 +5,8 @@
 // returns false and the suites skip.
 import { db } from '../db.js';
 import { migrate } from '../migrate.js';
+import { clearAffiliationFailures } from '../services/affiliation.js';
+import { clearTokenChecks } from '../services/access.js';
 
 // connect-pg-simple creates this lazily on first login; tests need it up front.
 const SESSIONS_DDL = `
@@ -37,6 +39,8 @@ const TABLES = [
 
 export async function truncateAll(): Promise<void> {
   await db.query(`TRUNCATE ${TABLES.join(', ')} RESTART IDENTITY CASCADE`);
+  clearAffiliationFailures();
+  clearTokenChecks();
 }
 
 export interface SeedUser {
