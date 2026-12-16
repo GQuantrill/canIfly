@@ -191,4 +191,4 @@ h3 { margin-top: 28px; }
 .panel-summary { color: var(--text-secondary); font-weight: normal; font-size: 0.85em; }
 .panel-body { padding: 0 14px 14px; }
 .panel-body > .fit-head:first-child { margin-top: 0; }
-.fit-doctrine { display: inline-block; font-size: 1.5em; font-weight: 600; margin-top: 4px; }
+.fit-doctrine { display: inline-block; font-size: 2em; font-weight: 600; margin-top: 4px; }
