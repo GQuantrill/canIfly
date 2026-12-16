@@ -1,0 +1,49 @@
+{
+  "app": {
+    "tagline": "Veja quais fits de doutrina você consegue pilotar e o que falta treinar para o resto.",
+    "loading": "Carregando...",
+    "notFound": "Página não encontrada.",
+    "language": "Idioma"
+  },
+  "nav": {
+    "doctrines": "Doutrinas",
+    "admin": "Admin",
+    "logout": "Sair"
+  },
+  "landing": {
+    "login": "Entrar com EVE Online",
+    "why": "O canIfly lê as skills do seu personagem, com sua permissão, e as compara com os fits de doutrina da sua corporação e aliança."
+  },
+  "errors": {
+    "not_permitted": "Este site é restrito a certas corporações e alianças, e seu personagem não faz parte de nenhuma delas.",
+    "blocked": "Este personagem foi bloqueado neste site.",
+    "esi_unavailable": "Os servidores do EVE não responderam. Tente novamente em um minuto.",
+    "sso_failed": "O login do EVE não foi concluído. Tente novamente."
+  },
+  "doctrines": {
+    "title": "Doutrinas",
+    "empty": "Nenhuma doutrina foi adicionada para sua corporação ou aliança ainda.",
+    "manager": "Você pode adicionar e editar doutrinas da sua corporação ou aliança."
+  },
+  "admin": {
+    "title": "Admin",
+    "users": "Pilotos",
+    "character": "Personagem",
+    "corp": "Corporação",
+    "alliance": "Aliança",
+    "lastLogin": "Último login",
+    "siteAdmin": "Admin do site",
+    "blocked": "Bloqueado",
+    "managers": "Gestores de doutrinas",
+    "managersHint": "Gestores de doutrinas adicionam e editam as doutrinas de uma corporação ou aliança. Use IDs do EVE.",
+    "orgKind": "Tipo",
+    "orgId": "ID da corporação ou aliança",
+    "characterId": "ID do personagem",
+    "add": "Adicionar",
+    "remove": "Remover",
+    "kindCorp": "Corporação",
+    "kindAlliance": "Aliança",
+    "none": "Nenhum ainda.",
+    "saveFailed": "Não foi possível salvar essa alteração."
+  }
+}

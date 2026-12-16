@@ -1,0 +1,49 @@
+{
+  "app": {
+    "tagline": "Voyez quels fits de doctrine vous pouvez piloter, et ce qu'il vous reste à entraîner pour les autres.",
+    "loading": "Chargement...",
+    "notFound": "Page introuvable.",
+    "language": "Langue"
+  },
+  "nav": {
+    "doctrines": "Doctrines",
+    "admin": "Admin",
+    "logout": "Se déconnecter"
+  },
+  "landing": {
+    "login": "Se connecter avec EVE Online",
+    "why": "canIfly lit les compétences de votre personnage, avec votre accord, et les compare aux fits de doctrine de votre corporation et de votre alliance."
+  },
+  "errors": {
+    "not_permitted": "Ce site est réservé à certaines corporations et alliances, et votre personnage n'en fait pas partie.",
+    "blocked": "Ce personnage a été bloqué sur ce site.",
+    "esi_unavailable": "Les serveurs d'EVE n'ont pas répondu. Réessayez dans une minute.",
+    "sso_failed": "La connexion EVE n'a pas abouti. Veuillez réessayer."
+  },
+  "doctrines": {
+    "title": "Doctrines",
+    "empty": "Aucune doctrine n'a encore été ajoutée pour votre corporation ou votre alliance.",
+    "manager": "Vous pouvez ajouter et modifier les doctrines de votre corporation ou de votre alliance."
+  },
+  "admin": {
+    "title": "Admin",
+    "users": "Pilotes",
+    "character": "Personnage",
+    "corp": "Corporation",
+    "alliance": "Alliance",
+    "lastLogin": "Dernière connexion",
+    "siteAdmin": "Admin du site",
+    "blocked": "Bloqué",
+    "managers": "Gestionnaires de doctrines",
+    "managersHint": "Les gestionnaires de doctrines ajoutent et modifient les doctrines d'une corporation ou d'une alliance. Utilisez les identifiants EVE.",
+    "orgKind": "Type",
+    "orgId": "ID de corporation ou d'alliance",
+    "characterId": "ID du personnage",
+    "add": "Ajouter",
+    "remove": "Retirer",
+    "kindCorp": "Corporation",
+    "kindAlliance": "Alliance",
+    "none": "Aucun pour l'instant.",
+    "saveFailed": "Impossible d'enregistrer cette modification."
+  }
+}

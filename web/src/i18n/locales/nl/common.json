@@ -1,0 +1,49 @@
+{
+  "app": {
+    "tagline": "Zie welke doctrine-fits je kunt vliegen en wat je voor de rest moet trainen.",
+    "loading": "Laden...",
+    "notFound": "Pagina niet gevonden.",
+    "language": "Taal"
+  },
+  "nav": {
+    "doctrines": "Doctrines",
+    "admin": "Beheer",
+    "logout": "Uitloggen"
+  },
+  "landing": {
+    "login": "Inloggen met EVE Online",
+    "why": "canIfly leest met jouw toestemming de skills van je character en vergelijkt ze met de doctrine-fits van je corporation en alliance."
+  },
+  "errors": {
+    "not_permitted": "Deze site is beperkt tot bepaalde corporations en alliances, en je character hoort bij geen van beide.",
+    "blocked": "Dit character is geblokkeerd op deze site.",
+    "esi_unavailable": "De EVE-servers gaven geen antwoord. Probeer het over een minuut opnieuw.",
+    "sso_failed": "De EVE-login is niet voltooid. Probeer het opnieuw."
+  },
+  "doctrines": {
+    "title": "Doctrines",
+    "empty": "Er zijn nog geen doctrines toegevoegd voor je corporation of alliance.",
+    "manager": "Je kunt doctrines toevoegen en bewerken voor je corporation of alliance."
+  },
+  "admin": {
+    "title": "Beheer",
+    "users": "Piloten",
+    "character": "Character",
+    "corp": "Corporation",
+    "alliance": "Alliance",
+    "lastLogin": "Laatste login",
+    "siteAdmin": "Sitebeheerder",
+    "blocked": "Geblokkeerd",
+    "managers": "Doctrinebeheerders",
+    "managersHint": "Doctrinebeheerders voegen de doctrines van één corporation of alliance toe en bewerken ze. Gebruik EVE-ID's.",
+    "orgKind": "Type",
+    "orgId": "Corporation- of alliance-ID",
+    "characterId": "Character-ID",
+    "add": "Toevoegen",
+    "remove": "Verwijderen",
+    "kindCorp": "Corporation",
+    "kindAlliance": "Alliance",
+    "none": "Nog geen.",
+    "saveFailed": "Die wijziging kon niet worden opgeslagen."
+  }
+}

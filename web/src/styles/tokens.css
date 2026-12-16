@@ -1,0 +1,73 @@
+/* ============================================================
+   canIfly design tokens (from nexum) — single source of truth for colour.
+   Component CSS should reference these vars, never raw hex.
+   Runtime-swappable: theme + colour-vision modes re-map them via
+   the cascade (App.tsx sets data-theme / data-color-vision on
+   <html>), so switching re-themes instantly with no React
+   re-render. A colour-theming tool writes theme blocks here.
+   See design-system.md.
+   ============================================================ */
+
+/* ── UI chrome ──────────────────────────────────────────────
+   Semantic tokens for the app frame: surfaces, borders, a text
+   scale, accents and state colours. These theme the UI chrome and
+   are independent of the --cv-* map palette below (some share a hex
+   — e.g. --danger #e05a5a == --cv-intel-hostile — but map elements
+   use the --cv-* var so they re-theme with colour vision while
+   chrome themes on its own). Near-duplicate one-off colours have
+   been consolidated into this scale (imperceptible snaps); the
+   surface base/sunken/well ladder is a deliberate depth scale, kept
+   distinct. Component CSS should reference these vars, not raw hex. */
+:root {
+  /* Surfaces — app base (darkest) → raised/hover (lightest). */
+  --surface-base: #0a0e1a;
+  --surface-sunken: #0b0e16;
+  --surface-well: #0d1117;
+  --surface-panel: #111827;
+  --surface-raised: #141c2e;
+  --surface-overlay: #1a2240;
+  --surface-hover: #1a2535;
+
+  /* Borders — subtle default → accent. */
+  --border: #1e2740;
+  --border-strong: #2e3f60;
+  --border-accent: #2e4a7a;
+  --border-accent-strong: #2e5a9a;
+  /* Fill behind a selected/active control (toggle groups, chosen tabs). */
+  --accent-fill: #1a3a6a;
+  /* The small coloured marks (active tab). A theme sets its own (themes.css). */
+  --theme-accent: #5a9af8;
+
+  /* Text — bright → faint. */
+  --text-bright: #e2e8f8;
+  --text-primary: #c8d4f0;
+  --text-default: #c8d0e0;
+  --text-secondary: #c0ccde;
+  --text-subtle: #8a9ab8;
+  --text-muted: #7a90a8;
+  --text-dim: #6a80a0;
+  --text-faint: #6a7898;
+  --text-faintest: #5a6a8a;
+
+  /* Accents (interactive blue) + state colours. These CHROME uses share a hex
+     with a --cv-* map colour (e.g. --danger #e05a5a == --cv-intel-hostile);
+     that's fine — map elements use the --cv-* var and re-theme with colour
+     vision, while these tokens theme the UI chrome independently. */
+  --accent: #5a9af8;
+  --accent-bright: #6ea0ff;
+  --accent-alt: #4d9de0;
+  --accent-light: #7ab4f0;
+  --accent-pale: #8fc8ff;
+  --accent-violet: #c084fc;
+  --danger: #e05a5a;
+  --danger-soft: #f87171;
+  --danger-strong: #e74c3c;
+  --success: #3ddc84;
+  --success-bright: #4ade80;
+  --success-alt: #4caf50;
+  --warning: #f0a030;
+  --warning-alt: #f5a623;
+  --warning-gold: #f0c040;
+  --warning-amber: #f5b96a;
+  --surface-muted: #3a4a6a;
+}

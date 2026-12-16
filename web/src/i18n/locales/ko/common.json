@@ -1,0 +1,49 @@
+{
+  "app": {
+    "tagline": "어떤 독트린 피팅을 탈 수 있는지, 나머지를 위해 무엇을 훈련해야 하는지 확인하세요.",
+    "loading": "불러오는 중...",
+    "notFound": "페이지를 찾을 수 없습니다.",
+    "language": "언어"
+  },
+  "nav": {
+    "doctrines": "독트린",
+    "admin": "관리",
+    "logout": "로그아웃"
+  },
+  "landing": {
+    "login": "EVE Online으로 로그인",
+    "why": "canIfly는 사용자의 허락을 받아 캐릭터의 스킬을 읽고, 소속 코퍼레이션과 얼라이언스의 독트린 피팅과 비교합니다."
+  },
+  "errors": {
+    "not_permitted": "이 사이트는 특정 코퍼레이션과 얼라이언스만 이용할 수 있으며, 이 캐릭터는 해당되지 않습니다.",
+    "blocked": "이 캐릭터는 이 사이트에서 차단되었습니다.",
+    "esi_unavailable": "EVE 서버가 응답하지 않았습니다. 1분 후에 다시 시도하세요.",
+    "sso_failed": "EVE 로그인이 완료되지 않았습니다. 다시 시도하세요."
+  },
+  "doctrines": {
+    "title": "독트린",
+    "empty": "아직 소속 코퍼레이션이나 얼라이언스에 추가된 독트린이 없습니다.",
+    "manager": "소속 코퍼레이션이나 얼라이언스의 독트린을 추가하고 편집할 수 있습니다."
+  },
+  "admin": {
+    "title": "관리",
+    "users": "파일럿",
+    "character": "캐릭터",
+    "corp": "코퍼레이션",
+    "alliance": "얼라이언스",
+    "lastLogin": "마지막 로그인",
+    "siteAdmin": "사이트 관리자",
+    "blocked": "차단됨",
+    "managers": "독트린 관리자",
+    "managersHint": "독트린 관리자는 하나의 코퍼레이션 또는 얼라이언스의 독트린을 추가하고 편집합니다. EVE ID를 사용하세요.",
+    "orgKind": "유형",
+    "orgId": "코퍼레이션 또는 얼라이언스 ID",
+    "characterId": "캐릭터 ID",
+    "add": "추가",
+    "remove": "제거",
+    "kindCorp": "코퍼레이션",
+    "kindAlliance": "얼라이언스",
+    "none": "아직 없습니다.",
+    "saveFailed": "변경 사항을 저장하지 못했습니다."
+  }
+}

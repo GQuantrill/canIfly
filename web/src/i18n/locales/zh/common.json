@@ -1,0 +1,49 @@
+{
+  "app": {
+    "tagline": "查看你能驾驶哪些学说配置，以及其余配置还需要训练什么。",
+    "loading": "加载中...",
+    "notFound": "页面未找到。",
+    "language": "语言"
+  },
+  "nav": {
+    "doctrines": "学说",
+    "admin": "管理",
+    "logout": "退出登录"
+  },
+  "landing": {
+    "login": "使用 EVE Online 登录",
+    "why": "canIfly 会在你的许可下读取角色技能，并与你所在军团和联盟的学说配置进行比较。"
+  },
+  "errors": {
+    "not_permitted": "本站仅限特定军团和联盟使用，你的角色不属于其中任何一个。",
+    "blocked": "该角色已被本站封禁。",
+    "esi_unavailable": "EVE 服务器没有响应。请一分钟后再试。",
+    "sso_failed": "EVE 登录未完成。请重试。"
+  },
+  "doctrines": {
+    "title": "学说",
+    "empty": "你的军团或联盟还没有添加任何学说。",
+    "manager": "你可以为你的军团或联盟添加和编辑学说。"
+  },
+  "admin": {
+    "title": "管理",
+    "users": "飞行员",
+    "character": "角色",
+    "corp": "军团",
+    "alliance": "联盟",
+    "lastLogin": "上次登录",
+    "siteAdmin": "站点管理员",
+    "blocked": "已封禁",
+    "managers": "学说管理员",
+    "managersHint": "学说管理员负责添加和编辑某个军团或联盟的学说。请使用 EVE ID。",
+    "orgKind": "类型",
+    "orgId": "军团或联盟 ID",
+    "characterId": "角色 ID",
+    "add": "添加",
+    "remove": "移除",
+    "kindCorp": "军团",
+    "kindAlliance": "联盟",
+    "none": "暂无。",
+    "saveFailed": "无法保存该更改。"
+  }
+}

@@ -1,0 +1,127 @@
+# canIfly
+
+An EVE Online doctrine skill checker. Corporations and alliances upload their
+doctrine fits; a logged-in pilot sees every fit their corp and alliance fly,
+whether their character meets the **minimum** and **recommended** skills for
+each, and what is missing (with training time).
+
+Sister project to **nexum** (the wormhole mapper, ~/projects/404/pathfinder,
+github GQuantrill/eve-nexum). This repo was started from nexum's skeleton:
+same stack, security patterns, Docker/Traefik deploy and 10-language i18n.
+There is NO shared package; the code was copied and will drift on purpose.
+When a pattern is missing here, look at how nexum does it before inventing
+one, but never import from or edit nexum from this project.
+
+## Rules (from the owner; follow exactly)
+
+- The app is **canIfly** in the UI; `canifly` for packages, Docker and DB names.
+- Commits and PRs: NO Co-Authored-By trailer and no Claude/AI attribution.
+  Only the owner's git identity appears.
+- Chat replies in plain ASCII (no em-dashes, curly quotes, arrows, emoji):
+  they corrupt in the owner's terminal.
+- Text the owner will paste somewhere goes on the clipboard (`pbcopy`), with
+  every line under about 70 characters. Don't print it for them to copy.
+- Push only when asked. Batch work locally.
+- **All user-facing text goes in all 10 locales** (web/src/i18n/locales/
+  en de nl fr es pt zh ko ja ru). `yarn test` in web/ fails on a missing key.
+  EVE game data (ship, module, skill names) stays English and is not translated.
+- Don't change CSS sizes the owner has set.
+- Security matters: this will run live with real EVE tokens. Treat auth,
+  sessions, cookies, SSRF, ReDoS and access control as security-sensitive.
+  Every route that reads or writes org data must check the pilot's org.
+- Self-hosters never need setup changes for a release: new env vars default to
+  the old behaviour.
+- Never name or thank players in release notes.
+- CI: announce it, run `gh pr checks --watch` in the background, check the
+  PR state before merging.
+- Before asking to ship, restate known gaps (or say "none known") and ask
+  fix-first or ship.
+- Branch names can't start with `qa/` or `release/`.
+- Use yarn (classic). Never `npm install` (it mangles yarn.lock).
+- Localhost data is disposable.
+
+## Layout
+
+```
+server/   Express 4 + pg, TypeScript (NodeNext ESM, .js import suffixes)
+  src/index.ts          app setup: helmet, CORS, pg sessions, CSRF origin guard, limiters
+  src/config.ts         ALL env parsing/validation (fatal on bad config)
+  src/migrate.ts        numbered migrations (append only; never edit a shipped one)
+  src/routes/auth.ts    EVE SSO login/callback/logout/me
+  src/routes/admin.ts   site admin: users (siteAdmin/blocked), org managers
+  src/services/access.ts  login gate, managedOrgs(), memberOrgs()
+  src/utils/            eveJwt (SSO token verification), eveToken (refresh +
+                        scope check), tokenCrypto (AES-GCM at rest), esi (UA), logger
+  src/test/             integration harness (throwaway Postgres in Docker)
+web/      React 19 + Vite + react-router + i18next
+  src/pages/            Landing, Doctrines (placeholder), Admin
+  src/styles/tokens.css colour tokens from nexum; use vars, never raw hex
+docker-compose*.yml, build-traefik.sh   same deploy shape as nexum
+```
+
+Dev ports are one above nexum's so both run at once: web 5175, server 3002.
+
+## Running locally
+
+```
+docker run -d --name canifly-pg -e POSTGRES_USER=canifly \
+  -e POSTGRES_PASSWORD=canifly -e POSTGRES_DB=canifly \
+  -p 5433:5432 postgres:16
+cd server && cp ../.env.example .env   # set PG_PORT=5433, PG_PASSWORD,
+                                       # NODE_ENV=development, EVE_* (dev app),
+                                       # FRONTEND_URL=http://localhost:5175,
+                                       # EVE_CALLBACK_URL=http://localhost:5175/auth/callback
+yarn dev
+cd web && yarn dev
+```
+
+Tests: `yarn test` in server/ starts its own throwaway Postgres in Docker when
+none is reachable (CANIFLY_TEST_DB=skip to skip the DB suites). Server gate is
+`npx tsc --noEmit` + `yarn test`; web gate is `yarn lint && yarn test && yarn build`
+(`npx tsc -b`, not `tsc --noEmit -p .`, which checks nothing).
+
+## Access model (built)
+
+- Anyone with an EVE character can log in, unless ACCESS_CORP_IDS /
+  ACCESS_ALLIANCE_IDS are set (self-hosted, single-org installs).
+- `users.site_admin`: site-wide admin. ADMIN_CHAR_ID is always one and can't
+  be demoted or blocked. Checked against the DB on every admin request.
+- `org_managers (org_kind, org_id, character_id)`: who manages a corp's or
+  alliance's doctrines. Only counts while the pilot is CURRENTLY in that org
+  (corp/alliance refreshed from ESI at each login). Site admins add the first
+  manager per org in the Admin page.
+- A pilot sees the doctrines of their current corp and alliance (memberOrgs).
+
+## What to build next (the actual product)
+
+1. **SDE import** (static game data). Needed tables: types (id, name, group,
+   published), groups/categories, and type dogma attributes. Required skills
+   are dogma attributes on each type: requiredSkill1..6 (attr 182, 183, 184,
+   1285, 1289, 1290) with levels requiredSkill1Level..6Level (277, 278, 279,
+   1286, 1287, 1288). Skills have prerequisites of their own (same attributes),
+   so resolve recursively. Training time uses skillTimeConstant (275, the rank)
+   and primary/secondary attributes (180/181). CCP's SDE is the authority (not
+   third-party sites). nexum's server/scripts/setup-db.ts and
+   services/sdeUpdate.ts show the download + import + daily auto-update
+   pattern; reuse that shape (one-shot `importer` compose service + daily check).
+2. **Fit parsing**: accept EFT text (in-game "Copy to clipboard" format:
+   `[Ship, Fit name]`, then modules, empty lines between racks, `Item xN` for
+   cargo/drones). Resolve names to type ids against the SDE; report unknown lines
+   instead of dropping them. Cap input size; no regex with catastrophic backtracking.
+3. **Doctrines schema** (new migration): doctrines (org_kind, org_id, name,
+   description, created_by), fits (doctrine_id, name, ship_type_id, eft_text,
+   items jsonb), fit_skill_levels (fit_id, skill_type_id, min_level,
+   recommended_level). Minimum = computed from the fit's items (ship + every
+   module/drone), editable upwards; recommended = set by managers.
+4. **Manager UI**: org managers create doctrines, paste fits, review computed
+   minimum skills, set recommended levels. Routes check managedOrgs().
+5. **Pilot skills**: GET /characters/{id}/skills/ via getValidToken(userId,
+   [SCOPE.skills]); cache per character (ESI caches 120s; keep a short server
+   cache, and remember nexum's three instances share one IP's ESI error limit).
+   Skill queue optional (SCOPE.skillQueue) for "trained by" dates.
+6. **Pilot UI**: doctrine list with can-fly / min-only / missing badges per fit;
+   fit page listing missing skills and total training time; ship renders from
+   images.evetech.net (already allowed in the CSP).
+
+Possible later: multiple characters per account (nexum has an owners table and
+add-character flow), Discord notifications, a public read-only share link.

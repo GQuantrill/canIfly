@@ -1,0 +1,49 @@
+{
+  "app": {
+    "tagline": "Mira qué fits de doctrina puedes pilotar y qué te falta entrenar para el resto.",
+    "loading": "Cargando...",
+    "notFound": "Página no encontrada.",
+    "language": "Idioma"
+  },
+  "nav": {
+    "doctrines": "Doctrinas",
+    "admin": "Admin",
+    "logout": "Cerrar sesión"
+  },
+  "landing": {
+    "login": "Iniciar sesión con EVE Online",
+    "why": "canIfly lee las habilidades de tu personaje, con tu permiso, y las compara con los fits de doctrina de tu corporación y tu alianza."
+  },
+  "errors": {
+    "not_permitted": "Este sitio está limitado a ciertas corporaciones y alianzas, y tu personaje no pertenece a ninguna.",
+    "blocked": "Este personaje ha sido bloqueado en este sitio.",
+    "esi_unavailable": "Los servidores de EVE no respondieron. Inténtalo de nuevo en un minuto.",
+    "sso_failed": "El inicio de sesión de EVE no se completó. Inténtalo de nuevo."
+  },
+  "doctrines": {
+    "title": "Doctrinas",
+    "empty": "Todavía no se han añadido doctrinas para tu corporación o alianza.",
+    "manager": "Puedes añadir y editar las doctrinas de tu corporación o alianza."
+  },
+  "admin": {
+    "title": "Admin",
+    "users": "Pilotos",
+    "character": "Personaje",
+    "corp": "Corporación",
+    "alliance": "Alianza",
+    "lastLogin": "Último inicio de sesión",
+    "siteAdmin": "Admin del sitio",
+    "blocked": "Bloqueado",
+    "managers": "Gestores de doctrinas",
+    "managersHint": "Los gestores de doctrinas añaden y editan las doctrinas de una corporación o alianza. Usa IDs de EVE.",
+    "orgKind": "Tipo",
+    "orgId": "ID de corporación o alianza",
+    "characterId": "ID de personaje",
+    "add": "Añadir",
+    "remove": "Quitar",
+    "kindCorp": "Corporación",
+    "kindAlliance": "Alianza",
+    "none": "Ninguno todavía.",
+    "saveFailed": "No se pudo guardar ese cambio."
+  }
+}
