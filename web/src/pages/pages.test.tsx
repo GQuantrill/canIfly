@@ -427,16 +427,16 @@ describe('Panel', () => {
 describe('characters', () => {
   it('rings each character by status, and only the others can be picked', async () => {
     const { CharacterDots } = await import('../components/CharacterDots');
-    const badge = (status: 'can_fly' | 'missing') => ({ status, minTrainSeconds: 0, recommendedTrainSeconds: 0, minNeedsOmega: false, clone: 'omega' as const });
+    const badge = (status: 'can_fly' | 'missing') => ({ status, minTrainSeconds: status === 'missing' ? 2 * 86400 + 3600 : 0, recommendedTrainSeconds: 0, minNeedsOmega: false, clone: 'omega' as const });
     const onPick = vi.fn();
     render(<CharacterDots onPick={onPick} characters={[
       { characterId: 1, name: 'Main', active: true, error: null, badge: badge('can_fly') },
       { characterId: 2, name: 'Alt', active: false, error: null, badge: badge('missing') },
       { characterId: 3, name: 'Old', active: false, error: 'relogin_needed', badge: null },
     ]} />);
-    expect(screen.getByLabelText('Main: Can fly (Active)').className).toContain('char-can_fly');
+    expect(screen.getByLabelText('Main (Active): Can fly').className).toContain('char-can_fly');
     expect(screen.queryByRole('button', { name: /Main/ })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: "Alt: Can't fly yet" }));
+    fireEvent.click(screen.getByRole('button', { name: "Alt: Can't fly yet · 2d 1h" }));
     expect(onPick).toHaveBeenCalledWith(2);
     expect(screen.getByRole('button', { name: 'Old: skills not readable' }).className).toContain('char-unknown');
   });
@@ -482,7 +482,7 @@ describe('fit list with a dead active token', () => {
         { characterId: 2, name: 'Alt', active: false, error: null, fits: { 7: badge } },
       ] }} /></R>);
     expect(screen.getByLabelText('Alt: Can fly')).toBeTruthy();
-    expect(screen.getByLabelText('Main: skills not readable (Active)')).toBeTruthy();
+    expect(screen.getByLabelText('Main (Active): skills not readable')).toBeTruthy();
     expect(screen.queryByText('Unknown')).toBeNull();
   });
 });

@@ -1,3 +1,4 @@
+import type { FitBadge } from '../api/types';
 import type { TFunction } from 'i18next';
 
 /** Training time as "2d 4h 13m" in the reader's language. */
@@ -38,3 +39,7 @@ export const typeIcon = (typeId: number, size: 32 | 64 = 32) =>
 export function orgLabel(t: TFunction, o: { kind: string; id: number; name?: string | null }): string {
   return o.name ?? `${t(o.kind === 'corp' ? 'doctrines.corp' : 'doctrines.alliance')} ${o.id}`;
 }
+
+/** The training time a badge's status is waiting on: to the minimum, or (minimum only) to the recommended levels. */
+export const badgeTime = (badge: FitBadge): number => badge.status === 'missing' ? badge.minTrainSeconds
+  : badge.status === 'min_only' ? badge.recommendedTrainSeconds : 0;

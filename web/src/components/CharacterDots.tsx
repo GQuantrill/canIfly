@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { CharacterBadge } from '../api/types';
 import { portrait } from '../lib/characters';
+import { badgeTime, formatDuration } from '../lib/format';
 
 /**
  * A small portrait per character, ringed by whether they can fly the fit
@@ -14,7 +15,11 @@ export function CharacterDots({ characters, onPick }: { characters: CharacterBad
     <span className="char-dots">
       {characters.map((c) => {
         const state = c.badge?.status ?? 'unknown';
-        const label = `${c.name}: ${c.badge ? t(`status.${c.badge.status}`) : t('characters.unchecked')}${c.active ? ` (${t('characters.active')})` : ''}`;
+        // Name, status and the training it waits on: the list shows no badge when
+        // there are several characters, so the time is here.
+        const time = c.badge ? badgeTime(c.badge) : 0;
+        const status = c.badge ? `${t(`status.${c.badge.status}`)}${time > 0 ? ` · ${formatDuration(t, time)}` : ''}` : t('characters.unchecked');
+        const label = `${c.name}${c.active ? ` (${t('characters.active')})` : ''}: ${status}`;
         const img = <img alt="" src={portrait(c.characterId, 64)} />;
         const cls = `char-dot char-${state}${c.active ? ' char-active' : ''}`;
         return onPick && !c.active

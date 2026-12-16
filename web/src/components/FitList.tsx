@@ -42,8 +42,9 @@ export function FitList({ fits, badges, checking, showBadges, foldKey, check, fo
                 <span className="spacer" />
                 {checking ? <span className="muted small">{t('status.checking')}</span>
                   : showBadges && <>
-                    {many && <CharacterDots characters={badgesFor(check, f.id)} />}
-                    {!check?.error && <StatusBadge badge={badges?.[f.id]} />}
+                    {/* Several characters: a portrait each, status and time on hover. One: the badge. */}
+                    {many ? <CharacterDots characters={badgesFor(check, f.id)} />
+                      : !check?.error && <StatusBadge badge={badges?.[f.id]} />}
                   </>}
               </li>
             ))}
