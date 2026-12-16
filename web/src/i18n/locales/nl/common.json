@@ -140,7 +140,8 @@
     "skills": "Skills voor deze fit",
     "noSkills": "Deze fit heeft geen skills nodig.",
     "items": "Items",
-    "alphaNote": "Je lijkt een alpha-kloon te zijn: trainingstijden gelden voor alpha-snelheid (half zo snel als Omega), en skills gemarkeerd met Omega zijn boven de alpha-limiet niet bruikbaar."
+    "alphaNote": "Je lijkt een alpha-kloon te zijn: trainingstijden gelden voor alpha-snelheid (half zo snel als Omega), en skills gemarkeerd met Omega zijn boven de alpha-limiet niet bruikbaar.",
+    "otherSkills": "Overig"
   },
   "apiErrors": {
     "scope_missing": "canIfly heeft geen toestemming om je skills te lezen. Log uit en weer in om die te geven.",

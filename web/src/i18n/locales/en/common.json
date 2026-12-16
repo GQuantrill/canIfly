@@ -140,7 +140,8 @@
     "skills": "Skills for this fit",
     "noSkills": "This fit needs no skills.",
     "items": "Items",
-    "alphaNote": "You look like an alpha clone: training times are at alpha speed (half of Omega), and skills marked Omega can't be used above the alpha limit."
+    "alphaNote": "You look like an alpha clone: training times are at alpha speed (half of Omega), and skills marked Omega can't be used above the alpha limit.",
+    "otherSkills": "Other"
   },
   "apiErrors": {
     "scope_missing": "canIfly doesn't have permission to read your skills. Log out and log in again to grant it.",

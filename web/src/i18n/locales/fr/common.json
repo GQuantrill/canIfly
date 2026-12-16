@@ -140,7 +140,8 @@
     "skills": "Compétences pour ce fitting",
     "noSkills": "Ce fitting ne demande aucune compétence.",
     "items": "Objets",
-    "alphaNote": "Vous semblez être un clone alpha : les temps d'entraînement sont à la vitesse alpha (moitié de l'Omega), et les compétences marquées Omega ne sont pas utilisables au-delà de la limite alpha."
+    "alphaNote": "Vous semblez être un clone alpha : les temps d'entraînement sont à la vitesse alpha (moitié de l'Omega), et les compétences marquées Omega ne sont pas utilisables au-delà de la limite alpha.",
+    "otherSkills": "Autres"
   },
   "apiErrors": {
     "scope_missing": "canIfly n'a pas l'autorisation de lire vos compétences. Déconnectez-vous puis reconnectez-vous pour l'accorder.",

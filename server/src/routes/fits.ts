@@ -26,11 +26,13 @@ fitsRouter.post('/parse', async (req, res) => {
   }
 });
 
-// GET /api/fits/skills -> { skills: [{ id, name }] }  every published skill,
-// for a manager adding a skill a fit doesn't require by itself.
+// GET /api/fits/skills -> { skills: [{ id, name, group }] }  every published
+// skill, for a manager adding a skill a fit doesn't require by itself.
 fitsRouter.get('/skills', async (_req, res) => {
-  const { rows } = await db.query<{ id: number; name: string }>(
-    `SELECT t.id, t.name FROM sde_skills s JOIN sde_types t ON t.id = s.type_id
+  const { rows } = await db.query<{ id: number; name: string; group: string }>(
+    `SELECT t.id, t.name, COALESCE(g.name, '') AS "group"
+       FROM sde_skills s JOIN sde_types t ON t.id = s.type_id
+       LEFT JOIN sde_groups g ON g.id = t.group_id
       WHERE t.published ORDER BY t.name`);
   res.set('Cache-Control', 'private, max-age=3600').json({ skills: rows });
 });

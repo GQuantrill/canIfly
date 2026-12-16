@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import type { DoctrineDetail, FitCheck, FitDetail, Gap, SkillLevel } from '../api/types';
+import { groupSkills } from '../lib/skills';
 import { useApi, errorCode } from '../lib/useApi';
 import { formatDuration, levelLabel, shipRender, typeIcon } from '../lib/format';
 import { StatusBadge } from '../components/StatusBadge';
@@ -65,15 +66,24 @@ function PilotStatus({ fitId }: { fitId: number }) {
 
 type Draft = Record<number, { min: number; recommended: number | null }>;
 
+
 function SkillTable({ fit, canManage, onSaved }: { fit: FitDetail; canManage: boolean; onSaved: () => void }) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [added, setAdded] = useState<SkillLevel[]>([]);
   const [pick, setPick] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const skillList = useApi<{ skills: { id: number; name: string }[] }>(draft ? '/api/fits/skills' : null);
+  const skillList = useApi<{ skills: { id: number; name: string; group: string }[] }>(draft ? '/api/fits/skills' : null);
+  // Groups the pilot folded away; all open by default.
+  const [closed, setClosed] = useState<Set<string>>(new Set());
+  const toggle = (g: string) => setClosed((c) => {
+    const next = new Set(c);
+    if (next.has(g)) next.delete(g); else next.add(g);
+    return next;
+  });
 
   const rows = [...fit.skills, ...added];
+  const groups = groupSkills(rows);
   const value = (s: SkillLevel) => draft?.[s.skillId] ?? { min: s.min, recommended: s.recommended };
   const set = (s: SkillLevel, v: Partial<{ min: number; recommended: number | null }>) =>
     setDraft((d) => {
@@ -85,7 +95,7 @@ function SkillTable({ fit, canManage, onSaved }: { fit: FitDetail; canManage: bo
   const addPicked = () => {
     const hit = skillList.data?.skills.find((s) => s.name.toLowerCase() === pick.trim().toLowerCase());
     if (!hit || rows.some((r) => r.skillId === hit.id)) return;
-    const row: SkillLevel = { skillId: hit.id, name: hit.name, required: 0, min: 1, recommended: null };
+    const row: SkillLevel = { skillId: hit.id, name: hit.name, group: hit.group, required: 0, min: 1, recommended: null };
     setAdded((a) => [...a, row]);
     setDraft((d) => ({ ...d, [hit.id]: { min: 1, recommended: null } }));
     setPick('');
@@ -107,33 +117,46 @@ function SkillTable({ fit, canManage, onSaved }: { fit: FitDetail; canManage: bo
         <thead>
           <tr><th>{t('fit.skill')}</th><th>{t('fit.minimum')}</th><th>{t('fit.recommended')}</th></tr>
         </thead>
-        <tbody>
-          {rows.map((s) => {
-            const v = value(s);
-            return (
-              <tr key={s.skillId}>
-                <td>{s.name}{s.required === 0 && <span className="muted small"> ({t('fit.addedByManager')})</span>}</td>
-                <td>
-                  {draft ? (
-                    <select className="select" aria-label={t('fit.minimum')} value={v.min}
-                      onChange={(e) => set(s, { min: Number(e.target.value) })}>
-                      {levels(s.required).map((n) => <option key={n} value={n}>{levelLabel(n)}</option>)}
-                    </select>
-                  ) : v.min > 0 ? levelLabel(v.min) : ''}
-                </td>
-                <td>
-                  {draft ? (
-                    <select className="select" aria-label={t('fit.recommended')} value={v.recommended ?? ''}
-                      onChange={(e) => set(s, { recommended: e.target.value === '' ? null : Number(e.target.value) })}>
-                      <option value="">-</option>
-                      {levels(Math.max(1, v.min)).map((n) => <option key={n} value={n}>{levelLabel(n)}</option>)}
-                    </select>
-                  ) : v.recommended ? levelLabel(v.recommended) : ''}
-                </td>
+        {groups.map(([group, skills]) => {
+          const open = !closed.has(group);
+          return (
+            <tbody key={group}>
+              <tr className="skill-group">
+                <th colSpan={3}>
+                  <button type="button" className="skill-group-toggle" aria-expanded={open} onClick={() => toggle(group)}>
+                    <span aria-hidden="true">{open ? '\u25be' : '\u25b8'}</span> {group || t('fit.otherSkills')}
+                    <span className="muted small"> ({skills.length})</span>
+                  </button>
+                </th>
               </tr>
-            );
-          })}
-        </tbody>
+              {open && skills.map((s) => {
+                const v = value(s);
+                return (
+                  <tr key={s.skillId}>
+                    <td>{s.name}{s.required === 0 && <span className="muted small"> ({t('fit.addedByManager')})</span>}</td>
+                    <td>
+                      {draft ? (
+                        <select className="select" aria-label={t('fit.minimum')} value={v.min}
+                          onChange={(e) => set(s, { min: Number(e.target.value) })}>
+                          {levels(s.required).map((n) => <option key={n} value={n}>{levelLabel(n)}</option>)}
+                        </select>
+                      ) : v.min > 0 ? levelLabel(v.min) : ''}
+                    </td>
+                    <td>
+                      {draft ? (
+                        <select className="select" aria-label={t('fit.recommended')} value={v.recommended ?? ''}
+                          onChange={(e) => set(s, { recommended: e.target.value === '' ? null : Number(e.target.value) })}>
+                          <option value="">-</option>
+                          {levels(Math.max(1, v.min)).map((n) => <option key={n} value={n}>{levelLabel(n)}</option>)}
+                        </select>
+                      ) : v.recommended ? levelLabel(v.recommended) : ''}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          );
+        })}
       </table>
       {canManage && !draft && (
         <div className="row"><button className="btn" onClick={() => setDraft({})}>{t('fit.editLevels')}</button></div>

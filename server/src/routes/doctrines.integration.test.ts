@@ -122,8 +122,10 @@ describe.skipIf(!dbReady)('doctrine routes (integration)', () => {
     const doc = await makeDoctrine();
     const res = await as(manager).post(`/api/doctrines/${doc}/fits`).send({ eft: RIFTER });
     expect(res.body).toMatchObject({ doctrineId: doc, name: 'Fleet Rifter', ship: { typeId: 587, name: 'Rifter' } });
-    expect(res.body.skills.map((s: { name: string; required: number; min: number }) => [s.name, s.required, s.min])).toEqual([
-      ['Drones', 1, 1], ['Gunnery', 1, 1], ['Minmatar Frigate', 1, 1], ['Small Projectile Turret', 2, 2], ['Spaceship Command', 1, 1],
+    // By skill group (from the SDE), then name.
+    expect(res.body.skills.map((s: { group: string; name: string; required: number; min: number }) => [s.group, s.name, s.required, s.min])).toEqual([
+      ['Drones', 'Drones', 1, 1], ['Gunnery', 'Gunnery', 1, 1], ['Gunnery', 'Small Projectile Turret', 2, 2],
+      ['Spaceship Command', 'Minmatar Frigate', 1, 1], ['Spaceship Command', 'Spaceship Command', 1, 1],
     ]);
   });
 
