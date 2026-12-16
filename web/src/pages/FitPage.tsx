@@ -14,7 +14,7 @@ import { EftForm } from './DoctrinePage';
 
 function GapTable({ gaps, alpha }: { gaps: Gap[]; alpha: boolean }) {
   const { t, i18n } = useTranslation();
-  const { isOpen, toggle } = useCollapsed();
+  const { isOpen, toggle } = useCollapsed('gaps');
   return (
     <table className="table">
       <thead>
@@ -79,7 +79,7 @@ function SkillTable({ fit, canManage, onSaved }: { fit: FitDetail; canManage: bo
   const [pick, setPick] = useState('');
   const [error, setError] = useState<string | null>(null);
   const skillList = useApi<{ skills: { id: number; name: string; group: string }[] }>(draft ? '/api/fits/skills' : null);
-  const { isOpen, toggle } = useCollapsed();
+  const { isOpen, toggle } = useCollapsed('skills');
 
   const rows = [...fit.skills, ...added];
   const groups = groupSkills(rows);
