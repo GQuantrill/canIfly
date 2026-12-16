@@ -63,7 +63,8 @@ server/   Express 4 + pg, TypeScript (NodeNext ESM, .js import suffixes)
                         scope check), tokenCrypto (AES-GCM at rest), esi (UA), logger
   src/test/             integration harness (throwaway Postgres in Docker)
 web/      React 19 + Vite + react-router + i18next
-  src/pages/            Landing, Doctrines (placeholder), Admin
+  src/pages/            Landing, Doctrines (list), DoctrinePage, FitPage, Admin
+  src/lib/              useApi (fetch hook), format (durations, levels, images)
   src/styles/tokens.css colour tokens from nexum; use vars, never raw hex
 docker-compose*.yml, build-traefik.sh   same deploy shape as nexum
 ```
@@ -137,7 +138,12 @@ none is reachable (CANIFLY_TEST_DB=skip to skip the DB suites). Server gate is
    Read = current corp/alliance member (else 404); write = managedOrgs (403).
    The pilot is re-read from users each request (blocked -> 401). Caps: 200
    doctrines per org, 50 fits per doctrine.
-4. **Manager UI**: org managers create doctrines, paste fits, review computed
+4. **Manager UI: DONE** (web/src/pages/DoctrinePage.tsx, FitPage.tsx): create
+   doctrines per managed org, edit/delete, paste EFT (unknown lines shown,
+   "save anyway"), rename/replace/delete fits, edit min/recommended levels,
+   add a skill by name (GET /api/fits/skills). Two-click ConfirmButton, no
+   browser dialogs. Original brief:
+   **Manager UI**: org managers create doctrines, paste fits, review computed
    minimum skills, set recommended levels. Routes check managedOrgs().
 5. **Pilot skills: DONE (server).** services/pilotSkills.ts fetches skills,
    attributes and (if granted) the skill queue from ESI for the user's OWN
@@ -153,7 +159,11 @@ none is reachable (CANIFLY_TEST_DB=skip to skip the DB suites). Server gate is
    esiLimiter. Errors: 409 scope_missing / relogin_needed (TokenInvalidError),
    503 esi_busy, 502 esi_unavailable. Not modelled: alpha training speed,
    implants/boosters on attributes beyond what ESI reports.
-6. **Pilot UI**: doctrine list with can-fly / min-only / missing badges per fit;
+6. **Pilot UI: DONE** (Doctrines.tsx list grouped by org with badges from
+   /api/doctrines/check; FitPage shows status, missing skills with training
+   time and queue finish, items, EFT copy). Org names via ESI
+   /universe/names/ (services/orgNames.ts, cached a day). Original brief:
+   **Pilot UI**: doctrine list with can-fly / min-only / missing badges per fit;
    fit page listing missing skills and total training time; ship renders from
    images.evetech.net (already allowed in the CSP).
 

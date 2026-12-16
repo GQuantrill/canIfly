@@ -55,3 +55,54 @@ h3 { margin-top: 28px; }
 .table { width: 100%; border-collapse: collapse; }
 .table th, .table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
 .table th { color: var(--text-subtle); font-weight: 600; }
+
+/* Doctrines and fits */
+.pre { white-space: pre-wrap; }
+.stack { display: flex; flex-direction: column; gap: 8px; max-width: 640px; }
+.org { margin-bottom: 24px; }
+.card {
+  background: var(--surface-panel);
+  border: 1px solid var(--border); border-radius: 8px;
+  padding: 10px 14px; margin: 10px 0;
+}
+.card-head { display: flex; align-items: baseline; gap: 12px; }
+.card-title { color: var(--text-bright); font-weight: 600; text-decoration: none; }
+.card-title:hover { text-decoration: underline; }
+.fit-list, .item-list { list-style: none; padding: 0; margin: 6px 0; }
+.fit-list li {
+  display: flex; align-items: center; gap: 8px;
+  padding: 4px 0; border-top: 1px solid var(--border);
+}
+.fit-list li:first-child { border-top: none; }
+.item-list li { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+.type-icon { width: 24px; height: 24px; border-radius: 4px; background: var(--surface-well); }
+.fit-head { display: flex; align-items: center; gap: 16px; margin: 8px 0 4px; }
+.fit-head h2 { margin: 0; }
+.fit-head p { margin: 2px 0 6px; }
+.ship-render { width: 128px; height: 128px; border-radius: 8px; background: var(--surface-well); }
+
+.badge {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; border: 1px solid var(--border-strong);
+  white-space: nowrap;
+}
+.badge-time { font-weight: 400; }
+.badge-can_fly { color: var(--success); border-color: var(--success); }
+.badge-min_only { color: var(--warning); border-color: var(--warning); }
+.badge-missing { color: var(--danger-soft); border-color: var(--danger); }
+.badge-unknown { color: var(--text-muted); }
+
+.btn-danger { border-color: var(--danger); color: var(--danger-soft); }
+.eft-form { display: flex; flex-direction: column; gap: 8px; max-width: 640px; }
+.eft { font-family: ui-monospace, Menlo, Consolas, monospace; width: 100%; }
+.eft-view {
+  background: var(--surface-well); border: 1px solid var(--border); border-radius: 6px;
+  padding: 10px; white-space: pre-wrap; max-width: 640px;
+  font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px;
+}
+.warn-box {
+  border: 1px solid var(--warning); border-radius: 6px; padding: 8px 12px;
+  background: var(--surface-raised);
+}
+.warn-box p { margin: 4px 0; }
+.warn-box ul { margin: 4px 0; padding-left: 18px; }

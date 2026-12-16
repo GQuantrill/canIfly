@@ -73,3 +73,15 @@ describe.skipIf(!dbReady)('POST /api/fits/parse (integration)', () => {
     expect((await post('[Rifter, x]\n' + 'a'.repeat(30_000))).status).toBe(413);
   });
 });
+
+describe.skipIf(!dbReady)('GET /api/fits/skills (integration)', () => {
+  it('lists published skills by name', async () => {
+    await truncateAll();
+    await seedSde();
+    sessionUserId = 1;
+    const res = await request(makeApp()).get('/api/fits/skills');
+    expect(res.status).toBe(200);
+    expect(res.body.skills.map((s: { name: string }) => s.name)).toEqual(
+      ['Cybernetics', 'Drones', 'Gunnery', 'Minmatar Frigate', 'Small Projectile Turret', 'Spaceship Command']);
+  });
+});

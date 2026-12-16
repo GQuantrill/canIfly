@@ -1,9 +1,10 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import express from 'express';
 import request from 'supertest';
 import { ensureIntegrationDb, truncateAll, seedUser, seedMiniSde } from '../test/integrationDb.js';
 import { db } from '../db.js';
 import { doctrinesRouter } from './doctrines.js';
+import { clearOrgNameCache } from '../services/orgNames.js';
 
 const dbReady = await ensureIntegrationDb();
 
@@ -37,7 +38,14 @@ describe.skipIf(!dbReady)('doctrine routes (integration)', () => {
     await db.query(`INSERT INTO org_managers (org_kind, org_id, character_id) VALUES ('corp', $1, 1001)`, [CORP]);
     sessionUserId = manager;
     app = makeApp();
+    clearOrgNameCache();
+    // ESI /universe/names/: names every id it's asked for.
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+      const ids = JSON.parse(String(init?.body ?? '[]')) as number[];
+      return new Response(JSON.stringify(ids.map((id) => ({ id, name: `Org ${id}`, category: 'corporation' }))), { status: 200 });
+    });
   });
+  afterEach(() => { vi.restoreAllMocks(); });
 
   const as = (userId: number) => { sessionUserId = userId; return request(app); };
   async function makeDoctrine(name = 'Rifters', orgKind = 'corp', orgId = CORP): Promise<number> {
@@ -80,6 +88,7 @@ describe.skipIf(!dbReady)('doctrine routes (integration)', () => {
     expect(list.body.doctrines.map((d: { name: string }) => d.name)).toEqual(['Alliance Rifters', 'Corp Rifters']);
     expect(list.body.doctrines[1].fits).toEqual([{ id: expect.any(Number), name: 'Fleet Rifter', shipTypeId: 587, shipName: 'Rifter' }]);
     expect(list.body.orgs.every((o: { canManage: boolean }) => !o.canManage)).toBe(true);
+    expect(list.body.orgs.map((o: { name: string }) => o.name).sort()).toEqual([`Org ${CORP}`, `Org ${ALLIANCE}`]);
 
     expect((await as(allyMember).get('/api/doctrines')).body.doctrines.map((d: { id: number }) => d.id)).toEqual([allyDoc]);
     expect((await as(allyMember).get(`/api/doctrines/${corpDoc}`)).status).toBe(404);

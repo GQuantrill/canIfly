@@ -11,10 +11,13 @@ export function setUnauthorizedHandler(fn: (() => void) | null): void {
 export class ApiError extends Error {
   readonly status: number;
   readonly code?: string;
+  /** The parsed JSON error body, for codes that carry details. */
+  readonly body: unknown;
   constructor(path: string, status: number, body: unknown) {
     super(`API ${path} -> ${status}`);
     this.name = 'ApiError';
     this.status = status;
+    this.body = body;
     if (body && typeof body === 'object' && typeof (body as { error?: unknown }).error === 'string') {
       this.code = (body as { error: string }).error;
     }
