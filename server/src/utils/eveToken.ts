@@ -12,6 +12,16 @@ export class ScopeMissingError extends Error {
   }
 }
 
+// The stored login can't produce a token (none stored, or EVE refused the
+// refresh: revoked in the account, or the app's secret changed). The pilot
+// must log in again. Other refresh failures (EVE down) stay plain Errors.
+export class TokenInvalidError extends Error {
+  constructor(reason: string) {
+    super(`EVE token unusable: ${reason}`);
+    this.name = 'TokenInvalidError';
+  }
+}
+
 interface TokenRow {
   access_token: string | null;
   refresh_token: string | null;
@@ -29,7 +39,7 @@ export async function getValidToken(userId: number, required: readonly string[] 
   const { rows } = await db.query<TokenRow>(
     `SELECT access_token, refresh_token, token_expires_at, esi_scopes FROM users WHERE id = $1`, [userId]);
   const row = rows[0];
-  if (!row?.refresh_token) throw new Error('No token for user');
+  if (!row?.refresh_token) throw new TokenInvalidError('no token stored');
 
   const missing = row.esi_scopes ? required.filter((s) => !row.esi_scopes!.includes(s)) : [];
   if (missing.length) throw new ScopeMissingError(missing);
@@ -47,6 +57,7 @@ export async function getValidToken(userId: number, required: readonly string[] 
     body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: decryptToken(row.refresh_token) }),
     signal: AbortSignal.timeout(15_000),
   });
+  if (res.status === 400 || res.status === 401) throw new TokenInvalidError(`refresh refused (${res.status})`);
   if (!res.ok) throw new Error(`Token refresh failed: ${res.status}`);
 
   const tokens = await res.json() as { access_token: string; refresh_token: string; expires_in: number };

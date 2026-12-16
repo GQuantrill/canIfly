@@ -1,0 +1,67 @@
+import { describe, it, expect } from 'vitest';
+import { checkFit, spForLevel, spPerMinute, type Attributes, type PilotSkill, type SkillInfo } from './skillCheck.js';
+
+const attrs: Attributes = { charisma: 17, intelligence: 20, memory: 20, perception: 27, willpower: 21 };
+const PER = 167, WIL = 168;
+
+describe('spForLevel / spPerMinute', () => {
+  it('matches CCP\'s skill point table', () => {
+    expect([0, 1, 2, 3, 4, 5].map((l) => spForLevel(1, l))).toEqual([0, 250, 1415, 8000, 45255, 256000]);
+    expect(spForLevel(5, 5)).toBe(1_280_000);
+    expect(spForLevel(1, 9)).toBe(256000);
+  });
+
+  it('is primary plus half the secondary', () => {
+    expect(spPerMinute(attrs, PER, WIL)).toBe(37.5);
+    expect(spPerMinute(attrs, null, null)).toBe(0);
+  });
+});
+
+describe('checkFit', () => {
+  const info = new Map<number, SkillInfo>([[1, { rank: 1, primary: PER, secondary: WIL }], [2, { rank: 2, primary: PER, secondary: WIL }]]);
+  const pilot = (entries: [number, PilotSkill][]) => new Map(entries);
+
+  it('can fly when every recommended level is met', () => {
+    const r = checkFit([{ skillId: 1, min: 3, recommended: 4 }], pilot([[1, { active: 4, trained: 4, sp: 45255 }]]), info, attrs);
+    expect(r).toMatchObject({ status: 'can_fly', minTrainSeconds: 0, recommendedTrainSeconds: 0 });
+  });
+
+  it('is min_only when minimums are met but not recommendations', () => {
+    const r = checkFit([{ skillId: 1, min: 3, recommended: 4 }], pilot([[1, { active: 3, trained: 3, sp: 8000 }]]), info, attrs);
+    expect(r.status).toBe('min_only');
+    expect(r.missingMin).toEqual([]);
+    // (45255 - 8000) SP at 37.5 SP/min
+    expect(r.missingRecommended[0]).toMatchObject({ skillId: 1, have: 3, need: 4, injected: true, trainSeconds: Math.ceil((37255 / 37.5) * 60) });
+  });
+
+  it('counts part-trained SP and uninjected skills, and adds min gaps into the recommended total', () => {
+    const r = checkFit(
+      [{ skillId: 1, min: 2, recommended: null }, { skillId: 2, min: 1, recommended: 3 }],
+      pilot([[1, { active: 1, trained: 1, sp: 1000 }]]), info, attrs);
+    expect(r.status).toBe('missing');
+    expect(r.missingMin.map((g) => [g.skillId, g.injected, g.trainSeconds])).toEqual([
+      [1, true, Math.ceil((415 / 37.5) * 60)],
+      [2, false, Math.ceil((500 / 37.5) * 60)],
+    ]);
+    expect(r.missingRecommended.map((g) => [g.skillId, g.need])).toEqual([[1, 2], [2, 3]]);
+    expect(r.recommendedTrainSeconds).toBe(Math.ceil((415 / 37.5) * 60) + Math.ceil((16000 / 37.5) * 60));
+  });
+
+  it('uses the active level, so an alpha-capped skill is missing', () => {
+    const r = checkFit([{ skillId: 1, min: 5, recommended: null }], pilot([[1, { active: 4, trained: 5, sp: 256000 }]]), info, attrs);
+    expect(r.status).toBe('missing');
+    expect(r.missingMin[0]).toMatchObject({ have: 4, trainSeconds: 0 });
+  });
+
+  it('reports when the queue reaches the needed level', () => {
+    const r = checkFit([{ skillId: 1, min: 3, recommended: null }], new Map(), info, attrs, [
+      { skillId: 1, level: 2, finish: '2027-01-01T00:00:00Z' }, { skillId: 1, level: 3, finish: '2027-01-02T00:00:00Z' },
+    ]);
+    expect(r.missingMin[0].queuedFinish).toBe('2027-01-02T00:00:00Z');
+  });
+
+  it('handles a recommendation-only skill and no requirements at all', () => {
+    expect(checkFit([{ skillId: 1, min: 0, recommended: 2 }], new Map(), info, attrs).status).toBe('min_only');
+    expect(checkFit([], new Map(), info, attrs).status).toBe('can_fly');
+  });
+});

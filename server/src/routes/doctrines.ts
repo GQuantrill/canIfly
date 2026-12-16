@@ -8,6 +8,14 @@ import {
 import { getInstalledSde } from '../services/sde/update.js';
 import { EftError, MAX_EFT_CHARS } from '../services/fits/eft.js';
 import { FitError, resolveEft, type ResolvedFit } from '../services/fits/resolve.js';
+import { getPilotSkills, EsiError, type PilotSkills } from '../services/pilotSkills.js';
+import { checkFits, skillNames } from '../services/fitCheck.js';
+import { esiLimiter } from '../middleware/rateLimits.js';
+import { EsiBackoffError } from '../utils/esi.js';
+import { ScopeMissingError, TokenInvalidError } from '../utils/eveToken.js';
+import { createLogger } from '../utils/logger.js';
+
+const log = createLogger('doctrines');
 
 // Doctrines and their fits. Every route checks org access:
 //   read   = the doctrine's org is the pilot's CURRENT corp or alliance
@@ -296,4 +304,65 @@ doctrinesRouter.put('/fits/:fitId(\\d+)/skills', async (req, res) => {
   });
   if (problem) { res.status(400).json(problem); return; }
   res.json(await getFitDetail(f.fitId));
+});
+
+// ---- Pilot checks (ESI) -------------------------------------------------------
+
+// The signed-in pilot's own skills, answering the error itself. The character
+// is the user's own (from the users row), never taken from the request.
+async function pilotSkillsOr(res: Response): Promise<PilotSkills | null> {
+  const c = ctxOf(res);
+  try {
+    return await getPilotSkills(c.userId, c.pilot.characterId);
+  } catch (err) {
+    if (err instanceof ScopeMissingError) { res.status(409).json({ error: 'scope_missing', missing: err.missing }); return null; }
+    if (err instanceof TokenInvalidError) { res.status(409).json({ error: 'relogin_needed' }); return null; }
+    if (err instanceof EsiBackoffError) {
+      res.set('Retry-After', String(err.retryAfterSec)).status(503).json({ error: 'esi_busy', retryAfter: err.retryAfterSec });
+      return null;
+    }
+    if (err instanceof EsiError && (err.status === 401 || err.status === 403)) { res.status(409).json({ error: 'relogin_needed' }); return null; }
+    log.warn('skills fetch failed:', err);
+    res.status(502).json({ error: 'esi_unavailable' });
+    return null;
+  }
+}
+
+// GET /api/doctrines/check -> { fits: { [fitId]: { status, minTrainSeconds, recommendedTrainSeconds } }, fetchedAt }
+// Badges for every fit the pilot can see.
+doctrinesRouter.get('/check', esiLimiter, async (_req, res) => {
+  const c = ctxOf(res);
+  if (c.member.length === 0) { res.json({ fits: {}, fetchedAt: null }); return; }
+  const { rows } = await db.query<{ id: number }>(
+    `SELECT f.id FROM fits f JOIN doctrines d ON d.id = f.doctrine_id
+       JOIN unnest($1::text[], $2::bigint[]) AS o(kind, id) ON o.kind = d.org_kind AND o.id = d.org_id`,
+    [c.member.map((o) => o.kind), c.member.map((o) => o.id)]);
+  // Nothing to check: don't spend an ESI call (or the error budget) on it.
+  if (rows.length === 0) { res.json({ fits: {}, fetchedAt: null }); return; }
+  const pilot = await pilotSkillsOr(res);
+  if (!pilot) return;
+  const checks = await checkFits(rows.map((r) => r.id), pilot);
+  const fits: Record<number, unknown> = {};
+  for (const [id, ch] of checks) {
+    fits[id] = { status: ch.status, minTrainSeconds: ch.minTrainSeconds, recommendedTrainSeconds: ch.recommendedTrainSeconds };
+  }
+  res.json({ fits, fetchedAt: new Date(pilot.fetchedAt).toISOString() });
+});
+
+// GET /api/doctrines/fits/:fitId/check -> full check with named gaps
+doctrinesRouter.get('/fits/:fitId(\\d+)/check', esiLimiter, async (req, res) => {
+  const f = await fitForRead(req, res);
+  if (!f) return;
+  const pilot = await pilotSkillsOr(res);
+  if (!pilot) return;
+  const ch = (await checkFits([f.fitId], pilot)).get(f.fitId)!;
+  const names = await skillNames([...ch.missingMin, ...ch.missingRecommended].map((g) => g.skillId));
+  const named = <T extends { skillId: number }>(gs: T[]) => gs.map((g) => ({ ...g, name: names.get(g.skillId) ?? `#${g.skillId}` }));
+  res.json({
+    ...ch,
+    missingMin: named(ch.missingMin),
+    missingRecommended: named(ch.missingRecommended),
+    hasQueueScope: pilot.hasQueueScope,
+    fetchedAt: new Date(pilot.fetchedAt).toISOString(),
+  });
 });
