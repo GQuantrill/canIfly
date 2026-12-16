@@ -11,3 +11,6 @@ server/dist/
 # SDE download cache
 .sde-cache/
 docker-compose.override.yml
+
+# Local agent notes, not part of the repo
+CLAUDE.md
