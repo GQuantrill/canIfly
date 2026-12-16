@@ -134,5 +134,24 @@ describe('grouped skills', () => {
     expect(drones.getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryByText('Light Drone Operation')).toBeNull();
     expect(screen.getByText('Gunnery', { selector: 'td' })).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem('canifly.foldedSkillGroups')!)).toEqual({ gaps: ['Drones'] });
+  });
+});
+
+describe('folded groups', () => {
+  it('are remembered per scope and survive bad stored data', async () => {
+    const { renderHook, act } = await import('@testing-library/react');
+    const { useCollapsed } = await import('../lib/skills');
+    localStorage.setItem('canifly.foldedSkillGroups', 'not json');
+    const a = renderHook(() => useCollapsed('skills'));
+    expect(a.result.current.isOpen('Drones')).toBe(true);
+    act(() => a.result.current.toggle('Drones'));
+    expect(a.result.current.isOpen('Drones')).toBe(false);
+    // A fresh mount (a reload) remembers it; the other scope does not.
+    expect(renderHook(() => useCollapsed('skills')).result.current.isOpen('Drones')).toBe(false);
+    expect(renderHook(() => useCollapsed('gaps')).result.current.isOpen('Drones')).toBe(true);
+    localStorage.setItem('canifly.foldedSkillGroups', JSON.stringify({ skills: [1, 'Gunnery', null] }));
+    const b = renderHook(() => useCollapsed('skills')).result.current;
+    expect([b.isOpen('Gunnery'), b.isOpen('Drones')]).toEqual([false, true]);
   });
 });
