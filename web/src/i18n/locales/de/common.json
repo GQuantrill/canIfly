@@ -147,7 +147,14 @@
     "otherSkills": "Sonstige",
     "role": "Rolle",
     "roleOptional": "Rolle (optional), z. B. DPS, Logi",
-    "noRole": "Ohne Rolle"
+    "noRole": "Ohne Rolle",
+    "emptySlot": {
+      "high": "Leerer High-Slot",
+      "mid": "Leerer Mid-Slot",
+      "low": "Leerer Low-Slot",
+      "rig": "Leerer Rig-Slot",
+      "subsystem": "Leerer Subsystem-Slot"
+    }
   },
   "apiErrors": {
     "scope_missing": "canIfly darf deine Skills nicht lesen. Melde dich ab und wieder an, um es zu erlauben.",

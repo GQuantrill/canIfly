@@ -53,7 +53,7 @@ describe('parseTypeDogma', () => {
 
   it('reads rank and attributes for a skill', () => {
     const d = parseTypeDogma(dogma(3300, [[180, 167], [181, 168], [275, 1]]));
-    expect(d).toEqual({ typeId: 3300, requirements: [], rank: 1, primaryAttribute: 167, secondaryAttribute: 168 });
+    expect(d).toEqual({ typeId: 3300, requirements: [], rank: 1, primaryAttribute: 167, secondaryAttribute: 168, slot: null, slotCounts: null });
   });
 
   it('keeps the higher level when a skill appears twice, and drops bad levels', () => {
@@ -66,6 +66,31 @@ describe('parseTypeDogma', () => {
     expect(parseTypeDogma(dogma(1, [[9, 350]]))).toBeNull();
     expect(parseTypeDogma('{"_key": 1}')).toBeNull();
     expect(parseTypeDogma('garbage')).toBeNull();
+  });
+});
+
+describe('parseTypeDogma slots', () => {
+  const withEffects = (id: number, attrs: [number, number][], effects: number[]) =>
+    JSON.stringify({ _key: id, dogmaAttributes: attrs.map(([a, v]) => ({ attributeID: a, value: v })),
+      dogmaEffects: effects.map((e) => ({ effectID: e, isDefault: false })) });
+
+  it('reads the slot a module goes in', () => {
+    expect(parseTypeDogma(withEffects(2046, [], [11, 16]))?.slot).toBe('low');
+    expect(parseTypeDogma(withEffects(2873, [], [12, 16]))?.slot).toBe('high');
+    expect(parseTypeDogma(withEffects(3841, [], [13]))?.slot).toBe('mid');
+    expect(parseTypeDogma(withEffects(31718, [], [2663]))?.slot).toBe('rig');
+  });
+
+  it('reads hull slot counts, and a subsystem\'s slot modifiers', () => {
+    expect(parseTypeDogma(withEffects(587, [[12, 4], [13, 3], [14, 3], [1137, 3]], [5779]))?.slotCounts)
+      .toEqual({ high: 3, mid: 3, low: 4, rig: 3 });
+    const sub = parseTypeDogma(withEffects(45625, [[1374, 0], [1375, 3], [1376, 1]], [3772]));
+    expect(sub).toMatchObject({ slot: 'subsystem', slotCounts: { high: 0, mid: 3, low: 1, rig: 0 } });
+  });
+
+  it('ignores silly counts and unrelated effects', () => {
+    expect(parseTypeDogma(withEffects(1, [[14, 99], [13, -1]], []))?.slotCounts).toEqual({ high: 0, mid: 0, low: 0, rig: 0 });
+    expect(parseTypeDogma(withEffects(1, [[9, 350]], [16]))).toBeNull();
   });
 });
 

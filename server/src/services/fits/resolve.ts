@@ -29,6 +29,8 @@ export interface FitItem {
   name: string;      // CCP's spelling
   categoryId: number;
   qty: number;       // summed over every line naming this type
+  /** How many are fitted in slots (lines without "xN"); the rest is bay/cargo. Missing on fits saved before it existed. */
+  fitted?: number;
   countsForSkills: boolean; // true if ANY line naming this type counts (see lineCounts)
 }
 
@@ -101,10 +103,10 @@ export async function resolveParsed(p: EftParsed): Promise<ResolvedFit> {
 
   const unknown: UnknownLine[] = p.problems.map((x) => ({ lineNo: x.lineNo, text: x.text, reason: x.reason }));
   const byType = new Map<number, FitItem>();
-  const add = (hit: TypeHit, qty: number, counts: boolean) => {
+  const add = (hit: TypeHit, qty: number, counts: boolean, fitted: number) => {
     const cur = byType.get(hit.id);
-    if (cur) { cur.qty += qty; cur.countsForSkills ||= counts; }
-    else byType.set(hit.id, { typeId: hit.id, name: hit.name, categoryId: hit.categoryId, qty, countsForSkills: counts });
+    if (cur) { cur.qty += qty; cur.fitted = (cur.fitted ?? 0) + fitted; cur.countsForSkills ||= counts; }
+    else byType.set(hit.id, { typeId: hit.id, name: hit.name, categoryId: hit.categoryId, qty, fitted, countsForSkills: counts });
   };
 
   // A drone bay: a section of "xN" lines that are all drones or fighters.
@@ -117,17 +119,17 @@ export async function resolveParsed(p: EftParsed): Promise<ResolvedFit> {
   for (const l of p.lines) {
     const inBay = !notBay.has(l.section);
     const whole = find(l.name);
-    if (whole) { add(whole, l.qty, lineCounts(whole.categoryId, l.stacked, inBay)); continue; }
+    if (whole) { add(whole, l.qty, lineCounts(whole.categoryId, l.stacked, inBay), l.stacked ? 0 : l.qty); continue; }
     const split = splitCharge(l.name);
     const mod = split && find(split[0]);
     if (!split || !mod) {
       unknown.push({ lineNo: l.lineNo, text: l.name, reason: 'unknown_item' });
       continue;
     }
-    add(mod, l.qty, lineCounts(mod.categoryId, l.stacked, inBay));
+    add(mod, l.qty, lineCounts(mod.categoryId, l.stacked, inBay), l.stacked ? 0 : l.qty);
     const charge = find(split[1]);
     // A loaded charge: fitted, so it counts like one.
-    if (charge) add(charge, 1, lineCounts(charge.categoryId, false, false));
+    if (charge) add(charge, 1, lineCounts(charge.categoryId, false, false), 0);
     else unknown.push({ lineNo: l.lineNo, text: split[1], reason: 'unknown_charge' });
   }
 

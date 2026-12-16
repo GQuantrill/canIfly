@@ -23,13 +23,29 @@ export interface CategoryRow { id: number; name: string; published: boolean }
 export interface GroupRow { id: number; categoryId: number; name: string; published: boolean }
 export interface TypeRow { id: number; groupId: number; name: string; published: boolean; metaGroupId: number | null }
 export interface SkillReq { skillId: number; level: number }
+export type SlotKind = 'high' | 'mid' | 'low' | 'rig' | 'subsystem';
+
+/** Slots a type provides: a hull's own, or what a T3 subsystem adds. */
+export interface SlotCounts { high: number; mid: number; low: number; rig: number }
+
 export interface TypeDogma {
   typeId: number;
   requirements: SkillReq[];
   rank: number | null;
   primaryAttribute: number | null;
   secondaryAttribute: number | null;
+  /** The slot a module goes in, from its dogma effects; null if none. */
+  slot: SlotKind | null;
+  /** Hull slot counts, or a subsystem's slot modifiers; null if neither. */
+  slotCounts: SlotCounts | null;
 }
+
+// Dogma effects that put a module in a slot.
+const SLOT_EFFECTS = new Map<number, SlotKind>([[11, 'low'], [12, 'high'], [13, 'mid'], [2663, 'rig'], [3772, 'subsystem']]);
+// Hull attributes: hiSlots, medSlots, lowSlots, rigSlots.
+const HULL_SLOT_ATTRS = { high: 14, mid: 13, low: 12, rig: 1137 } as const;
+// T3 subsystem attributes: hi/med/lowSlotModifier.
+const SUBSYSTEM_SLOT_ATTRS = { high: 1374, mid: 1375, low: 1376 } as const;
 
 type Obj = Record<string, unknown>;
 
@@ -115,8 +131,25 @@ export function parseTypeDogma(line: string): TypeDogma | null {
   const primaryAttribute = posInt(attrs.get(ATTR_PRIMARY));
   const secondaryAttribute = posInt(attrs.get(ATTR_SECONDARY));
 
-  if (requirements.length === 0 && rank === null) return null;
-  return { typeId, requirements, rank, primaryAttribute, secondaryAttribute };
+  let slot: SlotKind | null = null;
+  for (const e of Array.isArray(o!.dogmaEffects) ? o!.dogmaEffects as unknown[] : []) {
+    const id = e && typeof e === 'object' ? (e as Obj).effectID : undefined;
+    if (typeof id === 'number' && SLOT_EFFECTS.has(id)) { slot = SLOT_EFFECTS.get(id)!; break; }
+  }
+
+  const count = (id: number) => {
+    const v = attrs.get(id);
+    return v !== undefined && v >= 0 && v <= 20 ? Math.round(v) : 0;
+  };
+  let slotCounts: SlotCounts | null = null;
+  if (Object.values(HULL_SLOT_ATTRS).some((id) => attrs.has(id))) {
+    slotCounts = { high: count(HULL_SLOT_ATTRS.high), mid: count(HULL_SLOT_ATTRS.mid), low: count(HULL_SLOT_ATTRS.low), rig: count(HULL_SLOT_ATTRS.rig) };
+  } else if (slot === 'subsystem') {
+    slotCounts = { high: count(SUBSYSTEM_SLOT_ATTRS.high), mid: count(SUBSYSTEM_SLOT_ATTRS.mid), low: count(SUBSYSTEM_SLOT_ATTRS.low), rig: 0 };
+  }
+
+  if (requirements.length === 0 && rank === null && slot === null && slotCounts === null) return null;
+  return { typeId, requirements, rank, primaryAttribute, secondaryAttribute, slot, slotCounts };
 }
 
 // `.../eve-online-static-data-3851707-jsonl.zip` -> "3851707".

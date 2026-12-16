@@ -147,7 +147,14 @@
     "otherSkills": "其他",
     "role": "职能",
     "roleOptional": "职能（可选），如 DPS、Logi",
-    "noRole": "无职能"
+    "noRole": "无职能",
+    "emptySlot": {
+      "high": "空高槽",
+      "mid": "空中槽",
+      "low": "空低槽",
+      "rig": "空改装件槽",
+      "subsystem": "空子系统槽"
+    }
   },
   "apiErrors": {
     "scope_missing": "canIfly 没有读取你技能的权限。请退出后重新登录以授权。",

@@ -74,7 +74,7 @@ export async function runSdeUpdate(opts: SdeUpdateOptions = {}): Promise<SdeUpda
       const r = await importSde(client, source, opts.minTypes ?? MIN_TYPES);
       log.info(
         `imported SDE build ${r.build}: ${r.types} types, ${r.groups} groups, ` +
-        `${r.categories} categories, ${r.typeSkills} skill requirements, ${r.skills} skills, ${r.alphaCaps} alpha caps` +
+        `${r.categories} categories, ${r.typeSkills} skill requirements, ${r.skills} skills, ${r.alphaCaps} alpha caps, ${r.slots} module slots` +
         (r.badLines ? `, ${r.badLines} unreadable lines skipped` : ''),
       );
       // CCP may have changed what items require; bring stored fits in line.

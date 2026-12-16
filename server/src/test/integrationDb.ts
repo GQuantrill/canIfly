@@ -32,7 +32,7 @@ export function ensureIntegrationDb(): Promise<boolean> {
 const TABLES = [
   'fit_skill_levels', 'fits', 'doctrines', 'org_managers', 'sessions', 'users',
   'sde_categories', 'sde_groups', 'sde_types', 'sde_type_skills', 'sde_skills', 'sde_meta',
-  'sde_alpha_caps', 'doctrine_history',
+  'sde_alpha_caps', 'sde_type_slots', 'sde_slot_counts', 'doctrine_history',
 ];
 
 export async function truncateAll(): Promise<void> {
@@ -75,6 +75,8 @@ export async function seedMiniSde(): Promise<void> {
     (3411,257,'Cybernetics',true),(13209,300,'Test Implant',true)`);
   await db.query(`INSERT INTO sde_skills VALUES (3329,2,167,168),(3327,1,167,168),(3301,1,167,168),(3300,1,167,168),(3436,1,166,167),(3411,3,165,166)`);
   await db.query(`INSERT INTO sde_type_skills VALUES (587,3329,1),(3329,3327,1),(2873,3301,2),(3301,3300,1),(2488,3436,1),(17765,3300,5),(13209,3411,1)`);
+  await db.query(`INSERT INTO sde_type_slots VALUES (2873, 'high'), (2046, 'low')`);
+  await db.query(`INSERT INTO sde_slot_counts VALUES (587, 3, 3, 4, 3)`);
   await db.query(`INSERT INTO sde_meta (key, value) VALUES ('sde_version', '1')`);
 }
 

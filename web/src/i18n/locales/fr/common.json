@@ -147,7 +147,14 @@
     "otherSkills": "Autres",
     "role": "Rôle",
     "roleOptional": "Rôle (facultatif), p. ex. DPS, Logi",
-    "noRole": "Sans rôle"
+    "noRole": "Sans rôle",
+    "emptySlot": {
+      "high": "Emplacement haut vide",
+      "mid": "Emplacement moyen vide",
+      "low": "Emplacement bas vide",
+      "rig": "Emplacement d'optimisation vide",
+      "subsystem": "Emplacement de sous-système vide"
+    }
   },
   "apiErrors": {
     "scope_missing": "canIfly n'a pas l'autorisation de lire vos compétences. Déconnectez-vous puis reconnectez-vous pour l'accorder.",

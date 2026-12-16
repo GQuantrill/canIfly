@@ -108,9 +108,50 @@ export interface FitDetail {
   items: FitItem[];
   /** The fit's role in its doctrine (DPS, Logi...), null if none set. */
   role: string | null;
+  /** Slot layout for the fitting view; null when the SDE has no slot data for the hull. */
+  layout: FitLayout | null;
   /** group: the skill's SDE group (Drones, Gunnery...), '' if unknown. */
   skills: (LevelRow & { name: string; group: string })[];
   updatedAt: string;
+}
+
+export type SlotKind = 'high' | 'mid' | 'low' | 'rig' | 'subsystem';
+export interface FitLayout {
+  /** Slots the hull has, plus what fitted T3 subsystems add. */
+  slots: Record<SlotKind, number>;
+  /** Fitted modules by slot, one entry per module (so 6 launchers = 6 entries). */
+  modules: Record<SlotKind, { typeId: number; name: string }[]>;
+}
+
+/** Where each fitted module sits, and how many slots of each kind the fit has. */
+export async function fitLayout(shipTypeId: number, items: FitItem[]): Promise<FitLayout | null> {
+  const ids = [shipTypeId, ...items.map((i) => i.typeId)];
+  const [{ rows: slotRows }, { rows: countRows }] = await Promise.all([
+    db.query<{ type_id: number; slot: SlotKind }>(`SELECT type_id, slot FROM sde_type_slots WHERE type_id = ANY($1::int[])`, [ids]),
+    db.query<{ type_id: number; high: number; mid: number; low: number; rig: number }>(
+      `SELECT type_id, high, mid, low, rig FROM sde_slot_counts WHERE type_id = ANY($1::int[])`, [ids]),
+  ]);
+  const counts = new Map(countRows.map((r) => [r.type_id, r]));
+  const hull = counts.get(shipTypeId);
+  if (!hull) return null;
+  const slotOf = new Map(slotRows.map((r) => [r.type_id, r.slot]));
+  const modules: FitLayout['modules'] = { high: [], mid: [], low: [], rig: [], subsystem: [] };
+  const slots = { high: hull.high, mid: hull.mid, low: hull.low, rig: hull.rig, subsystem: 0 };
+  for (const i of items) {
+    const slot = slotOf.get(i.typeId);
+    // Fits saved before "fitted" existed: modules can only be fitted or cargo,
+    // and qty is the best guess until the next SDE recompute fills it in.
+    const n = Math.min(i.fitted ?? i.qty, 20);
+    if (!slot || n <= 0) continue;
+    for (let k = 0; k < n; k++) modules[slot].push({ typeId: i.typeId, name: i.name });
+    if (slot === 'subsystem') {
+      const add = counts.get(i.typeId);
+      if (add) { slots.high += add.high * n; slots.mid += add.mid * n; slots.low += add.low * n; }
+    }
+  }
+  // Never fewer slots than modules (a fit pasted for an older hull layout).
+  for (const k of Object.keys(slots) as SlotKind[]) slots[k] = Math.max(slots[k], modules[k].length);
+  return { slots, modules };
 }
 
 export async function getFitDetail(fitId: number): Promise<FitDetail | null> {
@@ -132,7 +173,7 @@ export async function getFitDetail(fitId: number): Promise<FitDetail | null> {
   return {
     id: f.id, doctrineId: f.doctrine_id, name: f.name,
     ship: { typeId: f.ship_type_id, name: f.ship_name ?? `#${f.ship_type_id}` },
-    eft: f.eft_text, items: f.items, role: f.role, skills, updatedAt: f.updated_at,
+    eft: f.eft_text, items: f.items, role: f.role, layout: await fitLayout(f.ship_type_id, f.items), skills, updatedAt: f.updated_at,
   };
 }
 
@@ -166,7 +207,7 @@ export async function recomputeAllFits(): Promise<number> {
       const next = mergeSkillLevels(old, computed);
       const key = (r: LevelRow[]) => JSON.stringify([...r].sort((a, b) => a.skillId - b.skillId).map((x) => [x.skillId, x.required, x.min, x.recommended]));
       // Field by field: jsonb reorders object keys, so whole-JSON compares never match.
-      const itemKey = (xs: FitItem[]) => JSON.stringify(xs.map((i) => [i.typeId, i.qty, i.countsForSkills, i.categoryId, i.name]));
+      const itemKey = (xs: FitItem[]) => JSON.stringify(xs.map((i) => [i.typeId, i.qty, i.fitted ?? null, i.countsForSkills, i.categoryId, i.name]));
       const flagsChanged = itemKey(items) !== itemKey(f.items);
       if (key(old) === key(next) && !flagsChanged) return false;
       if (flagsChanged) await tx.query(`UPDATE fits SET items = $2 WHERE id = $1`, [f.id, JSON.stringify(items)]);

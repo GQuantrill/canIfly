@@ -147,7 +147,14 @@
     "otherSkills": "Outras",
     "role": "Função",
     "roleOptional": "Função (opcional), ex.: DPS, Logi",
-    "noRole": "Sem função"
+    "noRole": "Sem função",
+    "emptySlot": {
+      "high": "Slot alto vazio",
+      "mid": "Slot médio vazio",
+      "low": "Slot baixo vazio",
+      "rig": "Slot de rig vazio",
+      "subsystem": "Slot de subsistema vazio"
+    }
   },
   "apiErrors": {
     "scope_missing": "O canIfly não tem permissão para ler suas habilidades. Saia e entre novamente para concedê-la.",

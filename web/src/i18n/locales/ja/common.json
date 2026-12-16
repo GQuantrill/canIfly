@@ -147,7 +147,14 @@
     "otherSkills": "その他",
     "role": "役割",
     "roleOptional": "役割（任意）、例: DPS、Logi",
-    "noRole": "役割なし"
+    "noRole": "役割なし",
+    "emptySlot": {
+      "high": "空きハイスロット",
+      "mid": "空きミッドスロット",
+      "low": "空きロースロット",
+      "rig": "空きリグスロット",
+      "subsystem": "空きサブシステムスロット"
+    }
   },
   "apiErrors": {
     "scope_missing": "canIfly にスキルを読む権限がありません。ログアウトして再度ログインし、許可してください。",

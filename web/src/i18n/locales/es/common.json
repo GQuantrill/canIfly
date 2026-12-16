@@ -147,7 +147,14 @@
     "otherSkills": "Otras",
     "role": "Rol",
     "roleOptional": "Rol (opcional), p. ej. DPS, Logi",
-    "noRole": "Sin rol"
+    "noRole": "Sin rol",
+    "emptySlot": {
+      "high": "Ranura superior vacía",
+      "mid": "Ranura media vacía",
+      "low": "Ranura inferior vacía",
+      "rig": "Ranura de complemento vacía",
+      "subsystem": "Ranura de subsistema vacía"
+    }
   },
   "apiErrors": {
     "scope_missing": "canIfly no tiene permiso para leer tus habilidades. Cierra sesión y vuelve a entrar para concederlo.",

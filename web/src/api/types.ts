@@ -18,7 +18,16 @@ export interface DoctrineSummary {
   fits: FitSummary[];
 }
 
-export interface FitItem { typeId: number; name: string; categoryId: number; qty: number; countsForSkills: boolean }
+export interface FitItem { typeId: number; name: string; categoryId: number; qty: number; fitted?: number; countsForSkills: boolean }
+
+export type SlotKind = 'high' | 'mid' | 'low' | 'rig' | 'subsystem';
+
+export interface FitLayout {
+  /** Slots the hull has (plus what T3 subsystems add). */
+  slots: Record<SlotKind, number>;
+  /** Fitted modules by slot, one entry per module. */
+  modules: Record<SlotKind, { typeId: number; name: string }[]>;
+}
 
 export interface SkillLevel {
   skillId: number;
@@ -39,6 +48,8 @@ export interface FitDetail {
   items: FitItem[];
   /** The fit's role in its doctrine (DPS, Logi...), null if none. */
   role: string | null;
+  /** Slot layout for the fitting view; null without SDE slot data. */
+  layout: FitLayout | null;
   skills: SkillLevel[];
   updatedAt: string;
 }

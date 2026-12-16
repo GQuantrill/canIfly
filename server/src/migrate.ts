@@ -200,6 +200,25 @@ export const MIGRATIONS: { id: number; name: string; sql: string }[] = [
         CHECK (category IS NULL OR char_length(category) BETWEEN 1 AND 50);
     `,
   },
+  {
+    id: 7,
+    name: 'sde slots',
+    // For the fit page's slot layout: which slot a module goes in, and the
+    // slots a hull has (or a T3 subsystem adds). Filled by the SDE import.
+    sql: `
+      CREATE TABLE sde_type_slots (
+        type_id INTEGER PRIMARY KEY,
+        slot    TEXT NOT NULL CHECK (slot IN ('high', 'mid', 'low', 'rig', 'subsystem'))
+      );
+      CREATE TABLE sde_slot_counts (
+        type_id INTEGER PRIMARY KEY,
+        high    SMALLINT NOT NULL,
+        mid     SMALLINT NOT NULL,
+        low     SMALLINT NOT NULL,
+        rig     SMALLINT NOT NULL
+      );
+    `,
+  },
 ];
 
 const LOCK_KEY = 0x63_61_6e_31; // "can1"

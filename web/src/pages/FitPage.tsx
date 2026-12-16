@@ -12,6 +12,7 @@ import { ConfirmButton } from '../components/ConfirmButton';
 import { SkillGroupHeader } from '../components/SkillGroup';
 import { EftForm } from './DoctrinePage';
 import { LabelInput } from '../components/LabelInput';
+import { FittingRing } from '../components/FittingRing';
 
 function GapTable({ gaps, alpha }: { gaps: Gap[]; alpha: boolean }) {
   const { t, i18n } = useTranslation();
@@ -219,7 +220,9 @@ export function FitPage() {
     <main className="page">
       <Link to={`/doctrines/${f.doctrineId}`} className="small">{doctrine.data?.name ?? t('doctrine.backToDoctrine')}</Link>
       <div className="fit-head">
-        <img className="ship-render" alt="" src={shipRender(f.ship.typeId, 128)} />
+        {f.layout
+          ? <FittingRing shipTypeId={f.ship.typeId} shipName={f.ship.name} layout={f.layout} />
+          : <img className="ship-render" alt="" src={shipRender(f.ship.typeId, 128)} />}
         <div>
           {mode === 'rename' ? (
             <form className="row" onSubmit={rename}>

@@ -1,7 +1,7 @@
 import type { PoolClient } from 'pg';
 import {
   parseCategory, parseGroup, parseType, parseTypeDogma, parseSdeInfo, parseCloneGrade, SKILL_CATEGORY_ID,
-  type CategoryRow, type GroupRow, type TypeRow, type SkillReq,
+  type CategoryRow, type GroupRow, type TypeRow, type SkillReq, type SlotKind, type SlotCounts,
 } from './parse.js';
 
 // Where the SDE lines come from: the CCP zip in production (zip.ts), plain
@@ -18,6 +18,7 @@ export interface ImportResult {
   typeSkills: number;
   skills: number;
   alphaCaps: number;
+  slots: number;
   badLines: number;
 }
 
@@ -26,8 +27,8 @@ export interface ImportResult {
 // same. 2 = alpha clone caps.
 // Also bumped when the fit skill rules change: recomputeAllFits runs after
 // every import, so this re-checks stored fits on every install. 3 = cargo
-// spares stopped counting.
-export const IMPORT_FORMAT = '3';
+// spares stopped counting. 4 = module slots and hull slot counts.
+export const IMPORT_FORMAT = '4';
 
 // A real SDE has ~50k types. Far fewer means a truncated or wrong file, and
 // importing it would wipe good data, so refuse. Tests pass a lower floor.
@@ -41,6 +42,8 @@ interface Parsed {
   typeSkills: { typeId: number; req: SkillReq }[];
   skills: { typeId: number; rank: number; primary: number | null; secondary: number | null }[];
   alphaCaps: Map<number, number>;
+  typeSlots: { typeId: number; slot: SlotKind }[];
+  slotCounts: { typeId: number; counts: SlotCounts }[];
   badLines: number;
 }
 
@@ -76,10 +79,14 @@ export async function parseSde(source: SdeSource, minTypes = MIN_TYPES): Promise
   // typeDogma doesn't add to badLines.
   const typeSkills: Parsed['typeSkills'] = [];
   const skills: Parsed['skills'] = [];
+  const typeSlots: Parsed['typeSlots'] = [];
+  const slotCounts: Parsed['slotCounts'] = [];
   for await (const line of source.lines('typeDogma.jsonl')) {
     const d = line.trim() ? parseTypeDogma(line) : null;
     if (!d || !typeIds.has(d.typeId)) continue;
     for (const req of d.requirements) typeSkills.push({ typeId: d.typeId, req });
+    if (d.slot) typeSlots.push({ typeId: d.typeId, slot: d.slot });
+    if (d.slotCounts) slotCounts.push({ typeId: d.typeId, counts: d.slotCounts });
     if (d.rank !== null && isSkill.has(d.typeId)) {
       skills.push({ typeId: d.typeId, rank: d.rank, primary: d.primaryAttribute, secondary: d.secondaryAttribute });
     }
@@ -91,7 +98,7 @@ export async function parseSde(source: SdeSource, minTypes = MIN_TYPES): Promise
     for (const { skillId, level } of g) alphaCaps.set(skillId, Math.max(alphaCaps.get(skillId) ?? 0, level));
   }
 
-  return { build, categories, groups, types, typeSkills, skills, alphaCaps, badLines };
+  return { build, categories, groups, types, typeSkills, skills, alphaCaps, typeSlots, slotCounts, badLines };
 }
 
 async function insertBatched(client: PoolClient, table: string, cols: string[], rows: unknown[][], batch = 1000): Promise<void> {
@@ -109,7 +116,7 @@ async function insertBatched(client: PoolClient, table: string, cols: string[], 
 export async function writeSde(client: PoolClient, p: Parsed): Promise<void> {
   await client.query('BEGIN');
   try {
-    for (const t of ['sde_alpha_caps', 'sde_type_skills', 'sde_skills', 'sde_types', 'sde_groups', 'sde_categories']) {
+    for (const t of ['sde_type_slots', 'sde_slot_counts', 'sde_alpha_caps', 'sde_type_skills', 'sde_skills', 'sde_types', 'sde_groups', 'sde_categories']) {
       await client.query(`DELETE FROM ${t}`);
     }
     await insertBatched(client, 'sde_categories', ['id', 'name', 'published'],
@@ -123,6 +130,9 @@ export async function writeSde(client: PoolClient, p: Parsed): Promise<void> {
     await insertBatched(client, 'sde_skills', ['type_id', 'rank', 'primary_attribute', 'secondary_attribute'],
       p.skills.map((s) => [s.typeId, s.rank, s.primary, s.secondary]));
     await insertBatched(client, 'sde_alpha_caps', ['skill_id', 'level'], [...p.alphaCaps]);
+    await insertBatched(client, 'sde_type_slots', ['type_id', 'slot'], p.typeSlots.map((x) => [x.typeId, x.slot]));
+    await insertBatched(client, 'sde_slot_counts', ['type_id', 'high', 'mid', 'low', 'rig'],
+      p.slotCounts.map((x) => [x.typeId, x.counts.high, x.counts.mid, x.counts.low, x.counts.rig]));
     await client.query(
       `INSERT INTO sde_meta (key, value, updated_at) VALUES ('sde_version', $1, NOW()), ('import_format', $2, NOW())
          ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
@@ -146,6 +156,7 @@ export async function importSde(client: PoolClient, source: SdeSource, minTypes 
     typeSkills: p.typeSkills.length,
     skills: p.skills.length,
     alphaCaps: p.alphaCaps.size,
+    slots: p.typeSlots.length,
     badLines: p.badLines,
   };
 }

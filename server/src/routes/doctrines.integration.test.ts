@@ -395,3 +395,29 @@ describe.skipIf(!dbReady)('doctrine groups (integration)', () => {
     expect((await request(app).get(`/api/doctrines/${nani}`)).body.categorySuggestions).toEqual([]);
   });
 });
+
+describe.skipIf(!dbReady)('fit slot layout (integration)', () => {
+  beforeEach(() => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('[]', { status: 200 }));
+  });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('places fitted modules by slot, ignoring spares in cargo', async () => {
+    await truncateAll();
+    await seedMiniSde();
+    const mgr = await seedUser({ characterId: 9101, corpId: CORP });
+    await db.query(`INSERT INTO org_managers VALUES ('corp', $1, 9101)`, [CORP]);
+    const app = makeApp();
+    sessionUserId = mgr;
+    const doc = (await request(app).post('/api/doctrines').send({ orgKind: 'corp', orgId: CORP, name: 'L' })).body.id;
+    const eft = '[Rifter, L]\nDamage Control II\n\n\n200mm AutoCannon II, Hail S\n200mm AutoCannon II, Hail S\n\n\nWarrior II x2\n\n\nDamage Control II x1\nHail S x100';
+    const fit = await request(app).post(`/api/doctrines/${doc}/fits`).send({ eft });
+    expect(fit.status).toBe(201);
+    const ac = { typeId: 2873, name: '200mm AutoCannon II' };
+    expect(fit.body.layout).toEqual({
+      slots: { high: 3, mid: 3, low: 4, rig: 3, subsystem: 0 },
+      modules: { high: [ac, ac], mid: [], low: [{ typeId: 2046, name: 'Damage Control II' }], rig: [], subsystem: [] },
+    });
+    expect(fit.body.items.find((i: { name: string }) => i.name === 'Damage Control II')).toMatchObject({ qty: 2, fitted: 1 });
+  });
+});

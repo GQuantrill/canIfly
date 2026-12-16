@@ -147,7 +147,14 @@
     "otherSkills": "기타",
     "role": "역할",
     "roleOptional": "역할 (선택), 예: DPS, Logi",
-    "noRole": "역할 없음"
+    "noRole": "역할 없음",
+    "emptySlot": {
+      "high": "빈 하이 슬롯",
+      "mid": "빈 미드 슬롯",
+      "low": "빈 로우 슬롯",
+      "rig": "빈 리그 슬롯",
+      "subsystem": "빈 서브시스템 슬롯"
+    }
   },
   "apiErrors": {
     "scope_missing": "canIfly에 스킬 읽기 권한이 없습니다. 로그아웃 후 다시 로그인해 권한을 허용하세요.",

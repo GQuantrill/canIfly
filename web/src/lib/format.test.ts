@@ -31,3 +31,28 @@ describe('groupSkills', () => {
     ]);
   });
 });
+
+import { ringSlots } from './fitting';
+
+describe('ringSlots', () => {
+  const layout = (high: number, mid: number, low: number, rig: number) => ({
+    slots: { high, mid, low, rig, subsystem: 0 },
+    modules: { high: [{ typeId: 1, name: 'Gun' }], mid: [], low: [], rig: [], subsystem: [] },
+  });
+  it('centres the highs on top and goes clockwise through the racks', () => {
+    const { slots } = ringSlots(layout(1, 1, 1, 1));
+    expect(slots.map((s) => s.kind)).toEqual(['high', 'mid', 'low', 'rig']);
+    expect(slots[0]).toMatchObject({ module: { name: 'Gun' }, x: 50 });
+    expect(slots[0].y).toBeLessThan(10);       // top
+    expect(slots[1].x).toBeGreaterThan(50);    // right side next
+    expect(slots[1].module).toBeNull();
+  });
+  it('shrinks the spacing for big fits so slots never overlap', () => {
+    const small = ringSlots(layout(3, 3, 4, 3)).spacing;
+    const big = ringSlots(layout(8, 8, 8, 3)).spacing;
+    expect(big).toBeLessThan(small);
+    const { slots } = ringSlots(layout(8, 8, 8, 3));
+    const d = Math.hypot(slots[0].x - slots[1].x, slots[0].y - slots[1].y);
+    expect(d).toBeGreaterThan(7);
+  });
+});

@@ -147,7 +147,14 @@
     "otherSkills": "Overig",
     "role": "Rol",
     "roleOptional": "Rol (optioneel), bijv. DPS, Logi",
-    "noRole": "Geen rol"
+    "noRole": "Geen rol",
+    "emptySlot": {
+      "high": "Lege high slot",
+      "mid": "Lege mid slot",
+      "low": "Lege low slot",
+      "rig": "Lege rig slot",
+      "subsystem": "Lege subsystem slot"
+    }
   },
   "apiErrors": {
     "scope_missing": "canIfly heeft geen toestemming om je skills te lezen. Log uit en weer in om die te geven.",
