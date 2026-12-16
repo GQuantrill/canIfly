@@ -232,3 +232,7 @@ button.char-dot { cursor: pointer; }
   pointer-events: none;
 }
 .group-short { color: var(--danger-soft); }
+.gap-head { margin: 22px 0 8px; padding: 4px 0 4px 10px; border-left: 3px solid var(--border-strong); color: var(--text-bright); font-size: 1.15em; font-weight: 600; }
+.gap-head:first-child { margin-top: 4px; }
+.gap-head-min { border-left-color: var(--danger); }
+.gap-head-rec { border-left-color: var(--warning); }

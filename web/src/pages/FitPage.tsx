@@ -60,13 +60,13 @@ function PilotStatus({ check }: { check: ApiState<FitCheck> }) {
     <section>
       {c.status === 'missing' && (
         <>
-          <h4>{t('fit.missingMin', { time: formatDuration(t, c.minTrainSeconds) })}</h4>
+          <h4 className="gap-head gap-head-min">{t('fit.missingMin', { time: formatDuration(t, c.minTrainSeconds) })}</h4>
           <GapTable gaps={c.missingMin} alpha={c.clone === 'alpha'} />
         </>
       )}
       {beyondMin.length > 0 && (
         <>
-          <h4>{t('fit.missingRecommended', { time: formatDuration(t, c.recommendedTrainSeconds) })}</h4>
+          <h4 className="gap-head gap-head-rec">{t('fit.missingRecommended', { time: formatDuration(t, c.recommendedTrainSeconds) })}</h4>
           <GapTable gaps={beyondMin} alpha={c.clone === 'alpha'} />
         </>
       )}
