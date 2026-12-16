@@ -1,8 +1,8 @@
 import type { PoolClient } from 'pg';
 import { db } from '../db.js';
 import type { Org, OrgKind } from './access.js';
-import { FitError, resolveEft, type FitItem } from './fits/resolve.js';
-import { EftError } from './fits/eft.js';
+import { FitError, lookupNames, resolveEft, splitCharge, type FitItem, type TypeHit } from './fits/resolve.js';
+import { EftError, parseEft } from './fits/eft.js';
 import { resolveRequiredSkills } from './sde/requirements.js';
 
 export const MAX_DOCTRINES_PER_ORG = 200;
@@ -116,16 +116,35 @@ export interface FitDetail {
 }
 
 export type SlotKind = 'high' | 'mid' | 'low' | 'rig' | 'subsystem';
+type Mod = { typeId: number; name: string };
 export interface FitLayout {
   /** Slots the hull has, plus what fitted T3 subsystems add. */
   slots: Record<SlotKind, number>;
-  /** Fitted modules by slot, one entry per module (so 6 launchers = 6 entries). */
-  modules: Record<SlotKind, { typeId: number; name: string }[]>;
+  /**
+   * Each rack in the order the EFT lists it: a module, or null where the EFT
+   * has an "[Empty ... slot]" line. Shorter than slots when the rest is empty.
+   */
+  modules: Record<SlotKind, (Mod | null)[]>;
 }
 
-/** Where each fitted module sits, and how many slots of each kind the fit has. */
-export async function fitLayout(shipTypeId: number, items: FitItem[]): Promise<FitLayout | null> {
-  const ids = [shipTypeId, ...items.map((i) => i.typeId)];
+/**
+ * The fit's slot layout, from its saved EFT so modules keep the order the
+ * manager pasted (identical modules aren't bunched together). Cargo and drone
+ * lines ("xN") never take a slot.
+ */
+export async function fitLayout(shipTypeId: number, eftText: string): Promise<FitLayout | null> {
+  let parsed;
+  try { parsed = parseEft(eftText); } catch { return null; }
+  const fittedLines = parsed.lines.filter((l) => !l.stacked);
+  const names = fittedLines.flatMap((l) => { const sp = splitCharge(l.name); return sp ? [l.name, sp[0]] : [l.name]; });
+  const hits = await lookupNames(names);
+  const typeOf = (l: { name: string }): TypeHit | undefined => {
+    const whole = hits.get(l.name.toLowerCase());
+    if (whole) return whole;
+    const sp = splitCharge(l.name);
+    return sp ? hits.get(sp[0].toLowerCase()) : undefined;
+  };
+  const ids = [shipTypeId, ...fittedLines.flatMap((l) => { const h = typeOf(l); return h ? [h.id] : []; })];
   const [{ rows: slotRows }, { rows: countRows }] = await Promise.all([
     db.query<{ type_id: number; slot: SlotKind }>(`SELECT type_id, slot FROM sde_type_slots WHERE type_id = ANY($1::int[])`, [ids]),
     db.query<{ type_id: number; high: number; mid: number; low: number; rig: number }>(
@@ -135,21 +154,24 @@ export async function fitLayout(shipTypeId: number, items: FitItem[]): Promise<F
   const hull = counts.get(shipTypeId);
   if (!hull) return null;
   const slotOf = new Map(slotRows.map((r) => [r.type_id, r.slot]));
+
+  // Modules and empty-slot markers together, in line order.
+  const entries: { lineNo: number; kind: SlotKind; mod: Mod | null }[] = parsed.empties.map((e) => ({ ...e, mod: null }));
+  for (const l of fittedLines) {
+    const h = typeOf(l);
+    const kind = h && slotOf.get(h.id);
+    if (h && kind) for (let k = 0; k < Math.min(l.qty, 20); k++) entries.push({ lineNo: l.lineNo, kind, mod: { typeId: h.id, name: h.name } });
+  }
+  entries.sort((a, b) => a.lineNo - b.lineNo);
+
   const modules: FitLayout['modules'] = { high: [], mid: [], low: [], rig: [], subsystem: [] };
   const slots = { high: hull.high, mid: hull.mid, low: hull.low, rig: hull.rig, subsystem: 0 };
-  for (const i of items) {
-    const slot = slotOf.get(i.typeId);
-    // Fits saved before "fitted" existed: modules can only be fitted or cargo,
-    // and qty is the best guess until the next SDE recompute fills it in.
-    const n = Math.min(i.fitted ?? i.qty, 20);
-    if (!slot || n <= 0) continue;
-    for (let k = 0; k < n; k++) modules[slot].push({ typeId: i.typeId, name: i.name });
-    if (slot === 'subsystem') {
-      const add = counts.get(i.typeId);
-      if (add) { slots.high += add.high * n; slots.mid += add.mid * n; slots.low += add.low * n; }
-    }
+  for (const e of entries) {
+    modules[e.kind].push(e.mod);
+    const add = e.kind === 'subsystem' && e.mod ? counts.get(e.mod.typeId) : undefined;
+    if (add) { slots.high += add.high; slots.mid += add.mid; slots.low += add.low; }
   }
-  // Never fewer slots than modules (a fit pasted for an older hull layout).
+  // Never fewer slots than lines (a fit pasted for an older hull layout).
   for (const k of Object.keys(slots) as SlotKind[]) slots[k] = Math.max(slots[k], modules[k].length);
   return { slots, modules };
 }
@@ -173,7 +195,7 @@ export async function getFitDetail(fitId: number): Promise<FitDetail | null> {
   return {
     id: f.id, doctrineId: f.doctrine_id, name: f.name,
     ship: { typeId: f.ship_type_id, name: f.ship_name ?? `#${f.ship_type_id}` },
-    eft: f.eft_text, items: f.items, role: f.role, layout: await fitLayout(f.ship_type_id, f.items), skills, updatedAt: f.updated_at,
+    eft: f.eft_text, items: f.items, role: f.role, layout: await fitLayout(f.ship_type_id, f.eft_text), skills, updatedAt: f.updated_at,
   };
 }
 

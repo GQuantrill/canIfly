@@ -39,12 +39,20 @@ export interface EftProblem {
   reason: 'too_long' | 'bad_header' | 'bad_quantity';
 }
 
+export type EmptySlotKind = 'high' | 'mid' | 'low' | 'rig' | 'subsystem';
+
 export interface EftParsed {
   shipName: string;
   fitName: string;
   lines: EftLine[];
   problems: EftProblem[];
+  /** "[Empty Med slot]" lines, kept so a slot layout can show them in place. */
+  empties: { lineNo: number; kind: EmptySlotKind }[];
 }
+
+const EMPTY_KINDS: Record<string, EmptySlotKind> = {
+  high: 'high', med: 'mid', medium: 'mid', mid: 'mid', low: 'low', rig: 'rig', subsystem: 'subsystem',
+};
 
 export class EftError extends Error {
   constructor(public code: 'empty' | 'too_large' | 'no_header') {
@@ -94,6 +102,7 @@ export function parseEft(text: string): EftParsed {
 
   const lines: EftLine[] = [];
   const problems: EftProblem[] = [];
+  const empties: EftParsed['empties'] = [];
   let section = 0;
   let sawContent = false;
   let inMutation = false;
@@ -116,7 +125,11 @@ export function parseEft(text: string): EftParsed {
     }
     if (isMutationHeader(s)) { inMutation = true; continue; }
     sawContent = true;
-    if (isEmptySlot(s)) continue;
+    if (isEmptySlot(s)) {
+      const kind = EMPTY_KINDS[s.slice('[empty '.length, -' slot]'.length).trim().toLowerCase()];
+      if (kind) empties.push({ lineNo, kind });
+      continue;
+    }
     if (s.startsWith('[')) {
       // A second "[Ship, Fit]" (two fits pasted at once) or other bracket line.
       problems.push({ lineNo, text: s, reason: 'bad_header' });
@@ -147,5 +160,5 @@ export function parseEft(text: string): EftParsed {
     lines.push({ lineNo, section, name: s, qty, stacked, offline });
   }
 
-  return { shipName, fitName, lines, problems };
+  return { shipName, fitName, lines, problems, empties };
 }

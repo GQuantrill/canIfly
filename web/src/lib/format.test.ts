@@ -56,3 +56,14 @@ describe('ringSlots', () => {
     expect(d).toBeGreaterThan(7);
   });
 });
+
+describe('ringSlots order', () => {
+  it('keeps each rack in the listed order, empties in place', () => {
+    const a = { typeId: 1, name: 'A' }, b = { typeId: 2, name: 'B' };
+    const { slots } = ringSlots({
+      slots: { high: 0, mid: 4, low: 0, rig: 0, subsystem: 0 },
+      modules: { high: [], mid: [a, null, b, a], low: [], rig: [], subsystem: [] },
+    });
+    expect(slots.map((s) => s.module?.name ?? null)).toEqual(['A', null, 'B', 'A']);
+  });
+});

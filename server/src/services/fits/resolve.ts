@@ -60,11 +60,11 @@ export class FitError extends Error {
   }
 }
 
-interface TypeHit { id: number; name: string; categoryId: number }
+export interface TypeHit { id: number; name: string; categoryId: number }
 
 // One query for every candidate name. Lookups are case-insensitive; when a
 // name exists more than once, a published type wins, then the lowest id.
-async function lookupNames(names: Iterable<string>): Promise<Map<string, TypeHit>> {
+export async function lookupNames(names: Iterable<string>): Promise<Map<string, TypeHit>> {
   const keys = [...new Set([...names].map((n) => n.toLowerCase()))];
   if (keys.length === 0) return new Map();
   const { rows } = await db.query<{ key: string; id: number; name: string; category_id: number }>(
@@ -79,7 +79,7 @@ async function lookupNames(names: Iterable<string>): Promise<Map<string, TypeHit
 
 // "Module, Charge" -> ["Module", "Charge"]; split on the LAST ", " because
 // a few (cargo-only) item names contain a comma themselves.
-function splitCharge(name: string): [string, string] | null {
+export function splitCharge(name: string): [string, string] | null {
   const at = name.lastIndexOf(', ');
   if (at <= 0) return null;
   const mod = name.slice(0, at).trim();

@@ -420,4 +420,22 @@ describe.skipIf(!dbReady)('fit slot layout (integration)', () => {
     });
     expect(fit.body.items.find((i: { name: string }) => i.name === 'Damage Control II')).toMatchObject({ qty: 2, fitted: 1 });
   });
+
+  it('keeps the pasted order within a rack, with empty slots where they were listed', async () => {
+    await truncateAll();
+    await seedMiniSde();
+    await db.query(`INSERT INTO sde_types (id, group_id, name, published) VALUES (5001, 60, 'Mid A', true), (5002, 60, 'Mid B', true)`);
+    await db.query(`INSERT INTO sde_type_slots VALUES (5001, 'mid'), (5002, 'mid')`);
+    const mgr = await seedUser({ characterId: 9102, corpId: CORP });
+    await db.query(`INSERT INTO org_managers VALUES ('corp', $1, 9102)`, [CORP]);
+    const app = makeApp();
+    sessionUserId = mgr;
+    const doc = (await request(app).post('/api/doctrines').send({ orgKind: 'corp', orgId: CORP, name: 'O' })).body.id;
+    const eft = '[Rifter, O]\n\nMid A\n[Empty Med slot]\nMid B\nMid A\n\n[Empty High slot]\n200mm AutoCannon II';
+    const fit = await request(app).post(`/api/doctrines/${doc}/fits`).send({ eft });
+    const a = { typeId: 5001, name: 'Mid A' }, b = { typeId: 5002, name: 'Mid B' };
+    expect(fit.body.layout.modules.mid).toEqual([a, null, b, a]);
+    expect(fit.body.layout.modules.high).toEqual([null, { typeId: 2873, name: '200mm AutoCannon II' }]);
+    expect(fit.body.layout.slots).toMatchObject({ high: 3, mid: 4 });
+  });
 });

@@ -25,8 +25,8 @@ export type SlotKind = 'high' | 'mid' | 'low' | 'rig' | 'subsystem';
 export interface FitLayout {
   /** Slots the hull has (plus what T3 subsystems add). */
   slots: Record<SlotKind, number>;
-  /** Fitted modules by slot, one entry per module. */
-  modules: Record<SlotKind, { typeId: number; name: string }[]>;
+  /** Each rack in the order the EFT lists it; null = an empty slot listed there. */
+  modules: Record<SlotKind, ({ typeId: number; name: string } | null)[]>;
 }
 
 export interface SkillLevel {
