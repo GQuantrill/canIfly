@@ -1,0 +1,157 @@
+import { describe, it, expect, vi, beforeAll } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import i18n from '../i18n';
+import { ApiError } from '../api/client';
+import { StatusBadge } from '../components/StatusBadge';
+import { History } from '../components/History';
+import { EftForm } from './DoctrinePage';
+import { Doctrines } from './Doctrines';
+
+beforeAll(async () => { await i18n.changeLanguage('en'); });
+
+// Answers fetch() from a path -> body table, as the server would.
+function mockApi(routes: Record<string, unknown>) {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const path = String(input);
+    const key = Object.keys(routes).find((k) => path === k);
+    if (!key) return new Response(JSON.stringify({ error: 'not_found' }), { status: 404 });
+    return new Response(JSON.stringify(routes[key]), { status: 200, headers: { 'content-type': 'application/json' } });
+  });
+}
+
+describe('StatusBadge', () => {
+  it('shows the status and the training time left', () => {
+    render(<StatusBadge badge={{ status: 'missing', minTrainSeconds: 2 * 86400 + 3600, recommendedTrainSeconds: 0, minNeedsOmega: false, clone: 'omega' }} />);
+    expect(screen.getByText(/Can't fly yet/)).toBeTruthy();
+    expect(screen.getByText(/2d 1h/)).toBeTruthy();
+    expect(screen.queryByText('Needs Omega')).toBeNull();
+  });
+
+  it('tells an alpha when the fit needs Omega', () => {
+    render(<StatusBadge badge={{ status: 'missing', minTrainSeconds: 60, recommendedTrainSeconds: 60, minNeedsOmega: true, clone: 'alpha' }} />);
+    expect(screen.getByText('Needs Omega')).toBeTruthy();
+  });
+
+  it('says unknown with no data', () => {
+    render(<StatusBadge badge={undefined} />);
+    expect(screen.getByText('Unknown')).toBeTruthy();
+  });
+});
+
+describe('EftForm', () => {
+  it('lists unrecognised lines and can save anyway', async () => {
+    const onSubmit = vi.fn()
+      .mockRejectedValueOnce(new ApiError('/x', 422, { error: 'unknown_lines', unknown: [{ lineNo: 3, text: 'Mystery Module', reason: 'unknown_item' }] }))
+      .mockResolvedValueOnce({});
+    render(<EftForm submitLabel="Add fit" onSubmit={onSubmit} />);
+    fireEvent.change(screen.getByLabelText('Fit (EFT)'), { target: { value: '[Rifter, x]\n\nMystery Module' } });
+    fireEvent.click(screen.getByText('Add fit'));
+    expect(await screen.findByText(/Mystery Module/)).toBeTruthy();
+    expect(screen.getByText(/Line 3/)).toBeTruthy();
+    fireEvent.click(screen.getByText('Save anyway'));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(2));
+    expect(onSubmit.mock.calls[1][0]).toEqual({ eft: '[Rifter, x]\n\nMystery Module', acceptUnknown: true });
+    await waitFor(() => expect(screen.queryByText('Save anyway')).toBeNull());
+  });
+
+  it('shows a readable error for bad input', async () => {
+    const onSubmit = vi.fn().mockRejectedValue(new ApiError('/x', 400, { error: 'no_header' }));
+    render(<EftForm submitLabel="Add fit" onSubmit={onSubmit} />);
+    fireEvent.change(screen.getByLabelText('Fit (EFT)'), { target: { value: 'nope' } });
+    fireEvent.click(screen.getByText('Add fit'));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toMatch(/\[Ship, Fit name\]/);
+  });
+});
+
+describe('Doctrines page', () => {
+  it('lists doctrines by org with a badge per fit, and a create form for managers', async () => {
+    mockApi({
+      '/api/doctrines': {
+        orgs: [{ kind: 'corp', id: 98000001, name: 'Test Corp', canManage: true }, { kind: 'alliance', id: 99000001, name: null, canManage: false }],
+        doctrines: [{ id: 1, orgKind: 'corp', orgId: 98000001, name: 'Rifters', description: '', fits: [{ id: 7, name: 'Fleet Rifter', shipTypeId: 587, shipName: 'Rifter' }] }],
+      },
+      '/api/doctrines/check': { fits: { 7: { status: 'can_fly', minTrainSeconds: 0, recommendedTrainSeconds: 0, minNeedsOmega: false, clone: 'omega' } }, fetchedAt: 'x' },
+    });
+    render(<MemoryRouter><Routes><Route path="/" element={<Doctrines />} /></Routes></MemoryRouter>);
+    expect(await screen.findByText('Test Corp')).toBeTruthy();
+    expect(screen.getByText('Alliance 99000001')).toBeTruthy(); // no name from ESI
+    expect(screen.getByText('Fleet Rifter').getAttribute('href')).toBe('/fits/7');
+    expect(await screen.findByText('Can fly')).toBeTruthy();
+    expect(screen.getAllByPlaceholderText('New doctrine name')).toHaveLength(1); // only the managed org
+  });
+
+  it('shows the skills error once instead of badges', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => String(input) === '/api/doctrines'
+      ? new Response(JSON.stringify({ orgs: [{ kind: 'corp', id: 1, name: 'C', canManage: false }],
+          doctrines: [{ id: 1, orgKind: 'corp', orgId: 1, name: 'D', description: '', fits: [{ id: 2, name: 'F', shipTypeId: 587, shipName: 'Rifter' }] }] }), { status: 200 })
+      : new Response(JSON.stringify({ error: 'scope_missing', missing: ['x'] }), { status: 409 }));
+    render(<MemoryRouter><Doctrines /></MemoryRouter>);
+    expect(await screen.findByText(/permission to read your skills/)).toBeTruthy();
+    expect(screen.queryByText('Unknown')).toBeNull();
+  });
+});
+
+describe('History', () => {
+  it('names who changed which levels', async () => {
+    mockApi({
+      '/api/doctrines/5/history': {
+        entries: [
+          { id: 2, fitId: 7, action: 'fit.levels', at: '2026-12-16T12:00:00Z', characterId: 1, characterName: 'Boss',
+            detail: { fit: 'Fleet Rifter', changes: [{ skillId: 3301, before: { min: 2, recommended: null }, after: { min: 3, recommended: 4 } }] } },
+          { id: 1, fitId: 7, action: 'fit.recompute', at: '2026-12-15T12:00:00Z', characterId: null, characterName: null,
+            detail: { fit: 'Fleet Rifter', changes: [] } },
+        ],
+        skillNames: { 3301: 'Small Projectile Turret' },
+      },
+    });
+    render(<History doctrineId={5} />);
+    expect(await screen.findByText('Boss')).toBeTruthy();
+    expect(screen.getByText(/changed skill levels in Fleet Rifter/)).toBeTruthy();
+    expect(screen.getByText('Small Projectile Turret: II → III / IV')).toBeTruthy();
+    expect(screen.getByText('canIfly')).toBeTruthy(); // system entry
+  });
+});
+
+describe('grouped skills', () => {
+  it('groups missing skills and folds a group away', async () => {
+    const { MemoryRouter: R } = await import('react-router-dom');
+    const gap = (skillId: number, name: string, group: string) =>
+      ({ skillId, name, group, have: 0, need: 1, injected: true, trainSeconds: 60, queuedFinish: null, needsOmega: false });
+    mockApi({
+      '/api/doctrines/fits/7': { id: 7, doctrineId: 1, name: 'F', ship: { typeId: 587, name: 'Rifter' }, eft: '[Rifter, F]', items: [], skills: [], updatedAt: 'x' },
+      '/api/doctrines/1': { id: 1, orgKind: 'corp', orgId: 1, orgName: 'C', name: 'D', description: '', canManage: false, fits: [] },
+      '/api/doctrines/fits/7/check': { status: 'missing', minTrainSeconds: 120, recommendedTrainSeconds: 120, minNeedsOmega: false, clone: 'omega',
+        missingMin: [gap(1, 'Light Drone Operation', 'Drones'), gap(2, 'Drones', 'Drones'), gap(3, 'Gunnery', 'Gunnery')],
+        missingRecommended: [], hasQueueScope: true, fetchedAt: 'x' },
+    });
+    const { FitPage } = await import('./FitPage');
+    render(<R initialEntries={['/fits/7']}><Routes><Route path="/fits/:fitId" element={<FitPage />} /></Routes></R>);
+    const drones = await screen.findByRole('button', { name: /Drones/ });
+    expect(screen.getByText('Light Drone Operation')).toBeTruthy();
+    fireEvent.click(drones);
+    expect(drones.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('Light Drone Operation')).toBeNull();
+    expect(screen.getByText('Gunnery', { selector: 'td' })).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem('canifly.foldedSkillGroups')!)).toEqual({ gaps: ['Drones'] });
+  });
+});
+
+describe('folded groups', () => {
+  it('are remembered per scope and survive bad stored data', async () => {
+    const { renderHook, act } = await import('@testing-library/react');
+    const { useCollapsed } = await import('../lib/skills');
+    localStorage.setItem('canifly.foldedSkillGroups', 'not json');
+    const a = renderHook(() => useCollapsed('skills'));
+    expect(a.result.current.isOpen('Drones')).toBe(true);
+    act(() => a.result.current.toggle('Drones'));
+    expect(a.result.current.isOpen('Drones')).toBe(false);
+    // A fresh mount (a reload) remembers it; the other scope does not.
+    expect(renderHook(() => useCollapsed('skills')).result.current.isOpen('Drones')).toBe(false);
+    expect(renderHook(() => useCollapsed('gaps')).result.current.isOpen('Drones')).toBe(true);
+    localStorage.setItem('canifly.foldedSkillGroups', JSON.stringify({ skills: [1, 'Gunnery', null] }));
+    const b = renderHook(() => useCollapsed('skills')).result.current;
+    expect([b.isOpen('Gunnery'), b.isOpen('Drones')]).toEqual([false, true]);
+  });
+});

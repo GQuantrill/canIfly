@@ -1,0 +1,148 @@
+import type { PoolClient } from 'pg';
+import {
+  parseCategory, parseGroup, parseType, parseTypeDogma, parseSdeInfo, parseCloneGrade, SKILL_CATEGORY_ID,
+  type CategoryRow, type GroupRow, type TypeRow, type SkillReq,
+} from './parse.js';
+
+// Where the SDE lines come from: the CCP zip in production (zip.ts), plain
+// arrays in tests.
+export interface SdeSource {
+  lines(file: string): AsyncIterable<string>;
+}
+
+export interface ImportResult {
+  build: string;
+  categories: number;
+  groups: number;
+  types: number;
+  typeSkills: number;
+  skills: number;
+  alphaCaps: number;
+  badLines: number;
+}
+
+// Bump when the importer starts storing something new: installs whose stored
+// format differs re-import on their next check even if CCP's build is the
+// same. 2 = alpha clone caps.
+export const IMPORT_FORMAT = '2';
+
+// A real SDE has ~50k types. Far fewer means a truncated or wrong file, and
+// importing it would wipe good data, so refuse. Tests pass a lower floor.
+export const MIN_TYPES = 10_000;
+
+interface Parsed {
+  build: string;
+  categories: CategoryRow[];
+  groups: GroupRow[];
+  types: TypeRow[];
+  typeSkills: { typeId: number; req: SkillReq }[];
+  skills: { typeId: number; rank: number; primary: number | null; secondary: number | null }[];
+  alphaCaps: Map<number, number>;
+  badLines: number;
+}
+
+async function collect<T>(src: AsyncIterable<string>, parse: (l: string) => T | null, onBad: () => void): Promise<T[]> {
+  const out: T[] = [];
+  for await (const line of src) {
+    if (!line.trim()) continue;
+    const row = parse(line);
+    if (row === null) onBad(); else out.push(row);
+  }
+  return out;
+}
+
+export async function parseSde(source: SdeSource, minTypes = MIN_TYPES): Promise<Parsed> {
+  let badLines = 0;
+  const bad = () => { badLines++; };
+
+  let build: string | null = null;
+  for await (const line of source.lines('_sde.jsonl')) build ??= parseSdeInfo(line);
+  if (!build) throw new Error('SDE has no build number (_sde.jsonl)');
+
+  const categories = await collect(source.lines('categories.jsonl'), parseCategory, bad);
+  const groups = await collect(source.lines('groups.jsonl'), parseGroup, bad);
+  const types = await collect(source.lines('types.jsonl'), parseType, bad);
+  if (types.length < minTypes) throw new Error(`SDE has only ${types.length} types; refusing to import`);
+
+  const typeIds = new Set(types.map((t) => t.id));
+  const groupCategory = new Map(groups.map((g) => [g.id, g.categoryId]));
+  const isSkill = new Set(types.filter((t) => groupCategory.get(t.groupId) === SKILL_CATEGORY_ID).map((t) => t.id));
+
+  // typeDogma lines with no skill data return null by design; only a line that
+  // isn't JSON at all is bad, and parseTypeDogma can't tell those apart, so
+  // typeDogma doesn't add to badLines.
+  const typeSkills: Parsed['typeSkills'] = [];
+  const skills: Parsed['skills'] = [];
+  for await (const line of source.lines('typeDogma.jsonl')) {
+    const d = line.trim() ? parseTypeDogma(line) : null;
+    if (!d || !typeIds.has(d.typeId)) continue;
+    for (const req of d.requirements) typeSkills.push({ typeId: d.typeId, req });
+    if (d.rank !== null && isSkill.has(d.typeId)) {
+      skills.push({ typeId: d.typeId, rank: d.rank, primary: d.primaryAttribute, secondary: d.secondaryAttribute });
+    }
+  }
+
+  // Alpha clone caps: the highest level any alpha grade allows per skill.
+  const alphaCaps = new Map<number, number>();
+  for (const g of await collect(source.lines('cloneGrades.jsonl'), parseCloneGrade, bad)) {
+    for (const { skillId, level } of g) alphaCaps.set(skillId, Math.max(alphaCaps.get(skillId) ?? 0, level));
+  }
+
+  return { build, categories, groups, types, typeSkills, skills, alphaCaps, badLines };
+}
+
+async function insertBatched(client: PoolClient, table: string, cols: string[], rows: unknown[][], batch = 1000): Promise<void> {
+  const n = cols.length;
+  for (let i = 0; i < rows.length; i += batch) {
+    const slice = rows.slice(i, i + batch);
+    const values = slice.map((_, j) => `(${cols.map((__, k) => `$${j * n + k + 1}`).join(',')})`).join(',');
+    await client.query(`INSERT INTO ${table} (${cols.join(',')}) VALUES ${values}`, slice.flat());
+  }
+}
+
+// Replaces every SDE row in one transaction. DELETE (not TRUNCATE) so readers
+// are never blocked: they keep seeing the old rows until COMMIT. Everything is
+// parsed before the transaction opens, so it is never idle mid-transaction.
+export async function writeSde(client: PoolClient, p: Parsed): Promise<void> {
+  await client.query('BEGIN');
+  try {
+    for (const t of ['sde_alpha_caps', 'sde_type_skills', 'sde_skills', 'sde_types', 'sde_groups', 'sde_categories']) {
+      await client.query(`DELETE FROM ${t}`);
+    }
+    await insertBatched(client, 'sde_categories', ['id', 'name', 'published'],
+      p.categories.map((c) => [c.id, c.name, c.published]));
+    await insertBatched(client, 'sde_groups', ['id', 'category_id', 'name', 'published'],
+      p.groups.map((g) => [g.id, g.categoryId, g.name, g.published]));
+    await insertBatched(client, 'sde_types', ['id', 'group_id', 'name', 'published', 'meta_group_id'],
+      p.types.map((t) => [t.id, t.groupId, t.name, t.published, t.metaGroupId]));
+    await insertBatched(client, 'sde_type_skills', ['type_id', 'skill_id', 'level'],
+      p.typeSkills.map((s) => [s.typeId, s.req.skillId, s.req.level]));
+    await insertBatched(client, 'sde_skills', ['type_id', 'rank', 'primary_attribute', 'secondary_attribute'],
+      p.skills.map((s) => [s.typeId, s.rank, s.primary, s.secondary]));
+    await insertBatched(client, 'sde_alpha_caps', ['skill_id', 'level'], [...p.alphaCaps]);
+    await client.query(
+      `INSERT INTO sde_meta (key, value, updated_at) VALUES ('sde_version', $1, NOW()), ('import_format', $2, NOW())
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+      [p.build, IMPORT_FORMAT],
+    );
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  }
+}
+
+export async function importSde(client: PoolClient, source: SdeSource, minTypes = MIN_TYPES): Promise<ImportResult> {
+  const p = await parseSde(source, minTypes);
+  await writeSde(client, p);
+  return {
+    build: p.build,
+    categories: p.categories.length,
+    groups: p.groups.length,
+    types: p.types.length,
+    typeSkills: p.typeSkills.length,
+    skills: p.skills.length,
+    alphaCaps: p.alphaCaps.size,
+    badLines: p.badLines,
+  };
+}

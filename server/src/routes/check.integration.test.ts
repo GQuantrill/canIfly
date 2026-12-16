@@ -1,0 +1,183 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import express from 'express';
+import request from 'supertest';
+import { ensureIntegrationDb, truncateAll, seedUser, seedMiniSde } from '../test/integrationDb.js';
+import { db } from '../db.js';
+import { doctrinesRouter } from './doctrines.js';
+import { encryptToken } from '../utils/tokenCrypto.js';
+import { clearPilotSkillsCache } from '../services/pilotSkills.js';
+import { resetEsiBackoff } from '../utils/esi.js';
+import { SCOPE } from '../utils/scopes.js';
+
+const dbReady = await ensureIntegrationDb();
+
+let sessionUserId = 0;
+function makeApp() {
+  const app = express();
+  app.use(express.json());
+  app.use((req, _res, next) => {
+    (req as unknown as { session: Record<string, unknown> }).session = { userId: sessionUserId };
+    next();
+  });
+  app.use('/api/doctrines', doctrinesRouter);
+  return app;
+}
+
+const CORP = 98000001;
+const RIFTER = `[Rifter, Fleet Rifter]\nDamage Control II\n\n200mm AutoCannon II, Hail S`;
+
+// A fake ESI. Records which URLs were asked for, so tests can check the
+// character id and caching.
+type EsiReply = { status?: number; body?: unknown; headers?: Record<string, string> };
+let esi: Record<string, EsiReply>;
+let calls: string[];
+function mockEsi() {
+  calls = [];
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: string | URL | Request) => {
+    const url = String(input);
+    calls.push(url);
+    const key = Object.keys(esi).find((k) => url.endsWith(k));
+    const r = key ? esi[key] : { status: 404, body: { error: 'not found' } };
+    return new Response(JSON.stringify(r.body ?? {}), {
+      status: r.status ?? 200,
+      headers: { 'content-type': 'application/json', 'x-esi-error-limit-remain': '100', 'x-esi-error-limit-reset': '30', ...r.headers },
+    });
+  });
+}
+
+async function giveToken(userId: number, scopes: string[]) {
+  await db.query(
+    `UPDATE users SET access_token = $2, refresh_token = $3, token_expires_at = NOW() + interval '15 minutes', esi_scopes = $4 WHERE id = $1`,
+    [userId, encryptToken('access'), encryptToken('refresh'), scopes]);
+}
+
+describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
+  let app: express.Express;
+  let mgr: number, pilot: number, fitId: number;
+
+  beforeEach(async () => {
+    await truncateAll();
+    clearPilotSkillsCache();
+    resetEsiBackoff();
+    await seedMiniSde();
+    mgr = await seedUser({ characterId: 3001, corpId: CORP });
+    pilot = await seedUser({ characterId: 3002, corpId: CORP });
+    await db.query(`INSERT INTO org_managers VALUES ('corp', $1, 3001)`, [CORP]);
+    app = makeApp();
+    sessionUserId = mgr;
+    const doc = (await request(app).post('/api/doctrines').send({ orgKind: 'corp', orgId: CORP, name: 'R' })).body.id;
+    fitId = (await request(app).post(`/api/doctrines/${doc}/fits`).send({ eft: RIFTER })).body.id;
+    // Recommend Small Projectile Turret 4 (required 2).
+    await request(app).put(`/api/doctrines/fits/${fitId}/skills`).send({ skills: [{ skillId: 3301, min: 2, recommended: 4 }] });
+    await giveToken(pilot, [SCOPE.skills, SCOPE.skillQueue]);
+    esi = {
+      '/characters/3002/skills/': { body: { total_sp: 1, skills: [
+        { skill_id: 3329, active_skill_level: 1, trained_skill_level: 1, skillpoints_in_skill: 500 },
+        { skill_id: 3327, active_skill_level: 1, trained_skill_level: 1, skillpoints_in_skill: 250 },
+        { skill_id: 3300, active_skill_level: 1, trained_skill_level: 1, skillpoints_in_skill: 250 },
+        { skill_id: 3301, active_skill_level: 2, trained_skill_level: 2, skillpoints_in_skill: 1415 },
+      ] } },
+      '/characters/3002/attributes/': { body: { charisma: 17, intelligence: 20, memory: 20, perception: 27, willpower: 21 } },
+      '/characters/3002/skillqueue/': { body: [{ skill_id: 3301, finished_level: 4, queue_position: 0, finish_date: '2027-01-05T00:00:00Z' }] },
+    };
+    mockEsi();
+  });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('gives a badge per visible fit and caches the ESI calls', async () => {
+    sessionUserId = pilot;
+    const r1 = await request(app).get('/api/doctrines/check');
+    expect(r1.status).toBe(200);
+    expect(r1.body.fits[fitId]).toMatchObject({ status: 'min_only', minTrainSeconds: 0 });
+    expect(r1.body.fits[fitId].recommendedTrainSeconds).toBeGreaterThan(0);
+    expect(calls.every((u) => u.includes('/characters/3002/'))).toBe(true);
+    expect(calls).toHaveLength(3);
+    await request(app).get('/api/doctrines/check');
+    expect(calls).toHaveLength(3); // cached
+  });
+
+  it('lists named gaps with the queue finish date', async () => {
+    sessionUserId = pilot;
+    const r = await request(app).get(`/api/doctrines/fits/${fitId}/check`);
+    expect(r.status).toBe(200);
+    expect(r.body.status).toBe('min_only');
+    expect(r.body.missingRecommended).toEqual([expect.objectContaining({
+      skillId: 3301, name: 'Small Projectile Turret', group: 'Gunnery', have: 2, need: 4, queuedFinish: '2027-01-05T00:00:00Z',
+    })]);
+    expect(r.body.hasQueueScope).toBe(true);
+  });
+
+  it('is missing when a minimum is not met, and skips the queue without its scope', async () => {
+    await giveToken(pilot, [SCOPE.skills]);
+    esi['/characters/3002/skills/'] = { body: { skills: [] } };
+    sessionUserId = pilot;
+    const r = await request(app).get(`/api/doctrines/fits/${fitId}/check`);
+    expect(r.body.status).toBe('missing');
+    expect(r.body.missingMin.map((g: { name: string }) => g.name).sort()).toEqual(
+      ['Gunnery', 'Minmatar Frigate', 'Small Projectile Turret', 'Spaceship Command']);
+    expect(r.body.hasQueueScope).toBe(false);
+    expect(calls.some((u) => u.includes('skillqueue'))).toBe(false);
+  });
+
+  it('asks for the scope before calling ESI, and a relogin on a dead token', async () => {
+    sessionUserId = pilot;
+    await giveToken(pilot, []);
+    const r = await request(app).get('/api/doctrines/check');
+    expect(r.status).toBe(409);
+    expect(r.body).toEqual({ error: 'scope_missing', missing: [SCOPE.skills] });
+    expect(calls).toHaveLength(0);
+
+    await db.query(`UPDATE users SET refresh_token = NULL WHERE id = $1`, [pilot]);
+    expect((await request(app).get('/api/doctrines/check')).body.error).toBe('relogin_needed');
+  });
+
+  it('backs off after ESI reports the error limit', async () => {
+    sessionUserId = pilot;
+    esi['/characters/3002/skills/'] = { status: 500, body: {}, headers: { 'x-esi-error-limit-remain': '0', 'x-esi-error-limit-reset': '20' } };
+    expect((await request(app).get('/api/doctrines/check')).body.error).toBe('esi_unavailable');
+    clearPilotSkillsCache();
+    const n = calls.length;
+    const r = await request(app).get('/api/doctrines/check');
+    expect(r.status).toBe(503);
+    expect(r.body.error).toBe('esi_busy');
+    expect(calls.length).toBe(n); // no request sent
+  });
+
+  it('does not check fits the pilot cannot see', async () => {
+    const outsider = await seedUser({ characterId: 3003, corpId: 98000002 });
+    await giveToken(outsider, [SCOPE.skills]);
+    sessionUserId = outsider;
+    expect((await request(app).get(`/api/doctrines/fits/${fitId}/check`)).status).toBe(404);
+    expect((await request(app).get('/api/doctrines/check')).body).toEqual({ fits: {}, fetchedAt: null });
+    expect(calls).toHaveLength(0);
+  });
+});
+
+describe.skipIf(!dbReady)('alpha clones (integration)', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+  it('reports alpha state and skills that need Omega', async () => {
+    await truncateAll();
+    clearPilotSkillsCache();
+    resetEsiBackoff();
+    await seedMiniSde();
+    await db.query(`INSERT INTO sde_alpha_caps VALUES (3301, 1), (3300, 5), (3329, 5), (3327, 5)`);
+    const m = await seedUser({ characterId: 6001, corpId: CORP });
+    const p = await seedUser({ characterId: 6002, corpId: CORP });
+    await db.query(`INSERT INTO org_managers VALUES ('corp', $1, 6001)`, [CORP]);
+    const app = makeApp();
+    sessionUserId = m;
+    const doc = (await request(app).post('/api/doctrines').send({ orgKind: 'corp', orgId: CORP, name: 'R' })).body.id;
+    const fit = (await request(app).post(`/api/doctrines/${doc}/fits`).send({ eft: RIFTER })).body.id;
+    await giveToken(p, [SCOPE.skills]);
+    esi = {
+      // Trained Small Projectile Turret 3 but can only use 1: an alpha.
+      '/characters/6002/skills/': { body: { skills: [{ skill_id: 3301, active_skill_level: 1, trained_skill_level: 3, skillpoints_in_skill: 8000 }] } },
+      '/characters/6002/attributes/': { body: { charisma: 17, intelligence: 20, memory: 20, perception: 27, willpower: 21 } },
+    };
+    mockEsi();
+    sessionUserId = p;
+    const r = await request(app).get(`/api/doctrines/fits/${fit}/check`);
+    expect(r.body).toMatchObject({ status: 'missing', clone: 'alpha', minNeedsOmega: true });
+    expect(r.body.missingMin.find((g: { skillId: number }) => g.skillId === 3301)).toMatchObject({ have: 1, need: 2, needsOmega: true, trainSeconds: 0 });
+  });
+});

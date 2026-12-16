@@ -43,6 +43,143 @@ export const MIGRATIONS: { id: number; name: string; sql: string }[] = [
       CREATE INDEX idx_org_managers_char ON org_managers (character_id);
     `,
   },
+  {
+    id: 2,
+    name: 'sde static data',
+    // Filled and replaced wholesale by the SDE importer (services/sde/). Names
+    // are CCP's English names. No foreign keys into these tables from app
+    // data: a re-import deletes and re-inserts every row.
+    sql: `
+      CREATE TABLE sde_categories (
+        id        INTEGER PRIMARY KEY,
+        name      TEXT    NOT NULL,
+        published BOOLEAN NOT NULL
+      );
+      CREATE TABLE sde_groups (
+        id          INTEGER PRIMARY KEY,
+        category_id INTEGER NOT NULL,
+        name        TEXT    NOT NULL,
+        published   BOOLEAN NOT NULL
+      );
+      CREATE INDEX idx_sde_groups_category ON sde_groups (category_id);
+      CREATE TABLE sde_types (
+        id            INTEGER PRIMARY KEY,
+        group_id      INTEGER NOT NULL,
+        name          TEXT    NOT NULL,
+        published     BOOLEAN NOT NULL,
+        meta_group_id INTEGER
+      );
+      CREATE INDEX idx_sde_types_group ON sde_types (group_id);
+      -- Fit parsing resolves EFT names case-insensitively.
+      CREATE INDEX idx_sde_types_lower_name ON sde_types (lower(name));
+
+      -- Direct skill requirements of a type (requiredSkill1..6 and their
+      -- levels). A skill's own prerequisites are rows with type_id = the skill.
+      CREATE TABLE sde_type_skills (
+        type_id  INTEGER  NOT NULL,
+        skill_id INTEGER  NOT NULL,
+        level    SMALLINT NOT NULL CHECK (level BETWEEN 1 AND 5),
+        PRIMARY KEY (type_id, skill_id)
+      );
+
+      -- Training data per skill: rank (skillTimeConstant) and the primary and
+      -- secondary character attribute ids (164 cha .. 168 wil).
+      CREATE TABLE sde_skills (
+        type_id             INTEGER PRIMARY KEY,
+        rank                REAL    NOT NULL,
+        primary_attribute   INTEGER,
+        secondary_attribute INTEGER
+      );
+
+      -- 'sde_version' = CCP build number of the last successful import.
+      CREATE TABLE sde_meta (
+        key        TEXT        PRIMARY KEY,
+        value      TEXT        NOT NULL,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `,
+  },
+  {
+    id: 3,
+    name: 'doctrines and fits',
+    // Type ids (ship, skills, items) are not foreign keys: the SDE tables are
+    // replaced wholesale on every import.
+    sql: `
+      CREATE TABLE doctrines (
+        id          SERIAL      PRIMARY KEY,
+        org_kind    TEXT        NOT NULL CHECK (org_kind IN ('corp', 'alliance')),
+        org_id      BIGINT      NOT NULL,
+        name        TEXT        NOT NULL CHECK (length(name) BETWEEN 1 AND 100),
+        description TEXT        NOT NULL DEFAULT '' CHECK (length(description) <= 4000),
+        created_by  INTEGER     REFERENCES users(id) ON DELETE SET NULL,
+        created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE UNIQUE INDEX idx_doctrines_org_name ON doctrines (org_kind, org_id, lower(name));
+
+      CREATE TABLE fits (
+        id           SERIAL      PRIMARY KEY,
+        doctrine_id  INTEGER     NOT NULL REFERENCES doctrines(id) ON DELETE CASCADE,
+        name         TEXT        NOT NULL CHECK (length(name) BETWEEN 1 AND 100),
+        ship_type_id INTEGER     NOT NULL,
+        eft_text     TEXT        NOT NULL CHECK (length(eft_text) <= 20000),
+        -- Resolved items: [{ typeId, name, categoryId, qty, countsForSkills }]
+        items        JSONB       NOT NULL,
+        created_by   INTEGER     REFERENCES users(id) ON DELETE SET NULL,
+        created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX idx_fits_doctrine ON fits (doctrine_id);
+
+      -- required_level: what the fit's items need (from the SDE), 0 for a
+      --   skill a manager added by hand.
+      -- min_level: the pilot must have this; a manager may raise it above
+      --   required_level, never lower.
+      -- recommended_level: optional target set by a manager.
+      CREATE TABLE fit_skill_levels (
+        fit_id            INTEGER  NOT NULL REFERENCES fits(id) ON DELETE CASCADE,
+        skill_type_id     INTEGER  NOT NULL,
+        required_level    SMALLINT NOT NULL CHECK (required_level BETWEEN 0 AND 5),
+        min_level         SMALLINT NOT NULL CHECK (min_level BETWEEN 0 AND 5),
+        recommended_level SMALLINT CHECK (recommended_level BETWEEN 1 AND 5),
+        PRIMARY KEY (fit_id, skill_type_id),
+        CHECK (min_level >= required_level),
+        CHECK (recommended_level IS NULL OR recommended_level >= min_level),
+        CHECK (min_level > 0 OR recommended_level IS NOT NULL)
+      );
+    `,
+  },
+  {
+    id: 4,
+    name: 'alpha caps, doctrine history, affiliation check time',
+    sql: `
+      -- Highest level an alpha clone can use per skill (cloneGrades.jsonl;
+      -- the grades are identical, so the max over them). Filled by the importer.
+      CREATE TABLE sde_alpha_caps (
+        skill_id INTEGER  PRIMARY KEY,
+        level    SMALLINT NOT NULL CHECK (level BETWEEN 0 AND 5)
+      );
+
+      -- Who changed what in a doctrine. No foreign keys: history outlives the
+      -- doctrine or fit it describes. user_id NULL = the system (SDE update).
+      CREATE TABLE doctrine_history (
+        id          BIGSERIAL   PRIMARY KEY,
+        org_kind    TEXT        NOT NULL,
+        org_id      BIGINT      NOT NULL,
+        doctrine_id INTEGER     NOT NULL,
+        fit_id      INTEGER,
+        user_id     INTEGER     REFERENCES users(id) ON DELETE SET NULL,
+        action      TEXT        NOT NULL,
+        detail      JSONB       NOT NULL DEFAULT '{}',
+        created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX idx_doctrine_history_doctrine ON doctrine_history (doctrine_id, created_at DESC);
+
+      -- When corp/alliance were last confirmed with ESI (login, or the
+      -- periodic re-check in services/affiliation.ts).
+      ALTER TABLE users ADD COLUMN affiliation_checked_at TIMESTAMPTZ;
+    `,
+  },
 ];
 
 const LOCK_KEY = 0x63_61_6e_31; // "can1"

@@ -12,10 +12,13 @@ import { db } from './db.js';
 import { migrate } from './migrate.js';
 import { authRouter } from './routes/auth.js';
 import { adminRouter } from './routes/admin.js';
+import { fitsRouter } from './routes/fits.js';
+import { doctrinesRouter } from './routes/doctrines.js';
 import { authLimiter, appLimiter, publicLimiter } from './middleware/rateLimits.js';
 import { originGuard } from './middleware/originGuard.js';
 import { slowRequests } from './middleware/slowRequests.js';
 import { createLogger } from './utils/logger.js';
+import { startSdeAutoUpdate } from './services/sde/update.js';
 
 const log = createLogger('http');
 const PgStore = connectPgSimple(session);
@@ -51,6 +54,8 @@ export function createApp(): express.Express {
   app.use(['/auth/login', '/auth/callback'], authLimiter);
   app.use('/auth', appLimiter, authRouter);
   app.use('/api/admin', appLimiter, adminRouter);
+  app.use('/api/fits', appLimiter, fitsRouter);
+  app.use('/api/doctrines', appLimiter, doctrinesRouter);
 
   app.get('/health', publicLimiter, (_req, res) => res.json({ ok: true }));
 
@@ -69,6 +74,9 @@ export function createApp(): express.Express {
 // Not started when imported by a test.
 if (!process.env.VITEST) {
   migrate()
-    .then(() => createApp().listen(PORT, () => log.info(`canIfly server on http://localhost:${PORT}`)))
+    .then(() => {
+      createApp().listen(PORT, () => log.info(`canIfly server on http://localhost:${PORT}`));
+      startSdeAutoUpdate();
+    })
     .catch((err) => { console.error('Migration failed:', err); process.exit(1); });
 }

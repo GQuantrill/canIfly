@@ -1,0 +1,270 @@
+import { useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { api } from '../api/client';
+import type { DoctrineDetail, FitCheck, FitDetail, Gap, SkillLevel } from '../api/types';
+import { groupSkills, useCollapsed } from '../lib/skills';
+import { useApi, errorCode } from '../lib/useApi';
+import { formatDuration, levelLabel, shipRender, typeIcon } from '../lib/format';
+import { StatusBadge } from '../components/StatusBadge';
+import { ApiMessage } from '../components/ApiMessage';
+import { ConfirmButton } from '../components/ConfirmButton';
+import { SkillGroupHeader } from '../components/SkillGroup';
+import { EftForm } from './DoctrinePage';
+
+function GapTable({ gaps, alpha }: { gaps: Gap[]; alpha: boolean }) {
+  const { t, i18n } = useTranslation();
+  const { isOpen, toggle } = useCollapsed('gaps');
+  return (
+    <table className="table">
+      <thead>
+        <tr><th>{t('fit.skill')}</th><th>{t('fit.you')}</th><th>{t('fit.need')}</th><th>{t('fit.trainTime')}</th><th>{t('fit.queue')}</th></tr>
+      </thead>
+      {groupSkills(gaps).map(([group, list]) => (
+        <tbody key={group}>
+          <SkillGroupHeader group={group} count={list.length} open={isOpen(group)} columns={5} onToggle={() => toggle(group)} />
+          {isOpen(group) && list.map((g) => (
+            <tr key={g.skillId}>
+              <td>
+                {g.name}{!g.injected && <span className="muted small"> ({t('fit.notInjected')})</span>}
+                {alpha && g.needsOmega && <span className="badge badge-omega">{t('status.omega')}</span>}
+              </td>
+              <td>{levelLabel(g.have)}</td>
+              <td>{levelLabel(g.need)}</td>
+              <td>{formatDuration(t, g.trainSeconds)}</td>
+              <td className="small">{g.queuedFinish ? new Date(g.queuedFinish).toLocaleString(i18n.resolvedLanguage) : ''}</td>
+            </tr>
+          ))}
+        </tbody>
+      ))}
+    </table>
+  );
+}
+
+function PilotStatus({ fitId }: { fitId: number }) {
+  const { t } = useTranslation();
+  const check = useApi<FitCheck>(`/api/doctrines/fits/${fitId}/check`);
+  if (check.error) return <ApiMessage code={check.error} />;
+  if (!check.data) return <p className="muted">{t('status.checking')}</p>;
+  const c = check.data;
+  const beyondMin = c.missingRecommended.filter((g) => !c.missingMin.some((m) => m.skillId === g.skillId && m.need >= g.need));
+  return (
+    <section>
+      <p><StatusBadge badge={c} detail={false} /></p>
+      {c.status === 'missing' && (
+        <>
+          <h4>{t('fit.missingMin', { time: formatDuration(t, c.minTrainSeconds) })}</h4>
+          <GapTable gaps={c.missingMin} alpha={c.clone === 'alpha'} />
+        </>
+      )}
+      {beyondMin.length > 0 && (
+        <>
+          <h4>{t('fit.missingRecommended', { time: formatDuration(t, c.recommendedTrainSeconds) })}</h4>
+          <GapTable gaps={beyondMin} alpha={c.clone === 'alpha'} />
+        </>
+      )}
+      {!c.hasQueueScope && <p className="muted small">{t('fit.noQueueScope')}</p>}
+      <p className="muted small">{t(c.clone === 'alpha' ? 'fit.alphaNote' : 'fit.omegaNote')}</p>
+    </section>
+  );
+}
+
+type Draft = Record<number, { min: number; recommended: number | null }>;
+
+
+function SkillTable({ fit, canManage, onSaved }: { fit: FitDetail; canManage: boolean; onSaved: () => void }) {
+  const { t } = useTranslation();
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [added, setAdded] = useState<SkillLevel[]>([]);
+  const [pick, setPick] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const skillList = useApi<{ skills: { id: number; name: string; group: string }[] }>(draft ? '/api/fits/skills' : null);
+  const { isOpen, toggle } = useCollapsed('skills');
+
+  const rows = [...fit.skills, ...added];
+  const groups = groupSkills(rows);
+  const value = (s: SkillLevel) => draft?.[s.skillId] ?? { min: s.min, recommended: s.recommended };
+  const set = (s: SkillLevel, v: Partial<{ min: number; recommended: number | null }>) =>
+    setDraft((d) => {
+      const next = { ...value(s), ...v };
+      if (next.recommended !== null && next.recommended < next.min) next.recommended = null;
+      return { ...d, [s.skillId]: next };
+    });
+
+  const addPicked = () => {
+    const hit = skillList.data?.skills.find((s) => s.name.toLowerCase() === pick.trim().toLowerCase());
+    if (!hit || rows.some((r) => r.skillId === hit.id)) return;
+    const row: SkillLevel = { skillId: hit.id, name: hit.name, group: hit.group, required: 0, min: 1, recommended: null };
+    setAdded((a) => [...a, row]);
+    setDraft((d) => ({ ...d, [hit.id]: { min: 1, recommended: null } }));
+    setPick('');
+  };
+
+  const save = () => {
+    const skills = Object.entries(draft ?? {}).map(([skillId, v]) => ({ skillId: Number(skillId), ...v }));
+    if (skills.length === 0) { setDraft(null); return; }
+    setError(null);
+    api(`/api/doctrines/fits/${fit.id}/skills`, { method: 'PUT', body: JSON.stringify({ skills }) })
+      .then(() => { setDraft(null); setAdded([]); onSaved(); })
+      .catch((err) => setError(errorCode(err)));
+  };
+
+  const levels = (from: number) => [0, 1, 2, 3, 4, 5].filter((n) => n >= from);
+  return (
+    <section>
+      <table className="table">
+        <thead>
+          <tr><th>{t('fit.skill')}</th><th>{t('fit.minimum')}</th><th>{t('fit.recommended')}</th></tr>
+        </thead>
+        {groups.map(([group, skills]) => {
+          const open = isOpen(group);
+          return (
+            <tbody key={group}>
+              <SkillGroupHeader group={group} count={skills.length} open={open} columns={3} onToggle={() => toggle(group)} />
+              {open && skills.map((s) => {
+                const v = value(s);
+                return (
+                  <tr key={s.skillId}>
+                    <td>{s.name}{s.required === 0 && <span className="muted small"> ({t('fit.addedByManager')})</span>}</td>
+                    <td>
+                      {draft ? (
+                        <select className="select" aria-label={t('fit.minimum')} value={v.min}
+                          onChange={(e) => set(s, { min: Number(e.target.value) })}>
+                          {levels(s.required).map((n) => <option key={n} value={n}>{levelLabel(n)}</option>)}
+                        </select>
+                      ) : v.min > 0 ? levelLabel(v.min) : ''}
+                    </td>
+                    <td>
+                      {draft ? (
+                        <select className="select" aria-label={t('fit.recommended')} value={v.recommended ?? ''}
+                          onChange={(e) => set(s, { recommended: e.target.value === '' ? null : Number(e.target.value) })}>
+                          <option value="">-</option>
+                          {levels(Math.max(1, v.min)).map((n) => <option key={n} value={n}>{levelLabel(n)}</option>)}
+                        </select>
+                      ) : v.recommended ? levelLabel(v.recommended) : ''}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          );
+        })}
+      </table>
+      {canManage && !draft && (
+        <div className="row"><button className="btn" onClick={() => setDraft({})}>{t('fit.editLevels')}</button></div>
+      )}
+      {draft && (
+        <>
+          <p className="muted small">{t('fit.levelsHint')}</p>
+          <div className="row">
+            <input className="input" list="skill-names" placeholder={t('fit.addSkill')} aria-label={t('fit.addSkill')}
+              value={pick} onChange={(e) => setPick(e.target.value)} />
+            <datalist id="skill-names">{skillList.data?.skills.map((s) => <option key={s.id} value={s.name} />)}</datalist>
+            <button type="button" className="btn" onClick={addPicked} disabled={!pick.trim()}>{t('fit.add')}</button>
+          </div>
+          <ApiMessage code={error} />
+          <div className="row">
+            <button className="btn" onClick={save}>{t('common.save')}</button>
+            <button className="btn" onClick={() => { setDraft(null); setAdded([]); setError(null); }}>{t('common.cancel')}</button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+function CopyButton({ text }: { text: string }) {
+  const { t } = useTranslation();
+  const [done, setDone] = useState(false);
+  return (
+    <button className="btn" onClick={() => {
+      void navigator.clipboard.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 2000); });
+    }}>{done ? t('fit.copied') : t('fit.copy')}</button>
+  );
+}
+
+export function FitPage() {
+  const { t } = useTranslation();
+  const { fitId } = useParams();
+  const navigate = useNavigate();
+  const fit = useApi<FitDetail>(`/api/doctrines/fits/${fitId}`);
+  const doctrine = useApi<DoctrineDetail>(fit.data ? `/api/doctrines/${fit.data.doctrineId}` : null);
+  const [mode, setMode] = useState<'view' | 'rename' | 'replace'>('view');
+  const [name, setName] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [checkKey, setCheckKey] = useState(0);
+
+  const items = useMemo(() => fit.data?.items ?? [], [fit.data]);
+  if (fit.error) return <main className="page"><ApiMessage code={fit.error} /><Link to="/">{t('doctrine.back')}</Link></main>;
+  if (!fit.data) return <main className="page muted">{t('app.loading')}</main>;
+  const f = fit.data;
+  const canManage = doctrine.data?.canManage ?? false;
+  const refresh = () => { fit.reload(); setCheckKey((k) => k + 1); };
+
+  const rename = (e: React.FormEvent) => {
+    e.preventDefault();
+    api(`/api/doctrines/fits/${f.id}`, { method: 'PUT', body: JSON.stringify({ name }) })
+      .then(() => { setMode('view'); refresh(); })
+      .catch((err) => setError(errorCode(err)));
+  };
+  const replace = (body: object) => api(`/api/doctrines/fits/${f.id}`, { method: 'PUT', body: JSON.stringify(body) })
+    .then(() => { setMode('view'); refresh(); });
+  const remove = () => api(`/api/doctrines/fits/${f.id}`, { method: 'DELETE' })
+    .then(() => navigate(`/doctrines/${f.doctrineId}`))
+    .catch((err) => setError(errorCode(err)));
+
+  return (
+    <main className="page">
+      <Link to={`/doctrines/${f.doctrineId}`} className="small">{doctrine.data?.name ?? t('doctrine.backToDoctrine')}</Link>
+      <div className="fit-head">
+        <img className="ship-render" alt="" src={shipRender(f.ship.typeId, 128)} />
+        <div>
+          {mode === 'rename' ? (
+            <form className="row" onSubmit={rename}>
+              <input className="input" maxLength={100} aria-label={t('fit.name')} value={name} onChange={(e) => setName(e.target.value)} />
+              <button className="btn" disabled={!name.trim()}>{t('common.save')}</button>
+              <button type="button" className="btn" onClick={() => setMode('view')}>{t('common.cancel')}</button>
+            </form>
+          ) : <h2>{f.name}</h2>}
+          <p className="muted">{f.ship.name}</p>
+          {canManage && mode === 'view' && (
+            <div className="row">
+              <button className="btn" onClick={() => { setName(f.name); setMode('rename'); }}>{t('fit.rename')}</button>
+              <button className="btn" onClick={() => setMode('replace')}>{t('fit.replace')}</button>
+              <ConfirmButton label={t('fit.delete')} confirmLabel={t('fit.confirmDelete')} onConfirm={remove} />
+            </div>
+          )}
+        </div>
+      </div>
+      <ApiMessage code={error} />
+      {mode === 'replace' && (
+        <>
+          <p className="muted small">{t('fit.replaceHint')}</p>
+          <EftForm submitLabel={t('fit.replace')} onSubmit={replace} />
+          <button className="btn" onClick={() => setMode('view')}>{t('common.cancel')}</button>
+        </>
+      )}
+
+      <h3>{t('fit.yourSkills')}</h3>
+      <PilotStatus key={checkKey} fitId={f.id} />
+
+      <h3>{t('fit.skills')}</h3>
+      {f.skills.length === 0 && !canManage ? <p className="muted">{t('fit.noSkills')}</p>
+        : <SkillTable key={f.updatedAt} fit={f} canManage={canManage} onSaved={refresh} />}
+
+      <h3>{t('fit.items')}</h3>
+      <ul className="item-list">
+        {items.map((i) => (
+          <li key={i.typeId}>
+            <img className="type-icon" alt="" src={typeIcon(i.typeId)} />
+            {i.name}{i.qty > 1 && <span className="muted"> x{i.qty}</span>}
+          </li>
+        ))}
+      </ul>
+
+      <h3>{t('fit.eft')}</h3>
+      <pre className="eft-view">{f.eft}</pre>
+      <CopyButton text={f.eft} />
+    </main>
+  );
+}

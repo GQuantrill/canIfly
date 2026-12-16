@@ -31,7 +31,7 @@ function fatal(msg: string): never {
 // when NODE_ENV is explicitly "development".
 if (!isDev && !process.env.SESSION_SECRET) fatal('SESSION_SECRET must be set (NODE_ENV is not "development")');
 
-const FRONTEND_URL = process.env.FRONTEND_URL ?? 'http://localhost:5175';
+const FRONTEND_URL = process.env.FRONTEND_URL ?? 'http://localhost:5176';
 if (!URL.canParse(FRONTEND_URL)) fatal('FRONTEND_URL is not a valid URL');
 
 if (isProd && !process.env.EVE_CLIENT_ID)     fatal('EVE_CLIENT_ID must be set in production');
@@ -57,6 +57,21 @@ const TRUST_PROXY = intEnv(process.env.TRUST_PROXY, 1, 0);
 const ACCESS_CORP_IDS     = parseIdList(process.env.ACCESS_CORP_IDS);
 const ACCESS_ALLIANCE_IDS = parseIdList(process.env.ACCESS_ALLIANCE_IDS);
 
+// Daily check for a new CCP SDE build (re-imports only when it changed). On
+// unless SDE_AUTO_UPDATE is 0/false/no/off. SDE_CHECK_UTC (HH:MM, default
+// 11:30) is when: EVE downtime is 11:00 and CCP publishes the SDE soon after.
+const SDE_AUTO_UPDATE = !/^(0|false|no|off)$/i.test((process.env.SDE_AUTO_UPDATE ?? '').trim());
+function parseHhmm(raw: string | undefined): { hour: number; minute: number } {
+  const v = (raw ?? '').trim();
+  if (!v) return { hour: 11, minute: 30 };
+  const m = /^(\d{1,2}):(\d{2})$/.exec(v);
+  const hour = m ? parseInt(m[1], 10) : NaN;
+  const minute = m ? parseInt(m[2], 10) : NaN;
+  if (!(hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59)) fatal(`SDE_CHECK_UTC must be HH:MM (got "${v}")`);
+  return { hour, minute };
+}
+const SDE_CHECK_UTC = parseHhmm(process.env.SDE_CHECK_UTC);
+
 // The character that is always a site admin, so a fresh install can be run.
 const ADMIN_CHAR_ID = process.env.ADMIN_CHAR_ID ? parseInt(process.env.ADMIN_CHAR_ID, 10) : null;
 
@@ -79,4 +94,6 @@ export const config = {
   accessCorpIds:     ACCESS_CORP_IDS,
   accessAllianceIds: ACCESS_ALLIANCE_IDS,
   restricted:        ACCESS_CORP_IDS.length > 0 || ACCESS_ALLIANCE_IDS.length > 0,
+  sdeAutoUpdate:     SDE_AUTO_UPDATE,
+  sdeCheckUtc:       SDE_CHECK_UTC,
 };

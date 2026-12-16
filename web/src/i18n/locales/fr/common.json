@@ -1,6 +1,6 @@
 {
   "app": {
-    "tagline": "Voyez quels fits de doctrine vous pouvez piloter, et ce qu'il vous reste à entraîner pour les autres.",
+    "tagline": "Voyez quels fittings de doctrine vous pouvez piloter, et ce qu'il vous reste à entraîner pour les autres.",
     "loading": "Chargement...",
     "notFound": "Page introuvable.",
     "language": "Langue"
@@ -12,7 +12,7 @@
   },
   "landing": {
     "login": "Se connecter avec EVE Online",
-    "why": "canIfly lit les compétences de votre personnage, avec votre accord, et les compare aux fits de doctrine de votre corporation et de votre alliance."
+    "why": "canIfly lit les compétences de votre personnage, avec votre accord, et les compare aux fittings de doctrine de votre corporation et de votre alliance."
   },
   "errors": {
     "not_permitted": "Ce site est réservé à certaines corporations et alliances, et votre personnage n'en fait pas partie.",
@@ -23,7 +23,12 @@
   "doctrines": {
     "title": "Doctrines",
     "empty": "Aucune doctrine n'a encore été ajoutée pour votre corporation ou votre alliance.",
-    "manager": "Vous pouvez ajouter et modifier les doctrines de votre corporation ou de votre alliance."
+    "noOrg": "Impossible de lire la corporation de votre personnage. Déconnectez-vous puis reconnectez-vous.",
+    "newName": "Nom de la nouvelle doctrine",
+    "create": "Créer la doctrine",
+    "fitCount": "Fittings : {{count}}",
+    "corp": "Corporation",
+    "alliance": "Alliance"
   },
   "admin": {
     "title": "Admin",
@@ -44,6 +49,138 @@
     "kindCorp": "Corporation",
     "kindAlliance": "Alliance",
     "none": "Aucun pour l'instant.",
-    "saveFailed": "Impossible d'enregistrer cette modification."
+    "saveFailed": "Impossible d'enregistrer cette modification.",
+    "sde": "Données du jeu (SDE)",
+    "sdeBuild": "Build installé",
+    "sdeNone": "aucun",
+    "sdeImported": "Importé",
+    "sdeLastCheck": "Dernière vérification",
+    "sdeRunning": "vérification en cours...",
+    "sdeNotYet": "pas depuis le démarrage du serveur",
+    "sdeSchedule": "Planification",
+    "sdeDaily": "tous les jours à {{time}} UTC",
+    "sdeOff": "vérification quotidienne désactivée",
+    "sdeCheckNow": "Vérifier maintenant",
+    "refresh": "Actualiser",
+    "sdeResult": {
+      "updated": "nouveau build importé",
+      "unchanged": "déjà à jour",
+      "unreachable": "CCP injoignable",
+      "locked": "un autre import était en cours",
+      "error": "échec (voir le journal du serveur)"
+    }
+  },
+  "status": {
+    "can_fly": "Pilotable",
+    "min_only": "Compétences minimales",
+    "missing": "Pas encore pilotable",
+    "unknown": "Inconnu",
+    "checking": "Vérification de vos compétences...",
+    "needsOmega": "Omega requis",
+    "omega": "Omega"
+  },
+  "time": {
+    "none": "aucun",
+    "underMinute": "moins d'une minute",
+    "d": "{{n}} j",
+    "h": "{{n}} h",
+    "m": "{{n}} min"
+  },
+  "common": {
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "edit": "Modifier"
+  },
+  "doctrine": {
+    "back": "Toutes les doctrines",
+    "backToDoctrine": "Retour à la doctrine",
+    "name": "Nom de la doctrine",
+    "description": "Description",
+    "delete": "Supprimer la doctrine",
+    "confirmDelete": "La supprimer avec tous ses fittings ?",
+    "fits": "Fittings",
+    "noFits": "Cette doctrine n'a pas encore de fitting.",
+    "addFit": "Ajouter un fitting",
+    "addFitButton": "Ajouter le fitting"
+  },
+  "fit": {
+    "pasteHint": "Collez un fitting depuis EVE (« Copier dans le presse-papiers » dans la fenêtre d'équipement) ou depuis Pyfa (format EFT).",
+    "eft": "Fitting (EFT)",
+    "nameOptional": "Nom du fitting (facultatif, sinon repris du fitting)",
+    "unknownTitle": "Ces lignes n'ont pas été reconnues :",
+    "line": "Ligne {{n}}",
+    "unknownHint": "Leurs compétences ne seront pas comptées. Vérifiez l'orthographe ou enregistrez quand même.",
+    "saveAnyway": "Enregistrer quand même",
+    "skill": "Compétence",
+    "you": "Vous",
+    "need": "Requis",
+    "trainTime": "Temps d'entraînement",
+    "queue": "Dans votre file jusqu'au",
+    "notInjected": "non injectée",
+    "missingMin": "Manquant pour le minimum ({{time}})",
+    "missingRecommended": "Manquant pour les niveaux recommandés ({{time}})",
+    "noQueueScope": "Déconnectez-vous puis reconnectez-vous pour que canIfly lise votre file d'entraînement et affiche les dates de fin.",
+    "omegaNote": "Temps d'entraînement en Omega avec vos attributs actuels.",
+    "minimum": "Minimum",
+    "recommended": "Recommandé",
+    "addedByManager": "ajoutée par un gestionnaire",
+    "editLevels": "Modifier les niveaux",
+    "levelsHint": "Le minimum ne peut pas être inférieur à ce qu'exigent les objets du fitting. Mettez à 0 le minimum d'une compétence ajoutée et effacez sa recommandation pour la retirer.",
+    "addSkill": "Ajouter une compétence par son nom",
+    "add": "Ajouter",
+    "copy": "Copier le fitting",
+    "copied": "Copié",
+    "name": "Nom du fitting",
+    "rename": "Renommer",
+    "replace": "Remplacer le fitting",
+    "delete": "Supprimer le fitting",
+    "confirmDelete": "Supprimer ce fitting ?",
+    "replaceHint": "Collez la nouvelle version. Les compétences requises sont recalculées ; les niveaux relevés et les recommandations sont conservés.",
+    "yourSkills": "Vos compétences",
+    "skills": "Compétences pour ce fitting",
+    "noSkills": "Ce fitting ne demande aucune compétence.",
+    "items": "Objets",
+    "alphaNote": "Vous semblez être un clone alpha : les temps d'entraînement sont à la vitesse alpha (moitié de l'Omega), et les compétences marquées Omega ne sont pas utilisables au-delà de la limite alpha.",
+    "otherSkills": "Autres"
+  },
+  "apiErrors": {
+    "scope_missing": "canIfly n'a pas l'autorisation de lire vos compétences. Déconnectez-vous puis reconnectez-vous pour l'accorder.",
+    "relogin_needed": "Votre connexion EVE a expiré ou a été révoquée. Déconnectez-vous puis reconnectez-vous.",
+    "esi_busy": "Les serveurs d'EVE sont surchargés. Réessayez dans une minute.",
+    "esi_unavailable": "Les serveurs d'EVE n'ont pas répondu. Réessayez dans une minute.",
+    "sde_missing": "Les données du jeu ne sont pas encore chargées. Réessayez dans quelques minutes.",
+    "empty": "Collez d'abord un fitting.",
+    "too_large": "Ce fitting est trop long.",
+    "no_header": "Cela ne ressemble pas à un fitting. Il doit commencer par [Vaisseau, Nom].",
+    "unknown_ship": "Le vaisseau de la première ligne n'a pas été reconnu.",
+    "not_a_ship": "La première ligne désigne autre chose qu'un vaisseau.",
+    "unknown_lines": "Certaines lignes n'ont pas été reconnues.",
+    "name_taken": "Ce nom est déjà utilisé.",
+    "too_many_doctrines": "Cette organisation a trop de doctrines.",
+    "too_many_fits": "Cette doctrine a trop de fittings.",
+    "not_manager": "Vous ne gérez pas les doctrines de cette organisation.",
+    "not_found": "Introuvable, ou vous n'y avez pas accès.",
+    "below_required": "Un minimum ne peut pas être inférieur à ce qu'exigent les objets du fitting.",
+    "recommended_below_min": "Un niveau recommandé ne peut pas être inférieur au minimum.",
+    "unknown_skill": "Ce n'est pas une compétence.",
+    "network": "Impossible de joindre canIfly. Vérifiez votre connexion.",
+    "generic": "Une erreur s'est produite. Réessayez.",
+    "already_running": "Une vérification est déjà en cours."
+  },
+  "history": {
+    "title": "Historique",
+    "empty": "Aucune modification pour l'instant.",
+    "levelsKey": "Les niveaux sont affichés sous la forme minimum / recommandé.",
+    "system": "canIfly",
+    "doctrine_create": "a créé la doctrine {{name}}",
+    "doctrine_update": "a modifié la doctrine",
+    "doctrine_delete": "a supprimé la doctrine {{name}}",
+    "fit_create": "a ajouté le fitting {{name}} ({{ship}})",
+    "fit_update": "a modifié le fitting {{fit}}",
+    "fit_delete": "a supprimé le fitting {{fit}}",
+    "fit_levels": "a modifié les niveaux de compétence de {{fit}}",
+    "fit_recompute": "a mis à jour les niveaux requis de {{fit}} après une mise à jour des données du jeu",
+    "renamed": "auparavant {{before}}",
+    "eftReplaced": "nouvelle version collée"
   }
 }

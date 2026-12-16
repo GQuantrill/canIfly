@@ -82,3 +82,18 @@ describe.skipIf(!dbReady)('admin routes (integration)', () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe.skipIf(!dbReady)('admin SDE status (integration)', () => {
+  it('shows the installed build to site admins only', async () => {
+    await truncateAll();
+    const admin = await seedUser({ characterId: 777, siteAdmin: true });
+    await db.query(`INSERT INTO sde_meta (key, value) VALUES ('sde_version', '3851707')`);
+    sessionUserId = admin;
+    const res = await request(makeApp()).get('/api/admin/sde');
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ version: '3851707', autoUpdate: true, checkUtc: '11:30', running: false });
+    sessionUserId = await seedUser({ characterId: 12 });
+    expect((await request(makeApp()).get('/api/admin/sde')).status).toBe(403);
+    expect((await request(makeApp()).post('/api/admin/sde/check')).status).toBe(403);
+  });
+});
