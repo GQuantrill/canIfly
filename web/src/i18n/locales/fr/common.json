@@ -231,7 +231,8 @@
     "renamed": "auparavant {{before}}",
     "eftReplaced": "nouvelle version collée",
     "roleChanged": "rôle {{before}} → {{after}}",
-    "groupChanged": "groupe {{before}} → {{after}}"
+    "groupChanged": "groupe {{before}} → {{after}}",
+    "optionalChanged": "objets optionnels modifiés"
   },
   "stats": {
     "title": "Statistiques du fitting",

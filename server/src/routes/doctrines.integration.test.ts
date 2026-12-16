@@ -164,6 +164,15 @@ describe.skipIf(!dbReady)('doctrine routes (integration)', () => {
     expect((await as(manager).put(`/api/doctrines/fits/${ok.body.id}`).send({ optional: 'x\n'.repeat(3000) })).status).toBe(413);
   });
 
+  it('lists fit summaries on the doctrine, and gives the fit page its doctrine', async () => {
+    const doc = await makeDoctrine();
+    const fit = await makeFit(doc);
+    const d = (await as(member).get(`/api/doctrines/${doc}`)).body;
+    expect(d.fits).toEqual([{ id: fit, name: 'Fleet Rifter', role: null, ship: { typeId: 587, name: 'Rifter' }, updatedAt: expect.any(String) }]);
+    expect((await as(member).get(`/api/doctrines/fits/${fit}`)).body.doctrine).toEqual({ name: 'Rifters', canManage: false, roleSuggestions: [] });
+    expect((await as(manager).get(`/api/doctrines/fits/${fit}`)).body.doctrine).toMatchObject({ name: 'Rifters', canManage: true });
+  });
+
   it('edits levels within the rules', async () => {
     const doc = await makeDoctrine();
     const fit = await makeFit(doc);

@@ -231,7 +231,8 @@
     "renamed": "было {{before}}",
     "eftReplaced": "вставлена новая версия",
     "roleChanged": "роль {{before}} → {{after}}",
-    "groupChanged": "группа {{before}} → {{after}}"
+    "groupChanged": "группа {{before}} → {{after}}",
+    "optionalChanged": "дополнительные предметы изменены"
   },
   "stats": {
     "title": "Характеристики фита",

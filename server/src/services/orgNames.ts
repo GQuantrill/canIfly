@@ -10,7 +10,11 @@ const TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_CACHE = 20_000;
 const cache = new Map<number, { name: string; at: number }>();
 
-export function clearOrgNameCache(): void { cache.clear(); }
+// After a failed lookup, pages skip it for a minute rather than each wait on ESI.
+const RETRY_AFTER_FAILURE_MS = 60_000;
+let failedAt = 0;
+
+export function clearOrgNameCache(): void { cache.clear(); failedAt = 0; }
 
 export async function orgNames(ids: number[]): Promise<Map<number, string>> {
   const out = new Map<number, string>();
@@ -21,7 +25,7 @@ export async function orgNames(ids: number[]): Promise<Map<number, string>> {
     if (hit && now - hit.at < TTL_MS) out.set(id, hit.name);
     else missing.push(id);
   }
-  if (missing.length === 0) return out;
+  if (missing.length === 0 || now - failedAt < RETRY_AFTER_FAILURE_MS) return out;
   try {
     const res = await esiFetch(`${ESI_BASE}/latest/universe/names/`, {
       method: 'POST',
@@ -38,6 +42,7 @@ export async function orgNames(ids: number[]): Promise<Map<number, string>> {
     }
     while (cache.size > MAX_CACHE) cache.delete(cache.keys().next().value as number);
   } catch (err) {
+    failedAt = now;
     log.warn('name lookup failed:', err);
   }
   return out;

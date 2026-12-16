@@ -60,11 +60,15 @@ export function nextState(m: RingModule, s: ModuleState): ModuleState {
 }
 
 const CODE: Record<ModuleState, string> = { active: 'a', overheated: 'h', online: 'o', offline: 'f' };
+const STATE_OF = Object.fromEntries(Object.entries(CODE).map(([state, code]) => [code, state])) as Record<string, ModuleState>;
+
+/** Module states as "key:code,..." (the stats query and the page address share it). */
+const encodeStates = (states: Record<string, ModuleState>) => Object.entries(states).map(([k, v]) => `${k}:${CODE[v]}`).join(',');
 
 /** The stats query for chosen module states and fleet boosts. */
 export function statsQuery(states: Record<string, ModuleState>, boosts: BoostChoice): string {
   const p = new URLSearchParams();
-  const s = Object.entries(states).map(([k, v]) => `${k}:${CODE[v]}`).join(',');
+  const s = encodeStates(states);
   if (s) p.set('states', s);
   if (boosts.charges.length) {
     p.set('boosts', boosts.charges.join(','));
@@ -75,7 +79,6 @@ export function statsQuery(states: Record<string, ModuleState>, boosts: BoostCho
   return q ? `&${q}` : '';
 }
 
-const STATE_OF: Record<string, ModuleState> = { a: 'active', h: 'overheated', o: 'online', f: 'offline' };
 
 /** Only states the fit's modules can be in (an edited or stale address can name others), minus defaults. */
 export function validStates(layout: FitLayout | null, states: Record<string, ModuleState>): Record<string, ModuleState> {
@@ -102,7 +105,7 @@ export function readFitParams(p: URLSearchParams): { states: Record<string, Modu
 /** The page address parameters for module states and boosts (empty = defaults). */
 export function writeFitParams(states: Record<string, ModuleState>, boosts: BoostChoice): URLSearchParams {
   const p = new URLSearchParams();
-  const s = Object.entries(states).map(([k, v]) => `${k}:${CODE[v]}`).join(',');
+  const s = encodeStates(states);
   if (s) p.set('st', s);
   if (boosts.charges.length) p.set('boosts', boosts.charges.join(','));
   if (boosts.booster) p.set('booster', String(boosts.booster));

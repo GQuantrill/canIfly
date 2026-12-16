@@ -1,13 +1,13 @@
 // Fitting stats for a saved fit: loads the dogma the engine needs (cached per
 // SDE import), builds the fit from its saved EFT and the pilot's skills, and
 // reads the numbers the fitting window shows.
+import { CHARACTER_TYPE_ID } from '../sde/importer.js';
+import { SKILL_CATEGORY_ID } from '../sde/parse.js';
 import { db } from '../../db.js';
 import { parseEft } from './eft.js';
-import { lookupNames, splitCharge, type TypeHit } from './resolve.js';
+import { lookupNames, splitCharge, type TypeHit, bayRule } from './resolve.js';
 import { A, EFFECT_AB, EFFECT_MWD, Fit, type AttrMeta, type Buff, type DogmaData, type Effect, type Item, type Modifier, type TypeData } from './dogma.js';
 
-const CHARACTER_TYPE_ID = 1373;
-const SKILL_CATEGORY = 16;
 const BOOSTER_GROUP = 303;
 const MAX_STACK = 20;
 
@@ -37,7 +37,7 @@ async function loadStatic(): Promise<Static> {
       range_attr: number | null; falloff_attr: number | null; modifiers: Modifier[] }>(
       `SELECT id, name, category, duration_attr, discharge_attr, range_attr, falloff_attr, modifiers FROM sde_dogma_effects`),
     db.query<TypeRow>(`${TYPE_SQL} WHERE d.type_id = $1`, [CHARACTER_TYPE_ID]),
-    db.query<TypeRow>(`${TYPE_SQL} WHERE g.category_id = $1`, [SKILL_CATEGORY]),
+    db.query<TypeRow>(`${TYPE_SQL} WHERE g.category_id = $1`, [SKILL_CATEGORY_ID]),
   ]);
   return {
     attrs: new Map(a.rows.map((r) => [r.id, { defaultValue: r.default_value, stackable: r.stackable, highIsGood: r.high_is_good }])),
@@ -78,13 +78,8 @@ export async function fitContents(eftText: string): Promise<FitContents | null> 
   const hit = (n: string): TypeHit | undefined => hits.get(n.toLowerCase());
   const out: FitContents = { modules: [], drones: [], fighters: [], implants: [] };
 
-  // A section of only drones/fighters is the drone bay (as in resolve.ts).
-  const sections = new Map<number, TypeHit[]>();
-  for (const l of parsed.lines) {
-    const h = hit(l.name) ?? (splitCharge(l.name) ? hit(splitCharge(l.name)![0]) : undefined);
-    if (h) sections.set(l.section, [...(sections.get(l.section) ?? []), h]);
-  }
-  const droneBay = (section: number) => (sections.get(section) ?? []).every((h) => h.categoryId === 18 || h.categoryId === 87);
+  // The same drone-bay rule the skill count uses.
+  const droneBay = bayRule(parsed.lines, hit);
 
   for (const l of parsed.lines) {
     let main = hit(l.name);

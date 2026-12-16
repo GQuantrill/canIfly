@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { badgesFor, type CheckResponse, type FitBadge } from '../api/types';
+import type { CheckResponse, FitBadge, FitSummary } from '../api/types';
+import { badgesFor } from '../lib/characters';
 import { CharacterDots } from './CharacterDots';
 import { groupByRole, hasLabels } from '../lib/roles';
 import { typeIcon } from '../lib/format';
@@ -8,11 +9,9 @@ import { StatusBadge } from './StatusBadge';
 import { FoldHeading } from './FoldHeading';
 import { useCollapsed } from '../lib/skills';
 
-export interface FitRow { id: number; name: string; role: string | null; shipTypeId: number; shipName: string }
-
 /** A doctrine's fits, under role headings when any fit has a role. */
 export function FitList({ fits, badges, checking, showBadges, foldKey, check }: {
-  fits: FitRow[];
+  fits: FitSummary[];
   /** Keeps folded roles apart per doctrine. */
   foldKey: string;
   badges: Record<string, FitBadge> | undefined;
@@ -35,7 +34,7 @@ export function FitList({ fits, badges, checking, showBadges, foldKey, check }: 
           {(!headed || isOpen(`${foldKey}:${role ?? ''}`)) && <ul className="fit-list">
             {list.map((f) => (
               <li key={f.id}>
-                <img className="type-icon" alt="" src={typeIcon(f.shipTypeId)} />
+                <img className="type-icon" alt="" loading="lazy" src={typeIcon(f.shipTypeId)} />
                 <Link to={`/fits/${f.id}`}>{f.name}</Link>
                 <span className="muted small">{f.shipName}</span>
                 <span className="spacer" />

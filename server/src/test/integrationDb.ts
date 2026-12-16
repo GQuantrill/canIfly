@@ -7,6 +7,7 @@ import { db } from '../db.js';
 import { migrate } from '../migrate.js';
 import { clearAffiliationFailures } from '../services/affiliation.js';
 import { clearTokenChecks } from '../services/access.js';
+import { clearFitCheckCache } from '../services/fitCheck.js';
 
 // connect-pg-simple creates this lazily on first login; tests need it up front.
 const SESSIONS_DDL = `
@@ -41,6 +42,7 @@ export async function truncateAll(): Promise<void> {
   await db.query(`TRUNCATE ${TABLES.join(', ')} RESTART IDENTITY CASCADE`);
   clearAffiliationFailures();
   clearTokenChecks();
+  clearFitCheckCache();
 }
 
 export interface SeedUser {

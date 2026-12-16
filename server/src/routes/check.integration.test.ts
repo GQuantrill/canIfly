@@ -120,11 +120,17 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
       .toEqual([[3002, true, null], [3009, false, 'relogin_needed']]);
     expect(r.body.characters[0].fits[fitId]).toEqual(r.body.fits[fitId]);
     expect(r.body.characters[1].fits).toEqual({});
-    const f = await request(app).get(`/api/doctrines/fits/${fitId}/check`);
-    expect(f.body.characters).toEqual([
-      { characterId: 3002, name: 'Pilot 3002', active: true, error: null, badge: expect.objectContaining({ status: f.body.status }) },
-      { characterId: 3009, name: 'Alt', active: false, error: 'relogin_needed', badge: null },
-    ]);
+    // Narrowed to one fit (the fit page) or one doctrine; other fits aren't checked.
+    sessionUserId = mgr;
+    const second = (await request(app).post(`/api/doctrines/${(await db.query(`SELECT doctrine_id FROM fits WHERE id = $1`, [fitId])).rows[0].doctrine_id}/fits`)
+      .send({ eft: RIFTER, name: 'Second' })).body.id;
+    sessionUserId = pilot;
+    const one = await request(app).get(`/api/doctrines/check?fit=${fitId}`);
+    expect(Object.keys(one.body.fits)).toEqual([String(fitId)]);
+    expect(Object.keys(one.body.characters[0].fits)).toEqual([String(fitId)]);
+    const all = await request(app).get('/api/doctrines/check');
+    expect(Object.keys(all.body.fits).sort()).toEqual([String(fitId), String(second)].sort());
+    expect((await request(app).get('/api/doctrines/check?doctrine=999999')).body.fits).toEqual({});
     // The alt never reached ESI.
     expect(calls.some((u) => u.includes('/3009/'))).toBe(false);
   });

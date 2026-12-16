@@ -6,6 +6,7 @@ import { importSde, IMPORT_FORMAT, MIN_TYPES } from './importer.js';
 import { downloadSde, fetchLatestBuild, openSdeZip } from './zip.js';
 import { recomputeAllFits } from '../doctrines.js';
 import { clearDogmaCache } from '../fits/stats.js';
+import { clearFitCheckCache } from '../fitCheck.js';
 
 const log = createLogger('sde');
 
@@ -80,6 +81,7 @@ export async function runSdeUpdate(opts: SdeUpdateOptions = {}): Promise<SdeUpda
       );
       // CCP may have changed what items require; bring stored fits in line.
       clearDogmaCache();
+      clearFitCheckCache();
       const changed = await recomputeAllFits();
       if (changed) log.info(`re-computed skill levels for ${changed} fit(s)`);
     } finally {

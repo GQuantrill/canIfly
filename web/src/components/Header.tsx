@@ -5,6 +5,9 @@ import { useAuth, type AuthUser } from '../context/AuthContext';
 import { api, apiUrl } from '../api/client';
 import { portrait, switchCharacter } from '../lib/characters';
 import { ConfirmButton } from './ConfirmButton';
+import { ApiMessage } from './ApiMessage';
+import { errorCode } from '../lib/useApi';
+import { ssoErrorKey } from '../lib/sso';
 import { ensureLanguage, LANGUAGE_NAMES, SUPPORTED_LANGUAGES } from '../i18n';
 
 export function LanguagePicker() {
@@ -44,7 +47,8 @@ export function Header() {
 function CharacterMenu({ user }: { user: AuthUser }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
-  const run = (p: Promise<unknown>) => { setBusy(true); p.catch(() => setBusy(false)); };
+  const [error, setError] = useState<string | null>(null);
+  const run = (p: Promise<unknown>) => { setBusy(true); setError(null); p.catch((err) => { setBusy(false); setError(errorCode(err)); }); };
   const remove = (characterId: number) =>
     run(api('/auth/remove-character', { method: 'POST', body: JSON.stringify({ characterId }) }).then(() => window.location.reload()));
   return (
@@ -70,14 +74,13 @@ function CharacterMenu({ user }: { user: AuthUser }) {
             </li>
           ))}
         </ul>
+        <ApiMessage code={error} />
         <a className="btn" href={apiUrl('/auth/add-character')}>{t('characters.add')}</a>
         <p className="muted small">{t('characters.hint')}</p>
       </div>
     </details>
   );
 }
-
-const ADD_ERRORS = new Set(['not_permitted', 'blocked', 'esi_unavailable', 'sso_failed', 'too_many_characters']);
 
 /** After adding a character, SSO returns with ?added=1 or ?add_error=code: say how it went once. */
 export function AddCharacterNotice() {
@@ -86,7 +89,7 @@ export function AddCharacterNotice() {
     const p = new URLSearchParams(window.location.search);
     const err = p.get('add_error');
     if (p.has('added') || err) window.history.replaceState(null, '', window.location.pathname);
-    if (err) return { error: true, text: t('characters.addFailed', { reason: t(`errors.${ADD_ERRORS.has(err) ? err : 'sso_failed'}`) }) };
+    if (err) return { error: true, text: t('characters.addFailed', { reason: t(ssoErrorKey(err)) }) };
     return p.has('added') ? { error: false, text: t('characters.added') } : null;
   });
   const [open, setOpen] = useState(true);

@@ -231,7 +231,8 @@
     "renamed": "以前: {{before}}",
     "eftReplaced": "新しいバージョンを貼り付け",
     "roleChanged": "役割 {{before}} → {{after}}",
-    "groupChanged": "グループ {{before}} → {{after}}"
+    "groupChanged": "グループ {{before}} → {{after}}",
+    "optionalChanged": "任意アイテムを変更"
   },
   "stats": {
     "title": "フィッティング性能",

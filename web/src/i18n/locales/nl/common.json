@@ -231,7 +231,8 @@
     "renamed": "was {{before}}",
     "eftReplaced": "nieuwe versie geplakt",
     "roleChanged": "rol {{before}} → {{after}}",
-    "groupChanged": "groep {{before}} → {{after}}"
+    "groupChanged": "groep {{before}} → {{after}}",
+    "optionalChanged": "optionele items gewijzigd"
   },
   "stats": {
     "title": "Fittingwaarden",

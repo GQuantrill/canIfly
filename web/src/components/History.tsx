@@ -43,6 +43,7 @@ export function History({ doctrineId }: { doctrineId: number }) {
               <span className="muted small"> ({t('history.groupChanged', { before: e.detail.categoryBefore ?? t('doctrine.noGroup'), after: e.detail.category ?? t('doctrine.noGroup') })})</span>
             )}
             {e.detail.eftReplaced && <span className="muted small"> ({t('history.eftReplaced')})</span>}
+            {e.detail.optionalChanged && <span className="muted small"> ({t('history.optionalChanged')})</span>}
             {e.detail.changes && e.detail.changes.length > 0 && <Changes changes={e.detail.changes} names={h.data!.skillNames} />}
           </li>
         ))}

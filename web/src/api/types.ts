@@ -64,7 +64,11 @@ export interface FitDetail {
   updatedAt: string;
   /** Items the fit may also carry; their skills don't count. */
   optional: { eft: string; items: FitItem[] };
+  /** What the fit page needs of its doctrine (GET /fits/:id only). */
+  doctrine?: { name: string; canManage: boolean; roleSuggestions: string[] };
 }
+
+export interface DoctrineFit { id: number; name: string; role: string | null; ship: { typeId: number; name: string }; updatedAt: string }
 
 export interface DoctrineDetail {
   id: number;
@@ -73,7 +77,8 @@ export interface DoctrineDetail {
   name: string;
   description: string;
   canManage: boolean;
-  fits: FitDetail[];
+  /** Summaries; a fit's detail is its own request. */
+  fits: DoctrineFit[];
   category: string | null;
   /** Roles used in the org's doctrines (managers only; else empty). */
   roleSuggestions: string[];
@@ -110,8 +115,6 @@ export interface FitCheck extends FitBadge {
   missingRecommended: Gap[];
   hasQueueScope: boolean;
   fetchedAt: string;
-  /** Every character on the account and its badge for this fit (null when its skills couldn't be read). */
-  characters: CharacterBadge[];
 }
 
 /** One character's result: badge null with an error code when its skills couldn't be read. */
@@ -126,12 +129,6 @@ export interface CheckResponse {
   characters: { characterId: number; name: string; active: boolean; error: string | null; fits: Record<string, FitBadge> }[];
 }
 
-/** One fit's badge for each character, from the account-wide check. */
-export function badgesFor(check: CheckResponse | null | undefined, fitId: number): CharacterBadge[] {
-  return (check?.characters ?? []).map((c) => ({
-    characterId: c.characterId, name: c.name, active: c.active, error: c.error, badge: c.fits[fitId] ?? null,
-  }));
-}
 
 export interface UnknownLine { lineNo: number; text: string; reason: string }
 
@@ -146,7 +143,7 @@ export interface HistoryEntry {
   fitId: number | null;
   action: 'doctrine.create' | 'doctrine.update' | 'doctrine.delete' | 'fit.create' | 'fit.update' | 'fit.delete' | 'fit.levels' | 'fit.recompute';
   detail: { name?: string; nameBefore?: string; role?: string | null; roleBefore?: string | null;
-    category?: string | null; categoryBefore?: string | null; fit?: string; ship?: string; eftReplaced?: boolean; descriptionChanged?: boolean; changes?: LevelChange[] };
+    category?: string | null; categoryBefore?: string | null; fit?: string; ship?: string; eftReplaced?: boolean; optionalChanged?: boolean; descriptionChanged?: boolean; changes?: LevelChange[] };
   at: string;
   characterId: number | null;
   characterName: string | null;

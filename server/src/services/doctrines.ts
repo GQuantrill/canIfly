@@ -3,7 +3,6 @@ import { db } from '../db.js';
 import type { Org, OrgKind } from './access.js';
 import { FitError, lookupNames, resolveEft, resolveOptional, splitCharge, type FitItem, type TypeHit } from './fits/resolve.js';
 import { EftError, parseEft } from './fits/eft.js';
-import { resolveRequiredSkills } from './sde/requirements.js';
 
 export const MAX_DOCTRINES_PER_ORG = 200;
 export const MAX_FITS_PER_DOCTRINE = 50;
@@ -198,7 +197,7 @@ export async function fitLayout(shipTypeId: number, eftText: string): Promise<Fi
 }
 
 /** Optional items, resolved on read so SDE renames reach them. Saved text that no longer reads gives none. */
-async function optionalItems(shipName: string | null, text: string): Promise<FitItem[]> {
+export async function optionalItems(shipName: string | null, text: string): Promise<FitItem[]> {
   if (!shipName || !text.trim()) return [];
   try {
     return (await resolveOptional(shipName, text)).items;
@@ -247,15 +246,16 @@ export async function recomputeAllFits(): Promise<number> {
     // Re-read the saved EFT, not the stored flags: which items count can
     // change between releases (implants added, cargo spares dropped) and
     // old fits must follow. A fit whose ship left the SDE keeps its levels.
-    let items: FitItem[];
+    let resolved: Awaited<ReturnType<typeof resolveEft>>;
     try {
-      items = (await resolveEft(f.eft_text)).items;
+      resolved = await resolveEft(f.eft_text);
     } catch (err) {
       if (err instanceof FitError || err instanceof EftError) continue;
       throw err;
     }
-    const typeIds = [f.ship_type_id, ...items.filter((i) => i.countsForSkills).map((i) => i.typeId)];
-    const computed = await resolveRequiredSkills(typeIds);
+    const items = resolved.items;
+    // resolveEft already walked the ship's and counted items' requirements.
+    const computed = new Map(resolved.skills.map((x) => [x.skillId, x.level]));
     const did = await withTx(async (tx) => {
       await tx.query(`SELECT 1 FROM fits WHERE id = $1 FOR UPDATE`, [f.id]);
       const old = await readLevels(tx, f.id);

@@ -2,7 +2,7 @@ import { Router, type Request, type Response, type NextFunction } from 'express'
 import { db } from '../db.js';
 import { sessionAccount, type AccountCharacter, type ManagedOrg, type Org, type OrgKind, type Pilot } from '../services/access.js';
 import {
-  getDoctrine, getFitDoctrine, getFitDetail, inOrgs, mergeSkillLevels, readLevels, writeLevels, withTx,
+  getDoctrine, getFitDoctrine, getFitDetail, inOrgs, optionalItems, mergeSkillLevels, readLevels, writeLevels, withTx,
   recordHistory, levelChanges,
   MAX_DESCRIPTION, MAX_DOCTRINES_PER_ORG, MAX_FITS_PER_DOCTRINE, MAX_NAME, type DoctrineRow, type LevelRow,
 } from '../services/doctrines.js';
@@ -10,7 +10,7 @@ import { getInstalledSde } from '../services/sde/update.js';
 import { EftError, MAX_EFT_CHARS } from '../services/fits/eft.js';
 import { FitError, resolveEft, resolveOptional, MAX_OPTIONAL_CHARS, type OptionalItems, type ResolvedFit } from '../services/fits/resolve.js';
 import { getPilotSkills, EsiError, type PilotSkills } from '../services/pilotSkills.js';
-import { checkFits, skillLabels, skillNames } from '../services/fitCheck.js';
+import { checkFits, checkFitsFor, skillLabels, skillNames } from '../services/fitCheck.js';
 import { allSkillsAtFive, fitContents, fitStats, missingByType, type ModuleState, type StatsOptions } from '../services/fits/stats.js';
 import { orgNames } from '../services/orgNames.js';
 import { esiLimiter } from '../middleware/rateLimits.js';
@@ -206,17 +206,19 @@ async function orgCategories(kind: string, id: number): Promise<string[]> {
   return rows.map((r) => r.category);
 }
 
-// GET /api/doctrines/:id -> doctrine + fits (with skills); managers also get
+// GET /api/doctrines/:id -> doctrine + fit summaries; managers also get
 // roleSuggestions and categorySuggestions (what the org already uses)
 doctrinesRouter.get('/:id(\\d+)', async (req, res) => {
   const c = ctxOf(res);
   const id = idParam(req.params.id);
   const d = id && await getDoctrine(id);
   if (!d || !canRead(c, d)) { res.status(404).json({ error: 'not_found' }); return; }
-  const { rows } = await db.query<{ id: number }>(
-    `SELECT id FROM fits WHERE doctrine_id = $1 ORDER BY role NULLS LAST, name`, [d.id]);
-  const fits = [];
-  for (const r of rows) fits.push(await getFitDetail(r.id));
+  // Summaries: the page lists fits; each fit's detail is its own request.
+  const { rows: fits } = await db.query(
+    `SELECT f.id, f.name, f.role, json_build_object('typeId', f.ship_type_id, 'name', COALESCE(t.name, '#' || f.ship_type_id)) AS ship,
+            f.updated_at AS "updatedAt"
+       FROM fits f LEFT JOIN sde_types t ON t.id = f.ship_type_id
+      WHERE f.doctrine_id = $1 ORDER BY f.role NULLS LAST, f.name`, [d.id]);
   const orgName = (await orgNames([d.orgId])).get(d.orgId) ?? null;
   const canManage = canWrite(c, d);
   res.json({
@@ -343,10 +345,16 @@ async function fitForWrite(req: Request, res: Response): Promise<{ fitId: number
 }
 
 // GET /api/doctrines/fits/:fitId
+// -> the fit, and its doctrine's name, whether the pilot manages it, and (for
+// managers) the org's role suggestions: all the fit page needs of the doctrine.
 doctrinesRouter.get('/fits/:fitId(\\d+)', async (req, res) => {
   const f = await fitForRead(req, res);
   if (!f) return;
-  res.json(await getFitDetail(f.fitId));
+  const canManage = canWrite(ctxOf(res), f.d);
+  res.json({
+    ...await getFitDetail(f.fitId),
+    doctrine: { name: f.d.name, canManage, roleSuggestions: canManage ? await orgRoles(f.d.orgKind, f.d.orgId) : [] },
+  });
 });
 
 // PUT /api/doctrines/fits/:fitId { name?, role?, eft?, optional?, acceptUnknown? }  (role null or '' clears it)
@@ -486,27 +494,39 @@ type CharacterSkills = { ch: AccountCharacter; skills: PilotSkills | null; error
 // taken from the request); a character whose skills can't be read carries
 // its error code.
 async function accountSkills(c: Ctx): Promise<(CharacterSkills & { failure?: ReturnType<typeof skillsFailure> })[]> {
-  return Promise.all(c.characters.map(async (ch): Promise<CharacterSkills & { failure?: ReturnType<typeof skillsFailure> }> => {
+  return mapLimit(c.characters, SKILLS_CONCURRENCY, async (ch): Promise<CharacterSkills & { failure?: ReturnType<typeof skillsFailure> }> => {
     try {
       return { ch, skills: await getPilotSkills(ch.userId, ch.characterId), error: null };
     } catch (err) {
       const failure = skillsFailure(err);
       return { ch, skills: null, error: String(failure.body.error), failure };
     }
-  }));
+  });
 }
 
-// As accountSkills, for a route that needs the active character's skills:
-// their failure answers the request with the error.
-async function accountSkillsOr(res: Response): Promise<CharacterSkills[] | null> {
-  const all = await accountSkills(ctxOf(res));
-  const active = all[0];
-  if (active.failure) {
-    if (active.failure.retryAfter !== undefined) res.set('Retry-After', String(active.failure.retryAfter));
-    res.status(active.failure.status).json(active.failure.body);
+// Characters whose skills are fetched at once: a cold 20-character account
+// shouldn't fire 60 ESI calls and 20 token refreshes in one burst.
+const SKILLS_CONCURRENCY = 4;
+
+async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  const worker = async () => { while (next < items.length) { const i = next++; out[i] = await fn(items[i]); } };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+
+// The active character's skills, answering the error itself.
+async function activeSkillsOr(res: Response): Promise<PilotSkills | null> {
+  const c = ctxOf(res);
+  try {
+    return await getPilotSkills(c.userId, c.pilot.characterId);
+  } catch (err) {
+    const failure = skillsFailure(err);
+    if (failure.retryAfter !== undefined) res.set('Retry-After', String(failure.retryAfter));
+    res.status(failure.status).json(failure.body);
     return null;
   }
-  return all.map(({ ch, skills, error }) => ({ ch, skills, error }));
 }
 
 const badgeOf = (ch: { status: string; minTrainSeconds: number; recommendedTrainSeconds: number; minNeedsOmega: boolean; clone: string }) => ({
@@ -522,7 +542,7 @@ const smallInt = (s: string) => (/^\d{1,9}$/.test(s) ? Number(s) : null);
  * boosts=42695,42696 (burst charges), booster=22468 (hull), mindlink=1.
  * Anything malformed is ignored rather than rejected; lists are capped.
  */
-export function statsOptions(q: Request['query']): StatsOptions {
+function statsOptions(q: Request['query']): StatsOptions {
   const str = (v: unknown) => (typeof v === 'string' && v.length <= 4000 ? v : '');
   const states = new Map<string, ModuleState>();
   for (const part of str(q.states).split(',').slice(0, 300)) {
@@ -545,7 +565,9 @@ export function statsOptions(q: Request['query']): StatsOptions {
 // Fitting-window numbers with the pilot's own skills (or every skill at V),
 // and which fitted items the pilot can't use yet. Without the pilot's skills
 // (ESI down, scope missing) it falls back to all-V and flags nothing.
-doctrinesRouter.get('/fits/:fitId(\\d+)/stats', esiLimiter, async (req, res) => {
+// Not on esiLimiter: it's clicked often (module states), and its one ESI use
+// is the cached, deduplicated skills fetch, which remembers failures.
+doctrinesRouter.get('/fits/:fitId(\\d+)/stats', async (req, res) => {
   const f = await fitForRead(req, res);
   if (!f) return;
   const { rows: [fit] } = await db.query<{ ship_type_id: number; eft_text: string; optional_eft: string; ship_name: string | null }>(
@@ -557,9 +579,7 @@ doctrinesRouter.get('/fits/:fitId(\\d+)/stats', esiLimiter, async (req, res) => 
   try {
     pilot = await getPilotSkills(c.userId, c.pilot.characterId);
   } catch (err) {
-    if (!(err instanceof EsiError || err instanceof EsiBackoffError || err instanceof ScopeMissingError || err instanceof TokenInvalidError)) {
-      log.warn('skills fetch failed (stats):', err);
-    }
+    skillsFailure(err); // logs anything unexpected; the stats fall back to all V
   }
   const pilotLevels = pilot && new Map([...pilot.skills].map(([id, s]) => [id, s.active]));
   const mode = req.query.skills === 'all5' || !pilotLevels ? 'all5' : 'pilot';
@@ -570,10 +590,7 @@ doctrinesRouter.get('/fits/:fitId(\\d+)/stats', esiLimiter, async (req, res) => 
     const contents = await fitContents(fit.eft_text);
     const ids = contents ? [...contents.modules.map((m) => m.typeId), ...contents.drones.map((d) => d.typeId)] : [];
     // Optional items too, so the page can mark the ones this pilot can't use.
-    if (fit.ship_name && fit.optional_eft.trim()) {
-      try { ids.push(...(await resolveOptional(fit.ship_name, fit.optional_eft)).items.map((i) => i.typeId)); }
-      catch (err) { if (!(err instanceof EftError || err instanceof FitError)) throw err; }
-    }
+    ids.push(...(await optionalItems(fit.ship_name, fit.optional_eft)).map((i) => i.typeId));
     for (const [typeId, gaps] of await missingByType(ids, pilotLevels)) missing[typeId] = gaps;
   }
   res.json({ skills: mode, pilotAvailable: !!pilotLevels, stats, missing });
@@ -581,19 +598,23 @@ doctrinesRouter.get('/fits/:fitId(\\d+)/stats', esiLimiter, async (req, res) => 
 
 // GET /api/doctrines/check -> { fits: { [fitId]: badge }, fetchedAt, error,
 //   characters: [{ characterId, name, active, error, fits: { [fitId]: badge } }] }
-// Badges for every fit the account can see: \`fits\` for the active character,
-// \`characters\` for each character on the account. A character whose skills
+// Badges for every fit the account can see: `fits` for the active character,
+// `characters` for each character on the account. A character whose skills
 // can't be read (dead token, missing scope) carries an error code; when it's
-// the active one, \`error\` says so and \`fits\` is empty, and the others'
+// the active one, `error` says so and `fits` is empty, and the others'
 // badges still come back. Only ESI backing off fails the whole request.
 
-doctrinesRouter.get('/check', esiLimiter, async (_req, res) => {
+doctrinesRouter.get('/check', esiLimiter, async (req, res) => {
   const c = ctxOf(res);
   if (c.member.length === 0) { res.json({ fits: {}, fetchedAt: null, error: null, characters: [] }); return; }
+  // ?doctrine=<id> or ?fit=<id> narrows the check to what a page shows.
+  const doctrine = typeof req.query.doctrine === 'string' ? idParam(req.query.doctrine) : null;
+  const fit = typeof req.query.fit === 'string' ? idParam(req.query.fit) : null;
   const { rows } = await db.query<{ id: number }>(
     `SELECT f.id FROM fits f JOIN doctrines d ON d.id = f.doctrine_id
-       JOIN unnest($1::text[], $2::bigint[]) AS o(kind, id) ON o.kind = d.org_kind AND o.id = d.org_id`,
-    [c.member.map((o) => o.kind), c.member.map((o) => o.id)]);
+       JOIN unnest($1::text[], $2::bigint[]) AS o(kind, id) ON o.kind = d.org_kind AND o.id = d.org_id
+      WHERE ($3::int IS NULL OR d.id = $3) AND ($4::int IS NULL OR f.id = $4)`,
+    [c.member.map((o) => o.kind), c.member.map((o) => o.id), doctrine, fit]);
   // Nothing to check: don't spend an ESI call (or the error budget) on it.
   if (rows.length === 0) { res.json({ fits: {}, fetchedAt: null, error: null, characters: [] }); return; }
   const all = await accountSkills(c);
@@ -603,12 +624,14 @@ doctrinesRouter.get('/check', esiLimiter, async (_req, res) => {
     res.set('Retry-After', String(busy.failure.retryAfter ?? 60)).status(503).json(busy.failure.body);
     return;
   }
-  const characters = [];
-  for (const { ch, skills, error } of all) {
+  const readable = all.filter((x) => x.skills);
+  const results = await checkFitsFor(rows.map((x) => x.id), readable.map((x) => x.skills!));
+  const characters = all.map(({ ch, skills, error }) => {
     const fits: Record<number, unknown> = {};
-    if (skills) for (const [id, r] of await checkFits(rows.map((x) => x.id), skills)) fits[id] = badgeOf(r);
-    characters.push({ characterId: ch.characterId, name: ch.name, active: ch === c.characters[0], error, fits });
-  }
+    const r = skills ? results[readable.findIndex((x) => x.ch === ch)] : null;
+    if (r) for (const [id, check] of r) fits[id] = badgeOf(check);
+    return { characterId: ch.characterId, name: ch.name, active: ch === c.characters[0], error, fits };
+  });
   const active = all[0];
   res.json({
     fits: characters[0].fits,
@@ -619,28 +642,21 @@ doctrinesRouter.get('/check', esiLimiter, async (_req, res) => {
 });
 
 // GET /api/doctrines/fits/:fitId/check -> full check with named gaps for the
-// active character, plus characters: [{ characterId, name, active, error, badge }]
+// active character (every character's badge: GET /check?fit=<id>)
 doctrinesRouter.get('/fits/:fitId(\\d+)/check', esiLimiter, async (req, res) => {
   const f = await fitForRead(req, res);
   if (!f) return;
-  const all = await accountSkillsOr(res);
-  if (!all) return;
-  const pilot = all[0].skills!;
+  const pilot = await activeSkillsOr(res);
+  if (!pilot) return;
   const ch = (await checkFits([f.fitId], pilot)).get(f.fitId)!;
   const labels = await skillLabels([...ch.missingMin, ...ch.missingRecommended].map((g) => g.skillId));
   const named = <T extends { skillId: number }>(gs: T[]) => gs.map((g) => ({
     ...g, name: labels.get(g.skillId)?.name ?? `#${g.skillId}`, group: labels.get(g.skillId)?.group ?? '' }));
-  const characters = [];
-  for (const { ch: who, skills, error } of all) {
-    const r = skills && (await checkFits([f.fitId], skills)).get(f.fitId);
-    characters.push({ characterId: who.characterId, name: who.name, active: who === all[0].ch, error, badge: r ? badgeOf(r) : null });
-  }
   res.json({
     ...ch,
     missingMin: named(ch.missingMin),
     missingRecommended: named(ch.missingRecommended),
     hasQueueScope: pilot.hasQueueScope,
     fetchedAt: new Date(pilot.fetchedAt).toISOString(),
-    characters,
   });
 });

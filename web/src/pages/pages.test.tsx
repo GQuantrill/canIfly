@@ -5,7 +5,7 @@ import i18n from '../i18n';
 import { ApiError } from '../api/client';
 import { StatusBadge } from '../components/StatusBadge';
 import { History } from '../components/History';
-import { EftForm } from './DoctrinePage';
+import { EftForm } from '../components/EftForm';
 import { Doctrines } from './Doctrines';
 
 const rm = (typeId: number, name: string) => ({ typeId, name, key: `${typeId}.0`, canActivate: true, canOverheat: false, offline: false });

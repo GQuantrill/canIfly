@@ -3,8 +3,8 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../api/client';
 import { nextState, defaultState, statsQuery, readFitParams, writeFitParams, validStates } from '../lib/fitting';
-import { badgesFor, type CheckResponse } from '../api/types';
-import type { DoctrineDetail, FitCheck, FitDetail, Gap, SkillLevel, FitStatsResponse, BoostChoice, FitLayout, ModuleState, UnknownLine } from '../api/types';
+import type { CheckResponse } from '../api/types';
+import type { FitCheck, FitDetail, Gap, SkillLevel, FitStatsResponse, BoostChoice, FitLayout, ModuleState, UnknownLine } from '../api/types';
 import { groupSkills, useCollapsed } from '../lib/skills';
 import { useApi, errorCode, type ApiState } from '../lib/useApi';
 import { formatDuration, levelLabel, shipRender, typeIcon } from '../lib/format';
@@ -12,9 +12,9 @@ import { StatusBadge } from '../components/StatusBadge';
 import { ApiMessage } from '../components/ApiMessage';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { SkillGroupHeader } from '../components/SkillGroup';
-import { EftForm, OptionalBox } from './DoctrinePage';
+import { EftForm, OptionalBox, UnknownLines } from '../components/EftForm';
 import { CharacterDots } from '../components/CharacterDots';
-import { switchCharacter } from '../lib/characters';
+import { badgesFor, switchCharacter } from '../lib/characters';
 import { LabelInput } from '../components/LabelInput';
 import { FittingRing } from '../components/FittingRing';
 import { FitStats } from '../components/FitStats';
@@ -193,7 +193,7 @@ function ItemList({ items, cannotUse }: { items: FitDetail['items']; cannotUse?:
         const blocked = cannotUse?.has(i.typeId) ?? false;
         return (
           <li key={i.typeId} className={blocked ? 'item-blocked' : undefined}>
-            <img className="type-icon" alt="" src={typeIcon(i.typeId)} />
+            <img className="type-icon" alt="" loading="lazy" src={typeIcon(i.typeId)} />
             {i.name}{i.qty > 1 && <span className="muted"> x{i.qty}</span>}
             {blocked && <span className="badge badge-missing">{t('fit.cannotUse')}</span>}
           </li>
@@ -226,13 +226,7 @@ function OptionalEditor({ fitId, value, onSaved }: { fitId: number; value: strin
     <div className="eft-form">
       <OptionalBox value={draft} onChange={(v) => { setDraft(v); setUnknown(null); }} />
       <ApiMessage code={error} />
-      {unknown && (
-        <div className="warn-box">
-          <p>{t('fit.unknownTitle')}</p>
-          <ul>{unknown.map((u) => <li key={`${u.lineNo}:${u.text}`}>{t('fit.line', { n: u.lineNo })}: {u.text}</li>)}</ul>
-          <button type="button" className="btn" onClick={() => save(true)}>{t('fit.saveAnyway')}</button>
-        </div>
-      )}
+      {unknown && <UnknownLines unknown={[]} optionalUnknown={unknown} onSaveAnyway={() => save(true)} />}
       <div className="row">
         <button className="btn" onClick={() => save(false)}>{t('common.save')}</button>
         <button className="btn" onClick={() => { setDraft(null); setUnknown(null); setError(null); }}>{t('common.cancel')}</button>
@@ -256,7 +250,6 @@ export function FitPage() {
   const { fitId } = useParams();
   const navigate = useNavigate();
   const fit = useApi<FitDetail>(`/api/doctrines/fits/${fitId}`);
-  const doctrine = useApi<DoctrineDetail>(fit.data ? `/api/doctrines/${fit.data.doctrineId}` : null);
   const [mode, setMode] = useState<'view' | 'rename' | 'replace'>('view');
   const [name, setName] = useState('');
   const [role, setRole] = useState('');
@@ -264,7 +257,7 @@ export function FitPage() {
   const check = useApi<FitCheck>(`/api/doctrines/fits/${fitId}/check`);
   // Every character's badge, from the account-wide check: it still answers
   // when the active character's own skills can't be read.
-  const account = useApi<CheckResponse>('/api/doctrines/check');
+  const account = useApi<CheckResponse>(`/api/doctrines/check?fit=${fitId}`);
   const [statSkills, setStatSkills] = useState<'pilot' | 'all5'>('pilot');
   // Module states and boosts live in the address, so a reload or a shared link keeps them.
   const [params, setParams] = useSearchParams();
@@ -281,8 +274,8 @@ export function FitPage() {
   if (fit.error) return <main className="page"><ApiMessage code={fit.error} /><Link to="/">{t('doctrine.back')}</Link></main>;
   if (!fit.data) return <main className="page muted">{t('app.loading')}</main>;
   const f = fit.data;
-  const nf = (n: number) => new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 0 }).format(n);
-  const canManage = doctrine.data?.canManage ?? false;
+  const nf = (n: number) => new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 0 }).format(n);
+  const canManage = f.doctrine?.canManage ?? false;
   const refresh = () => { fit.reload(); stats.reload(); check.reload(); account.reload(); };
 
   // Click a module in the ring: step its state; back at its default it drops out of the query.
@@ -311,14 +304,14 @@ export function FitPage() {
 
   return (
     <main className="page">
-      <Link to={`/doctrines/${f.doctrineId}`} className="fit-doctrine">{doctrine.data?.name ?? t('doctrine.backToDoctrine')}</Link>
+      <Link to={`/doctrines/${f.doctrineId}`} className="fit-doctrine">{f.doctrine?.name ?? t('doctrine.backToDoctrine')}</Link>
       <div className="fit-title">
         <img className="type-icon-lg" alt="" src={typeIcon(f.ship.typeId, 64)} />
         <div className="fit-title-text">
           {mode === 'rename' ? (
             <form className="row" onSubmit={rename}>
               <input className="input" maxLength={100} aria-label={t('fit.name')} value={name} onChange={(e) => setName(e.target.value)} />
-              <LabelInput kind="role" value={role} onChange={setRole} suggestions={doctrine.data?.roleSuggestions ?? []} />
+              <LabelInput kind="role" value={role} onChange={setRole} suggestions={f.doctrine?.roleSuggestions ?? []} />
               <button className="btn" disabled={!name.trim()}>{t('common.save')}</button>
               <button type="button" className="btn" onClick={() => setMode('view')}>{t('common.cancel')}</button>
             </form>
@@ -329,7 +322,7 @@ export function FitPage() {
           {check.data ? <StatusBadge badge={check.data} detail={false} />
             : !check.error && <span className="muted small">{t('status.checking')}</span>}
           {(account.data?.characters.length ?? 0) > 1 && (
-            <CharacterDots characters={badgesFor(account.data, f.id)} onPick={(id) => void switchCharacter(id)} />
+            <CharacterDots characters={badgesFor(account.data, f.id)} onPick={(id) => { setError(null); switchCharacter(id).catch((err) => setError(errorCode(err))); }} />
           )}
         </div>
         {canManage && mode === 'view' && (

@@ -36,7 +36,7 @@ const cache = new Map<number, PilotSkills>();
 const inflight = new Map<number, Promise<PilotSkills>>();
 
 /** Test hook. */
-export function clearPilotSkillsCache(): void { cache.clear(); inflight.clear(); }
+export function clearPilotSkillsCache(): void { cache.clear(); inflight.clear(); failures.clear(); }
 
 function ttlFrom(res: Response): number {
   const exp = Date.parse(res.headers.get('expires') ?? '');
@@ -122,6 +122,10 @@ async function fetchPilotSkills(userId: number, characterId: number): Promise<Pi
 export async function getPilotSkills(userId: number, characterId: number): Promise<PilotSkills> {
   const hit = cache.get(characterId);
   if (hit && hit.expiresAt > Date.now()) return hit;
+  // ESI failed for this character a moment ago: answer the same, rather than
+  // spend the server's shared error budget again on every page load.
+  const failed = failures.get(characterId);
+  if (failed && failed.until > Date.now()) throw failed.err;
   const pending = inflight.get(characterId);
   if (pending) return pending;
   const p = fetchPilotSkills(userId, characterId)
@@ -131,7 +135,19 @@ export async function getPilotSkills(userId: number, characterId: number): Promi
       if (cache.size > MAX_CACHE) cache.delete(cache.keys().next().value as number);
       return v;
     })
+    .catch((err: unknown) => {
+      // Token and scope errors cost no ESI call; ESI's own refusals and
+      // outages are remembered for a minute.
+      const name = err instanceof Error ? err.name : '';
+      if (!['TokenInvalidError', 'ScopeMissingError', 'EsiBackoffError'].includes(name)) {
+        failures.set(characterId, { err, until: Date.now() + FAILURE_TTL_MS });
+      }
+      throw err;
+    })
     .finally(() => inflight.delete(characterId));
   inflight.set(characterId, p);
   return p;
 }
+
+const FAILURE_TTL_MS = 60_000;
+const failures = new Map<number, { err: unknown; until: number }>();

@@ -231,7 +231,8 @@
     "renamed": "이전: {{before}}",
     "eftReplaced": "새 버전 붙여넣음",
     "roleChanged": "역할 {{before}} → {{after}}",
-    "groupChanged": "그룹 {{before}} → {{after}}"
+    "groupChanged": "그룹 {{before}} → {{after}}",
+    "optionalChanged": "선택 아이템 변경됨"
   },
   "stats": {
     "title": "피팅 스탯",

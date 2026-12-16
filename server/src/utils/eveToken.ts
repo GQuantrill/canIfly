@@ -1,7 +1,10 @@
 import { db } from '../db.js';
 import { config } from '../config.js';
 import { decryptToken, encryptToken } from './tokenCrypto.js';
+import { createLogger } from './logger.js';
 import { scopesFromAccessToken } from './scopes.js';
+
+const log = createLogger('token');
 
 const EVE_TOKEN_URL = 'https://login.eveonline.com/v2/oauth/token';
 
@@ -66,6 +69,7 @@ export async function getValidToken(userId: number, required: readonly string[] 
     let body: { error?: unknown } = {};
     try { body = await res.json() as { error?: unknown }; } catch { /* not JSON */ }
     if (res.status === 400 && body.error === 'invalid_grant') {
+      log.info(`EVE revoked the token of user ${userId}: cleared, it must sign in again`);
       await db.query(
         `UPDATE users SET access_token = NULL, refresh_token = NULL, token_expires_at = NULL,
                           token_revoked_at = NOW(), updated_at = NOW()

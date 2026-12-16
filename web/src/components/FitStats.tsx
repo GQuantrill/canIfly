@@ -16,7 +16,7 @@ export function FitStats({ data, skills, onSkills, boosts, onBoosts, statesChang
   onResetStates?: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const nf = (n: number, digits = 0) => new Intl.NumberFormat(i18n.language, { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(n);
+  const nf = (n: number, digits = 0) => new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(n);
   const s: Stats | null | undefined = data?.stats;
   return (
     <section className="fit-stats" aria-label={t('stats.title')}>

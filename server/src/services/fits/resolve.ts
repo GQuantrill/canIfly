@@ -24,6 +24,20 @@ function lineCounts(categoryId: number, stacked: boolean, inBay: boolean): boole
   return inBay && BAY_CATEGORIES.has(categoryId);
 }
 
+/**
+ * Which EFT sections are the drone/fighter bay: every line in it is "xN"
+ * and names a drone or fighter. One rule for skills and for stats.
+ */
+export function bayRule(lines: { section: number; name: string; stacked: boolean }[],
+  find: (name: string) => TypeHit | undefined): (section: number) => boolean {
+  const notBay = new Set<number>();
+  for (const l of lines) {
+    const whole = find(l.name);
+    if (!l.stacked || !whole || !BAY_CATEGORIES.has(whole.categoryId)) notBay.add(l.section);
+  }
+  return (section) => !notBay.has(section);
+}
+
 export interface FitItem {
   typeId: number;
   name: string;      // CCP's spelling
@@ -87,7 +101,8 @@ export function splitCharge(name: string): [string, string] | null {
   return mod && charge ? [mod, charge] : null;
 }
 
-export async function resolveParsed(p: EftParsed): Promise<ResolvedFit> {
+/** Resolve parsed EFT against the SDE; `skills: false` skips the required-skills lookup (left empty). */
+export async function resolveParsed(p: EftParsed, opts: { skills?: boolean } = {}): Promise<ResolvedFit> {
   const candidates = [p.shipName];
   for (const l of p.lines) {
     candidates.push(l.name);
@@ -109,15 +124,10 @@ export async function resolveParsed(p: EftParsed): Promise<ResolvedFit> {
     else byType.set(hit.id, { typeId: hit.id, name: hit.name, categoryId: hit.categoryId, qty, fitted, countsForSkills: counts });
   };
 
-  // A drone bay: a section of "xN" lines that are all drones or fighters.
-  const notBay = new Set<number>();
-  for (const l of p.lines) {
-    const whole = find(l.name);
-    if (!l.stacked || !whole || !BAY_CATEGORIES.has(whole.categoryId)) notBay.add(l.section);
-  }
+  const isBay = bayRule(p.lines, find);
 
   for (const l of p.lines) {
-    const inBay = !notBay.has(l.section);
+    const inBay = isBay(l.section);
     const whole = find(l.name);
     if (whole) { add(whole, l.qty, lineCounts(whole.categoryId, l.stacked, inBay), l.stacked ? 0 : l.qty); continue; }
     const split = splitCharge(l.name);
@@ -134,7 +144,8 @@ export async function resolveParsed(p: EftParsed): Promise<ResolvedFit> {
   }
 
   const items = [...byType.values()];
-  const reqs = await resolveRequiredSkills([ship.id, ...items.filter((i) => i.countsForSkills).map((i) => i.typeId)]);
+  const reqs = opts.skills === false ? new Map<number, number>()
+    : await resolveRequiredSkills([ship.id, ...items.filter((i) => i.countsForSkills).map((i) => i.typeId)]);
   const skills: RequiredSkill[] = [];
   if (reqs.size > 0) {
     const { rows } = await db.query<{ id: number; name: string }>(
@@ -167,7 +178,8 @@ export interface OptionalItems { items: FitItem[]; unknown: UnknownLine[] }
 export async function resolveOptional(shipName: string, text: string): Promise<OptionalItems> {
   if (!text.trim()) return { items: [], unknown: [] };
   if (text.length > MAX_OPTIONAL_CHARS || text.split('\n').length > MAX_OPTIONAL_LINES) throw new EftError('too_large');
-  const r = await resolveParsed(parseEft(`[${shipName}, optional]\n${text}`));
+  // Optional items' skills never count: don't look them up.
+  const r = await resolveParsed(parseEft(`[${shipName}, optional]\n${text}`), { skills: false });
   return {
     items: r.items.map((i) => ({ ...i, countsForSkills: false })),
     unknown: r.unknown.map((u) => ({ ...u, lineNo: u.lineNo - 1 })),
