@@ -210,6 +210,8 @@ authRouter.post('/switch-character', async (req, res) => {
   if (!ctx) { res.status(401).json({ error: 'Not authenticated' }); return; }
   const target = ctx.characters.find((c) => c.characterId === characterParam(req.body?.characterId));
   if (!target) { res.status(404).json({ error: 'not_found' }); return; }
+  // Its EVE token was revoked: it must sign in again (add it) first.
+  if (!target.linked) { res.status(409).json({ error: 'relogin_needed' }); return; }
   await signIn(req, target.userId);
   res.json({ ok: true });
 });
@@ -259,7 +261,7 @@ authRouter.get('/me', async (req, res) => {
       siteAdmin:     ctx.siteAdmin,
       managedOrgs:   ctx.managed.map((o) => ({ kind: o.kind, id: o.id })),
       scopes:        ctx.scopes,
-      characters:    ctx.characters.map((c) => ({ characterId: c.characterId, name: c.name, active: c === a })),
+      characters:    ctx.characters.map((c) => ({ characterId: c.characterId, name: c.name, active: c === a, linked: c.linked })),
     },
   });
 });

@@ -78,7 +78,7 @@ describe.skipIf(!dbReady)('EVE SSO callback with accounts (integration)', () => 
     const r = await ssoAs('/auth/login', 5003, 'Sold', 'buyer');
     expect(r.headers.location).toMatch(/\/$/);
     const me = (await agent.get('/auth/me')).body.user;
-    expect(me.characters).toEqual([{ characterId: 5003, name: 'Sold', active: true }]);
+    expect(me.characters).toEqual([{ characterId: 5003, name: 'Sold', active: true, linked: true }]);
     expect(me.siteAdmin).toBe(false);
     expect(me.managedOrgs).toEqual([]);
     const { rows } = await db.query(`SELECT count(*)::int AS n FROM users WHERE account_id = (SELECT account_id FROM users WHERE id = $1)`, [main]);

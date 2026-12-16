@@ -339,6 +339,8 @@
     "hint": "Doctrines van de corp en alliantie van elk personage worden getoond. Voor details tellen de skills van het actieve personage.",
     "added": "Personage toegevoegd.",
     "addFailed": "Kon dat personage niet toevoegen: {{reason}}",
-    "unchecked": "skills niet leesbaar"
+    "unchecked": "skills niet leesbaar",
+    "signInAgain": "Opnieuw inloggen",
+    "unlinkedHint": "EVE accepteert de login van dit personage niet meer. Log er opnieuw mee in om het hier te gebruiken."
   }
 }

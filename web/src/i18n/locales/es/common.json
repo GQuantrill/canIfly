@@ -339,6 +339,8 @@
     "hint": "Se muestran las doctrinas de la corporación y la alianza de cada personaje. Los detalles usan las habilidades del personaje activo.",
     "added": "Personaje añadido.",
     "addFailed": "No se pudo añadir ese personaje: {{reason}}",
-    "unchecked": "habilidades no legibles"
+    "unchecked": "habilidades no legibles",
+    "signInAgain": "Volver a iniciar sesión",
+    "unlinkedHint": "EVE ya no acepta el inicio de sesión de este personaje. Vuelve a iniciar sesión con él para usarlo aquí."
   }
 }

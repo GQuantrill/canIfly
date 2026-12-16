@@ -339,6 +339,8 @@
     "hint": "显示每个角色所在军团和联盟的配置方案。详情使用当前角色的技能。",
     "added": "角色已添加。",
     "addFailed": "无法添加该角色：{{reason}}",
-    "unchecked": "无法读取技能"
+    "unchecked": "无法读取技能",
+    "signInAgain": "重新登录",
+    "unlinkedHint": "EVE 已不再接受该角色的登录。请用该角色重新登录后再在此使用。"
   }
 }

@@ -16,7 +16,11 @@ export interface AuthUser {
   characters: AccountCharacter[];
 }
 
-export interface AccountCharacter { characterId: number; name: string; active: boolean }
+export interface AccountCharacter {
+  characterId: number; name: string; active: boolean;
+  /** False when EVE revoked its token: it must sign in again before it counts. */
+  linked: boolean;
+}
 
 interface AuthContextValue {
   user: AuthUser | null;

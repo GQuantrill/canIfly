@@ -33,6 +33,8 @@ describe.skipIf(!dbReady)('accounts with several characters (integration)', () =
     main = await seedUser({ characterId: 4001, name: 'Main', corpId: CORP_A });
     alt = await seedUser({ characterId: 4002, name: 'Alt', corpId: CORP_B, altOf: main });
     other = await seedUser({ characterId: 4003, name: 'Other', corpId: CORP_B });
+    // Characters signed in through EVE have a token; an alt needs one to count.
+    await db.query(`UPDATE users SET refresh_token = 'x'`);
     // The alt manages corp B; nobody on the account manages corp A.
     await db.query(`INSERT INTO org_managers VALUES ('corp', $1, 4002), ('corp', $2, 4003)`, [CORP_B, CORP_A]);
     agent = request.agent(makeApp());
@@ -43,8 +45,8 @@ describe.skipIf(!dbReady)('accounts with several characters (integration)', () =
     const me = (await agent.get('/auth/me')).body.user;
     expect(me.characterId).toBe(4001);
     expect(me.characters).toEqual([
-      { characterId: 4001, name: 'Main', active: true },
-      { characterId: 4002, name: 'Alt', active: false },
+      { characterId: 4001, name: 'Main', active: true, linked: true },
+      { characterId: 4002, name: 'Alt', active: false, linked: true },
     ]);
     expect(me.managedOrgs).toEqual([{ kind: 'corp', id: CORP_B }]);
     const list = (await agent.get('/api/doctrines')).body;
@@ -66,7 +68,7 @@ describe.skipIf(!dbReady)('accounts with several characters (integration)', () =
     expect((await agent.post('/auth/switch-character').send({ characterId: 4002 })).status).toBe(200);
     const me = (await agent.get('/auth/me')).body.user;
     expect(me.characterId).toBe(4002);
-    expect(me.characters[0]).toEqual({ characterId: 4002, name: 'Alt', active: true });
+    expect(me.characters[0]).toEqual({ characterId: 4002, name: 'Alt', active: true, linked: true });
   });
 
   it('removes an alt (not the active one), which takes its orgs away', async () => {
@@ -97,6 +99,16 @@ describe.skipIf(!dbReady)('accounts with several characters (integration)', () =
     const anon = await request(makeApp()).get('/auth/add-character');
     expect(anon.status).toBe(302);
     expect(anon.headers.location).not.toMatch(/eveonline/);
+  });
+
+  it('lists an alt whose EVE token was revoked, but it grants nothing and can\'t be switched to', async () => {
+    await db.query(`UPDATE users SET refresh_token = NULL WHERE id = $1`, [alt]);
+    const me = (await agent.get('/auth/me')).body.user;
+    expect(me.characters[1]).toEqual({ characterId: 4002, name: 'Alt', active: false, linked: false });
+    expect(me.managedOrgs).toEqual([]);
+    expect((await agent.get('/api/doctrines')).body.orgs.map((o: { id: number }) => o.id)).toEqual([CORP_A]);
+    expect((await agent.post('/api/doctrines').send({ orgKind: 'corp', orgId: CORP_B, name: 'X' })).status).toBe(403);
+    expect((await agent.post('/auth/switch-character').send({ characterId: 4002 })).body.error).toBe('relogin_needed');
   });
 
   it('gives each new user an account of its own', async () => {

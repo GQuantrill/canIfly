@@ -339,6 +339,8 @@
     "hint": "Doktrinen der Corps und Allianzen aller Charaktere werden angezeigt. Für Details zählen die Skills des aktiven Charakters.",
     "added": "Charakter hinzugefügt.",
     "addFailed": "Charakter konnte nicht hinzugefügt werden: {{reason}}",
-    "unchecked": "Skills nicht lesbar"
+    "unchecked": "Skills nicht lesbar",
+    "signInAgain": "Erneut anmelden",
+    "unlinkedHint": "EVE akzeptiert die Anmeldung dieses Charakters nicht mehr. Melde ihn erneut an, um ihn hier zu nutzen."
   }
 }

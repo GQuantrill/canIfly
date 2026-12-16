@@ -61,7 +61,11 @@ export function chooseAccount(adding: number | null, existing: { account_id: num
 /** Most characters one account can hold. */
 export const MAX_CHARACTERS = 20;
 
-export interface AccountCharacter extends Pilot { userId: number; name: string }
+export interface AccountCharacter extends Pilot {
+  userId: number; name: string;
+  /** Has a live EVE token. One without (revoked: sold, or the app was removed) grants no access and can't be switched to. */
+  linked: boolean;
+}
 
 /** An org the account manages, and which of its characters is the manager there. */
 export interface ManagedOrg extends Org { userId: number }
@@ -83,16 +87,17 @@ export interface AccountContext {
 type UserRow = {
   id: number; account_id: number; character_id: string; character_name: string;
   corp_id: string | null; alliance_id: string | null; blocked: boolean; site_admin: boolean;
-  esi_scopes: string[] | null; affiliation_checked_at: Date | null;
+  esi_scopes: string[] | null; affiliation_checked_at: Date | null; linked: boolean;
 };
 
 const USER_COLS = `id, account_id, character_id, character_name, corp_id, alliance_id, blocked, site_admin,
-                   esi_scopes, affiliation_checked_at`;
+                   esi_scopes, affiliation_checked_at, refresh_token IS NOT NULL AS linked`;
 
 const toCharacter = (u: UserRow): AccountCharacter => ({
   userId: u.id, name: u.character_name, characterId: Number(u.character_id),
   corpId: u.corp_id === null ? null : Number(u.corp_id),
   allianceId: u.alliance_id === null ? null : Number(u.alliance_id),
+  linked: u.linked,
 });
 
 /**
@@ -123,12 +128,16 @@ export async function accountContext(userId: number): Promise<AccountContext | '
   const usable = rows.filter((u) => (!u.blocked || pinned(u)) && isLoginPermitted(toCharacter(u)));
   const characters = [self, ...usable.filter((u) => u !== self)].map(toCharacter);
 
+  // Access comes from the signed-in character and alts EVE still vouches
+  // for. A sold alt's tokens are revoked, so its new corp's doctrines don't
+  // leak to the seller between the sale and the buyer's first sign-in.
+  const granting = characters.filter((c, i) => i === 0 || c.linked);
   const member: Org[] = [];
-  for (const c of characters) {
+  for (const c of granting) {
     for (const o of memberOrgs(c)) if (!member.some((m) => m.kind === o.kind && m.id === o.id)) member.push(o);
   }
   const managed: ManagedOrg[] = [];
-  for (const c of characters) {
+  for (const c of granting) {
     for (const o of await managedOrgs(c)) {
       if (!managed.some((m) => m.kind === o.kind && m.id === o.id)) managed.push({ ...o, userId: c.userId });
     }

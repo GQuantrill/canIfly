@@ -339,6 +339,8 @@
     "hint": "São mostradas as doutrinas da corporação e da aliança de cada personagem. Os detalhes usam as habilidades do personagem ativo.",
     "added": "Personagem adicionado.",
     "addFailed": "Não foi possível adicionar esse personagem: {{reason}}",
-    "unchecked": "habilidades ilegíveis"
+    "unchecked": "habilidades ilegíveis",
+    "signInAgain": "Entrar novamente",
+    "unlinkedHint": "O EVE não aceita mais o login deste personagem. Entre com ele novamente para usá-lo aqui."
   }
 }

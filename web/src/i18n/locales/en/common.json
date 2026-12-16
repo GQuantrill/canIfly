@@ -339,6 +339,8 @@
     "hint": "Doctrines from every character's corp and alliance are shown. The active character's skills are used for details.",
     "added": "Character added.",
     "addFailed": "Could not add that character: {{reason}}",
-    "unchecked": "skills not readable"
+    "unchecked": "skills not readable",
+    "signInAgain": "Sign in again",
+    "unlinkedHint": "EVE no longer accepts this character's login. Sign in with it again to use it here."
   }
 }

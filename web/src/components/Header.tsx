@@ -61,7 +61,9 @@ function CharacterMenu({ user }: { user: AuthUser }) {
               <span className="char-name">{c.name}</span>
               {c.active ? <span className="muted small">{t('characters.active')}</span> : (
                 <>
-                  <button className="btn" disabled={busy} onClick={() => run(switchCharacter(c.characterId))}>{t('characters.switch')}</button>
+                  {c.linked
+                    ? <button className="btn" disabled={busy} onClick={() => run(switchCharacter(c.characterId))}>{t('characters.switch')}</button>
+                    : <a className="btn" href={apiUrl('/auth/add-character')} title={t('characters.unlinkedHint')}>{t('characters.signInAgain')}</a>}
                   <ConfirmButton label={t('characters.remove')} confirmLabel={t('characters.confirmRemove')} onConfirm={() => remove(c.characterId)} />
                 </>
               )}

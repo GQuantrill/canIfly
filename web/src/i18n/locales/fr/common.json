@@ -339,6 +339,8 @@
     "hint": "Les doctrines de la corpo et de l'alliance de chaque personnage sont affichées. Les compétences du personnage actif servent aux détails.",
     "added": "Personnage ajouté.",
     "addFailed": "Impossible d'ajouter ce personnage : {{reason}}",
-    "unchecked": "compétences illisibles"
+    "unchecked": "compétences illisibles",
+    "signInAgain": "Se reconnecter",
+    "unlinkedHint": "EVE n'accepte plus la connexion de ce personnage. Reconnectez-le pour l'utiliser ici."
   }
 }
