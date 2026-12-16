@@ -101,7 +101,10 @@
     "fits": "Fits",
     "noFits": "No fits in this doctrine yet.",
     "addFit": "Add a fit",
-    "addFitButton": "Add fit"
+    "addFitButton": "Add fit",
+    "group": "Group",
+    "groupOptional": "Group (optional), e.g. Shield, Armor",
+    "noGroup": "No group"
   },
   "fit": {
     "pasteHint": "Paste a fit from EVE (\"Copy to clipboard\" in the fitting window) or from Pyfa (EFT format).",
@@ -185,6 +188,7 @@
     "fit_recompute": "updated required levels in {{fit}} after a game data update",
     "renamed": "was {{before}}",
     "eftReplaced": "new version pasted",
-    "roleChanged": "role {{before}} → {{after}}"
+    "roleChanged": "role {{before}} → {{after}}",
+    "groupChanged": "group {{before}} → {{after}}"
   }
 }

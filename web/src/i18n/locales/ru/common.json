@@ -101,7 +101,10 @@
     "fits": "Фиты",
     "noFits": "В этой доктрине пока нет фитов.",
     "addFit": "Добавить фит",
-    "addFitButton": "Добавить фит"
+    "addFitButton": "Добавить фит",
+    "group": "Группа",
+    "groupOptional": "Группа (необязательно), напр. Щиты, Броня",
+    "noGroup": "Без группы"
   },
   "fit": {
     "pasteHint": "Вставьте фит из EVE («Копировать в буфер обмена» в окне оснащения) или из Pyfa (формат EFT).",
@@ -185,6 +188,7 @@
     "fit_recompute": "обновил требуемые уровни в {{fit}} после обновления игровых данных",
     "renamed": "было {{before}}",
     "eftReplaced": "вставлена новая версия",
-    "roleChanged": "роль {{before}} → {{after}}"
+    "roleChanged": "роль {{before}} → {{after}}",
+    "groupChanged": "группа {{before}} → {{after}}"
   }
 }

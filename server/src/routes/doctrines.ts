@@ -71,15 +71,18 @@ function cleanDescription(v: unknown): string | null {
   return typeof v === 'string' && v.length <= MAX_DESCRIPTION ? v.trim() : null;
 }
 
-const MAX_ROLE = 50;
+const MAX_LABEL = 50;
 
-/** A fit role: undefined = not given, null = none (empty clears it). */
-function cleanRole(v: unknown): string | null | undefined {
+/**
+ * A fit role or doctrine group: undefined = not given, null = none (an
+ * empty string clears it). Throws BadInput on a non-string or > 50 chars.
+ */
+function cleanLabel(v: unknown): string | null | undefined {
   if (v === undefined) return undefined;
   if (v === null) return null;
   if (typeof v !== 'string') throw new BadInput();
   const s = v.trim();
-  if (s.length > MAX_ROLE) throw new BadInput();
+  if (s.length > MAX_LABEL) throw new BadInput();
   return s || null;
 }
 
@@ -122,7 +125,7 @@ doctrinesRouter.get('/', async (_req, res) => {
   const kinds = c.member.map((o) => o.kind);
   const ids = c.member.map((o) => o.id);
   const { rows } = await db.query(
-    `SELECT d.id, d.org_kind AS "orgKind", d.org_id::float8 AS "orgId", d.name, d.description, d.updated_at AS "updatedAt",
+    `SELECT d.id, d.org_kind AS "orgKind", d.org_id::float8 AS "orgId", d.name, d.description, d.category, d.updated_at AS "updatedAt",
             COALESCE(json_agg(json_build_object('id', f.id, 'name', f.name, 'role', f.role, 'shipTypeId', f.ship_type_id,
                      'shipName', COALESCE(t.name, '#' || f.ship_type_id)) ORDER BY f.role NULLS LAST, f.name)
                      FILTER (WHERE f.id IS NOT NULL), '[]') AS fits
@@ -130,18 +133,20 @@ doctrinesRouter.get('/', async (_req, res) => {
        JOIN unnest($1::text[], $2::bigint[]) AS o(kind, id) ON o.kind = d.org_kind AND o.id = d.org_id
        LEFT JOIN fits f ON f.doctrine_id = d.id
        LEFT JOIN sde_types t ON t.id = f.ship_type_id
-      GROUP BY d.id ORDER BY d.name`,
+      GROUP BY d.id ORDER BY d.category NULLS LAST, d.name`,
     [kinds, ids],
   );
   res.json({ orgs, doctrines: rows });
 });
 
-// POST /api/doctrines { orgKind, orgId, name, description? }
+// POST /api/doctrines { orgKind, orgId, name, description?, category? }
 doctrinesRouter.post('/', async (req, res) => {
   const c = ctxOf(res);
   const { orgKind, orgId } = req.body ?? {};
   const name = cleanName(req.body?.name);
   const description = cleanDescription(req.body?.description);
+  let category: string | null | undefined;
+  try { category = cleanLabel(req.body?.category); } catch { res.status(400).json({ error: 'bad_request' }); return; }
   if ((orgKind !== 'corp' && orgKind !== 'alliance') || typeof orgId !== 'number' || name === null || description === null) {
     res.status(400).json({ error: 'bad_request' });
     return;
@@ -152,9 +157,12 @@ doctrinesRouter.post('/', async (req, res) => {
   if (cnt[0].n >= MAX_DOCTRINES_PER_ORG) { res.status(409).json({ error: 'too_many_doctrines' }); return; }
   try {
     const { rows } = await db.query<{ id: number }>(
-      `INSERT INTO doctrines (org_kind, org_id, name, description, created_by) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-      [orgKind, orgId, name, description, c.userId]);
-    await recordHistory(db, { orgKind, orgId, doctrineId: rows[0].id, userId: c.userId, action: 'doctrine.create', detail: { name } });
+      `INSERT INTO doctrines (org_kind, org_id, name, description, category, created_by) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+      [orgKind, orgId, name, description, category ?? null, c.userId]);
+    await recordHistory(db, {
+      orgKind, orgId, doctrineId: rows[0].id, userId: c.userId, action: 'doctrine.create',
+      detail: { name, ...(category ? { category } : {}) },
+    });
     res.status(201).json({ id: rows[0].id });
   } catch (err) {
     if (isUniqueViolation(err)) { res.status(409).json({ error: 'name_taken' }); return; }
@@ -170,8 +178,16 @@ async function orgRoles(kind: string, id: number): Promise<string[]> {
   return rows.map((r) => r.role);
 }
 
+/** Doctrine groups already used in an org. */
+async function orgCategories(kind: string, id: number): Promise<string[]> {
+  const { rows } = await db.query<{ category: string }>(
+    `SELECT DISTINCT category FROM doctrines WHERE org_kind = $1 AND org_id = $2 AND category IS NOT NULL
+      ORDER BY category LIMIT 200`, [kind, id]);
+  return rows.map((r) => r.category);
+}
+
 // GET /api/doctrines/:id -> doctrine + fits (with skills); managers also get
-// roleSuggestions (roles used elsewhere in the org)
+// roleSuggestions and categorySuggestions (what the org already uses)
 doctrinesRouter.get('/:id(\\d+)', async (req, res) => {
   const c = ctxOf(res);
   const id = idParam(req.params.id);
@@ -183,10 +199,14 @@ doctrinesRouter.get('/:id(\\d+)', async (req, res) => {
   for (const r of rows) fits.push(await getFitDetail(r.id));
   const orgName = (await orgNames([d.orgId])).get(d.orgId) ?? null;
   const canManage = canWrite(c, d);
-  res.json({ ...d, orgName, canManage, fits, roleSuggestions: canManage ? await orgRoles(d.orgKind, d.orgId) : [] });
+  res.json({
+    ...d, orgName, canManage, fits,
+    roleSuggestions: canManage ? await orgRoles(d.orgKind, d.orgId) : [],
+    categorySuggestions: canManage ? await orgCategories(d.orgKind, d.orgId) : [],
+  });
 });
 
-// PATCH /api/doctrines/:id { name?, description? }
+// PATCH /api/doctrines/:id { name?, description?, category? }  (category null or '' clears it)
 doctrinesRouter.patch('/:id(\\d+)', async (req, res) => {
   const c = ctxOf(res);
   const id = idParam(req.params.id);
@@ -195,12 +215,20 @@ doctrinesRouter.patch('/:id(\\d+)', async (req, res) => {
   if (!canWrite(c, d)) { res.status(403).json({ error: 'not_manager' }); return; }
   const name = req.body?.name === undefined ? d.name : cleanName(req.body.name);
   const description = req.body?.description === undefined ? d.description : cleanDescription(req.body.description);
+  let given: string | null | undefined;
+  try { given = cleanLabel(req.body?.category); } catch { res.status(400).json({ error: 'bad_request' }); return; }
+  const category = given === undefined ? d.category : given;
   if (name === null || description === null) { res.status(400).json({ error: 'bad_request' }); return; }
   try {
-    await db.query(`UPDATE doctrines SET name = $2, description = $3, updated_at = NOW() WHERE id = $1`, [d.id, name, description]);
+    await db.query(`UPDATE doctrines SET name = $2, description = $3, category = $4, updated_at = NOW() WHERE id = $1`,
+      [d.id, name, description, category]);
     await recordHistory(db, {
       orgKind: d.orgKind, orgId: d.orgId, doctrineId: d.id, userId: c.userId, action: 'doctrine.update',
-      detail: { ...(name !== d.name ? { nameBefore: d.name, name } : {}), descriptionChanged: description !== d.description },
+      detail: {
+        ...(name !== d.name ? { nameBefore: d.name, name } : {}),
+        ...(category !== d.category ? { categoryBefore: d.category, category } : {}),
+        descriptionChanged: description !== d.description,
+      },
     });
   } catch (err) {
     if (isUniqueViolation(err)) { res.status(409).json({ error: 'name_taken' }); return; }
@@ -251,7 +279,7 @@ doctrinesRouter.post('/:id(\\d+)/fits', async (req, res) => {
   if (!canWrite(c, d)) { res.status(403).json({ error: 'not_manager' }); return; }
   const givenName = req.body?.name === undefined ? undefined : cleanName(req.body.name);
   let role: string | null | undefined;
-  try { role = cleanRole(req.body?.role); } catch { res.status(400).json({ error: 'bad_request' }); return; }
+  try { role = cleanLabel(req.body?.role); } catch { res.status(400).json({ error: 'bad_request' }); return; }
   if (givenName === null) { res.status(400).json({ error: 'bad_request' }); return; }
   const r = await resolveForSave(res, req.body?.eft, req.body?.acceptUnknown);
   if (!r) return;
@@ -306,7 +334,7 @@ doctrinesRouter.put('/fits/:fitId(\\d+)', async (req, res) => {
   if (!f) return;
   const name = req.body?.name === undefined ? undefined : cleanName(req.body.name);
   let role: string | null | undefined;
-  try { role = cleanRole(req.body?.role); } catch { res.status(400).json({ error: 'bad_request' }); return; }
+  try { role = cleanLabel(req.body?.role); } catch { res.status(400).json({ error: 'bad_request' }); return; }
   if (name === null) { res.status(400).json({ error: 'bad_request' }); return; }
   let r: ResolvedFit | null = null;
   if (req.body?.eft !== undefined) {

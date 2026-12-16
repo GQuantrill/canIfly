@@ -101,7 +101,10 @@
     "fits": "フィッティング",
     "noFits": "このドクトリンにはまだフィッティングがありません。",
     "addFit": "フィッティングを追加",
-    "addFitButton": "フィッティングを追加"
+    "addFitButton": "フィッティングを追加",
+    "group": "グループ",
+    "groupOptional": "グループ（任意）、例: シールド、アーマー",
+    "noGroup": "グループなし"
   },
   "fit": {
     "pasteHint": "EVE（フィッティング画面の「クリップボードにコピー」）または Pyfa（EFT 形式）のフィッティングを貼り付けてください。",
@@ -185,6 +188,7 @@
     "fit_recompute": "ゲームデータの更新後に {{fit}} の必要レベルを更新",
     "renamed": "以前: {{before}}",
     "eftReplaced": "新しいバージョンを貼り付け",
-    "roleChanged": "役割 {{before}} → {{after}}"
+    "roleChanged": "役割 {{before}} → {{after}}",
+    "groupChanged": "グループ {{before}} → {{after}}"
   }
 }

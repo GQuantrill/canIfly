@@ -101,7 +101,10 @@
     "fits": "Fittings",
     "noFits": "Diese Doktrin hat noch keine Fittings.",
     "addFit": "Fitting hinzufügen",
-    "addFitButton": "Fitting hinzufügen"
+    "addFitButton": "Fitting hinzufügen",
+    "group": "Gruppe",
+    "groupOptional": "Gruppe (optional), z. B. Schild, Panzerung",
+    "noGroup": "Ohne Gruppe"
   },
   "fit": {
     "pasteHint": "Füge ein Fitting aus EVE (\"In Zwischenablage kopieren\" im Fitting-Fenster) oder aus Pyfa (EFT-Format) ein.",
@@ -185,6 +188,7 @@
     "fit_recompute": "hat nach einem Spieldaten-Update die benötigten Stufen in {{fit}} angepasst",
     "renamed": "vorher {{before}}",
     "eftReplaced": "neue Version eingefügt",
-    "roleChanged": "Rolle {{before}} → {{after}}"
+    "roleChanged": "Rolle {{before}} → {{after}}",
+    "groupChanged": "Gruppe {{before}} → {{after}}"
   }
 }

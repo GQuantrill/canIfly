@@ -190,6 +190,16 @@ export const MIGRATIONS: { id: number; name: string; sql: string }[] = [
         CHECK (role IS NULL OR char_length(role) BETWEEN 1 AND 50);
     `,
   },
+  {
+    id: 6,
+    name: 'doctrine groups',
+    // Optional group above doctrines (Shield, Armor...): free text the org's
+    // managers choose; NULL = ungrouped. "group" is reserved in SQL.
+    sql: `
+      ALTER TABLE doctrines ADD COLUMN category TEXT
+        CHECK (category IS NULL OR char_length(category) BETWEEN 1 AND 50);
+    `,
+  },
 ];
 
 const LOCK_KEY = 0x63_61_6e_31; // "can1"

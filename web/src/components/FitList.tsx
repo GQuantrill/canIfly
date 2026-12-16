@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { FitBadge } from '../api/types';
-import { groupByRole } from '../lib/roles';
+import { groupByRole, hasLabels } from '../lib/roles';
 import { typeIcon } from '../lib/format';
 import { StatusBadge } from './StatusBadge';
 
@@ -16,7 +16,7 @@ export function FitList({ fits, badges, checking, showBadges }: {
 }) {
   const { t } = useTranslation();
   const groups = groupByRole(fits);
-  const headed = groups.some(([role]) => typeof role === 'string');
+  const headed = hasLabels(groups);
   return (
     <>
       {groups.map(([role, list]) => (

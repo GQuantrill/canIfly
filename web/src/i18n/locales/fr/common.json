@@ -101,7 +101,10 @@
     "fits": "Fittings",
     "noFits": "Cette doctrine n'a pas encore de fitting.",
     "addFit": "Ajouter un fitting",
-    "addFitButton": "Ajouter le fitting"
+    "addFitButton": "Ajouter le fitting",
+    "group": "Groupe",
+    "groupOptional": "Groupe (facultatif), p. ex. Bouclier, Blindage",
+    "noGroup": "Sans groupe"
   },
   "fit": {
     "pasteHint": "Collez un fitting depuis EVE (« Copier dans le presse-papiers » dans la fenêtre d'équipement) ou depuis Pyfa (format EFT).",
@@ -185,6 +188,7 @@
     "fit_recompute": "a mis à jour les niveaux requis de {{fit}} après une mise à jour des données du jeu",
     "renamed": "auparavant {{before}}",
     "eftReplaced": "nouvelle version collée",
-    "roleChanged": "rôle {{before}} → {{after}}"
+    "roleChanged": "rôle {{before}} → {{after}}",
+    "groupChanged": "groupe {{before}} → {{after}}"
   }
 }

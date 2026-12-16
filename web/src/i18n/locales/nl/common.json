@@ -101,7 +101,10 @@
     "fits": "Fits",
     "noFits": "Deze doctrine heeft nog geen fits.",
     "addFit": "Een fit toevoegen",
-    "addFitButton": "Fit toevoegen"
+    "addFitButton": "Fit toevoegen",
+    "group": "Groep",
+    "groupOptional": "Groep (optioneel), bijv. Shield, Armor",
+    "noGroup": "Geen groep"
   },
   "fit": {
     "pasteHint": "Plak een fit uit EVE (\"Kopiëren naar klembord\" in het fittingvenster) of uit Pyfa (EFT-formaat).",
@@ -185,6 +188,7 @@
     "fit_recompute": "heeft na een update van de speldata de benodigde niveaus in {{fit}} bijgewerkt",
     "renamed": "was {{before}}",
     "eftReplaced": "nieuwe versie geplakt",
-    "roleChanged": "rol {{before}} → {{after}}"
+    "roleChanged": "rol {{before}} → {{after}}",
+    "groupChanged": "groep {{before}} → {{after}}"
   }
 }

@@ -101,7 +101,10 @@
     "fits": "피팅",
     "noFits": "이 독트린에는 아직 피팅이 없습니다.",
     "addFit": "피팅 추가",
-    "addFitButton": "피팅 추가"
+    "addFitButton": "피팅 추가",
+    "group": "그룹",
+    "groupOptional": "그룹 (선택), 예: 실드, 아머",
+    "noGroup": "그룹 없음"
   },
   "fit": {
     "pasteHint": "EVE(피팅 창의 \"클립보드에 복사\")나 Pyfa(EFT 형식)에서 피팅을 붙여넣으세요.",
@@ -185,6 +188,7 @@
     "fit_recompute": "게임 데이터 업데이트 후 {{fit}}의 필요 레벨 갱신",
     "renamed": "이전: {{before}}",
     "eftReplaced": "새 버전 붙여넣음",
-    "roleChanged": "역할 {{before}} → {{after}}"
+    "roleChanged": "역할 {{before}} → {{after}}",
+    "groupChanged": "그룹 {{before}} → {{after}}"
   }
 }

@@ -9,6 +9,7 @@ import { FitList } from '../components/FitList';
 import { ApiMessage } from '../components/ApiMessage';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { History } from '../components/History';
+import { LabelInput } from '../components/LabelInput';
 
 interface CheckResponse { fits: Record<string, FitBadge> }
 
@@ -57,7 +58,7 @@ export function EftForm({ submitLabel, onSubmit, withName = false, roleSuggestio
         <input className="input" maxLength={100} placeholder={t('fit.nameOptional')} aria-label={t('fit.nameOptional')}
           value={name} onChange={(e) => setName(e.target.value)} />
       )}
-      {withName && <RoleInput value={role} onChange={setRole} suggestions={roleSuggestions ?? []} />}
+      {withName && <LabelInput kind="role" value={role} onChange={setRole} suggestions={roleSuggestions ?? []} />}
       <ApiMessage code={error} />
       {unknown && (
         <div className="warn-box">
@@ -74,32 +75,22 @@ export function EftForm({ submitLabel, onSubmit, withName = false, roleSuggestio
   );
 }
 
-/** Free-text role, suggesting the roles the org already uses. */
-export function RoleInput({ value, onChange, suggestions }: { value: string; onChange: (v: string) => void; suggestions: string[] }) {
-  const { t } = useTranslation();
-  return (
-    <>
-      <input className="input" maxLength={50} list="role-suggestions" placeholder={t('fit.roleOptional')} aria-label={t('fit.role')}
-        value={value} onChange={(e) => onChange(e.target.value)} />
-      <datalist id="role-suggestions">{suggestions.map((r) => <option key={r} value={r} />)}</datalist>
-    </>
-  );
-}
-
 function EditDoctrine({ d, onDone }: { d: DoctrineDetail; onDone: () => void }) {
   const { t } = useTranslation();
   const [name, setName] = useState(d.name);
   const [description, setDescription] = useState(d.description);
+  const [category, setCategory] = useState(d.category ?? '');
   const [error, setError] = useState<string | null>(null);
   const save = (e: React.FormEvent) => {
     e.preventDefault();
-    api(`/api/doctrines/${d.id}`, { method: 'PATCH', body: JSON.stringify({ name, description }) })
+    api(`/api/doctrines/${d.id}`, { method: 'PATCH', body: JSON.stringify({ name, description, category: category.trim() }) })
       .then(onDone)
       .catch((err) => setError(errorCode(err)));
   };
   return (
     <form className="stack" onSubmit={save}>
       <input className="input" maxLength={100} aria-label={t('doctrine.name')} value={name} onChange={(e) => setName(e.target.value)} />
+      <LabelInput kind="group" value={category} onChange={setCategory} suggestions={d.categorySuggestions} />
       <textarea className="input" rows={4} maxLength={4000} aria-label={t('doctrine.description')}
         placeholder={t('doctrine.description')} value={description} onChange={(e) => setDescription(e.target.value)} />
       <ApiMessage code={error} />
@@ -137,7 +128,7 @@ export function DoctrinePage() {
       {editing ? <EditDoctrine d={d} onDone={() => { setEditing(false); doc.reload(); }} /> : (
         <>
           <h2>{d.name}</h2>
-          <p className="muted small">{orgLabel(t, { kind: d.orgKind, id: d.orgId, name: d.orgName })}</p>
+          <p className="muted small">{orgLabel(t, { kind: d.orgKind, id: d.orgId, name: d.orgName })}{d.category && <> &middot; {d.category}</>}</p>
           {d.description && <p className="pre">{d.description}</p>}
           {d.canManage && (
             <div className="row">

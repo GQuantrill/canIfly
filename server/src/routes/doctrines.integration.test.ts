@@ -354,3 +354,44 @@ describe.skipIf(!dbReady)('fit roles (integration)', () => {
     expect((await request(app).get(`/api/doctrines/${a}`)).body.roleSuggestions).toEqual([]);
   });
 });
+
+describe.skipIf(!dbReady)('doctrine groups (integration)', () => {
+  beforeEach(() => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('[]', { status: 200 }));
+  });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('are optional, ordered first in the list, suggested, cleared and recorded', async () => {
+    await truncateAll();
+    const mgr = await seedUser({ characterId: 9001, corpId: CORP });
+    const member = await seedUser({ characterId: 9002, corpId: CORP });
+    await db.query(`INSERT INTO org_managers VALUES ('corp', $1, 9001)`, [CORP]);
+    const app = makeApp();
+    sessionUserId = mgr;
+    const mk = (name: string, category?: unknown) =>
+      request(app).post('/api/doctrines').send({ orgKind: 'corp', orgId: CORP, name, ...(category === undefined ? {} : { category }) });
+    const nani = (await mk('NANI', ' Shield ')).body.id;
+    await mk('Ferox', 'Shield');
+    await mk('Eagles', 'Armor');
+    await mk('Loose');
+    expect((await mk('Bad', 'x'.repeat(51))).status).toBe(400);
+
+    const list = await request(app).get('/api/doctrines');
+    expect(list.body.doctrines.map((d: { category: string | null; name: string }) => [d.category, d.name])).toEqual(
+      [['Armor', 'Eagles'], ['Shield', 'Ferox'], ['Shield', 'NANI'], [null, 'Loose']]);
+    const d = await request(app).get(`/api/doctrines/${nani}`);
+    expect(d.body).toMatchObject({ category: 'Shield', categorySuggestions: ['Armor', 'Shield'] });
+
+    // Editing other fields keeps the group; '' clears it.
+    await request(app).patch(`/api/doctrines/${nani}`).send({ description: 'x' });
+    expect((await request(app).get(`/api/doctrines/${nani}`)).body.category).toBe('Shield');
+    await request(app).patch(`/api/doctrines/${nani}`).send({ category: '' });
+    expect((await request(app).get(`/api/doctrines/${nani}`)).body.category).toBeNull();
+    const h = await request(app).get(`/api/doctrines/${nani}/history`);
+    expect(h.body.entries[0].detail).toMatchObject({ categoryBefore: 'Shield', category: null });
+
+    sessionUserId = member;
+    expect((await request(app).patch(`/api/doctrines/${nani}`).send({ category: 'Armor' })).status).toBe(403);
+    expect((await request(app).get(`/api/doctrines/${nani}`)).body.categorySuggestions).toEqual([]);
+  });
+});

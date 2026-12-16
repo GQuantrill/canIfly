@@ -101,7 +101,10 @@
     "fits": "装配",
     "noFits": "此制式还没有装配。",
     "addFit": "添加装配",
-    "addFitButton": "添加装配"
+    "addFitButton": "添加装配",
+    "group": "分组",
+    "groupOptional": "分组（可选），如 护盾、装甲",
+    "noGroup": "未分组"
   },
   "fit": {
     "pasteHint": "粘贴来自 EVE（装配窗口中的\"复制到剪贴板\"）或 Pyfa（EFT 格式）的装配。",
@@ -185,6 +188,7 @@
     "fit_recompute": "在游戏数据更新后调整了 {{fit}} 的所需等级",
     "renamed": "原为 {{before}}",
     "eftReplaced": "粘贴了新版本",
-    "roleChanged": "职能 {{before}} → {{after}}"
+    "roleChanged": "职能 {{before}} → {{after}}",
+    "groupChanged": "分组 {{before}} → {{after}}"
   }
 }

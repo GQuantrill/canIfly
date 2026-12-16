@@ -10,7 +10,8 @@ import { StatusBadge } from '../components/StatusBadge';
 import { ApiMessage } from '../components/ApiMessage';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { SkillGroupHeader } from '../components/SkillGroup';
-import { EftForm, RoleInput } from './DoctrinePage';
+import { EftForm } from './DoctrinePage';
+import { LabelInput } from '../components/LabelInput';
 
 function GapTable({ gaps, alpha }: { gaps: Gap[]; alpha: boolean }) {
   const { t, i18n } = useTranslation();
@@ -223,7 +224,7 @@ export function FitPage() {
           {mode === 'rename' ? (
             <form className="row" onSubmit={rename}>
               <input className="input" maxLength={100} aria-label={t('fit.name')} value={name} onChange={(e) => setName(e.target.value)} />
-              <RoleInput value={role} onChange={setRole} suggestions={doctrine.data?.roleSuggestions ?? []} />
+              <LabelInput kind="role" value={role} onChange={setRole} suggestions={doctrine.data?.roleSuggestions ?? []} />
               <button className="btn" disabled={!name.trim()}>{t('common.save')}</button>
               <button type="button" className="btn" onClick={() => setMode('view')}>{t('common.cancel')}</button>
             </form>

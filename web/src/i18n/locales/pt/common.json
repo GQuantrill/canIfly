@@ -101,7 +101,10 @@
     "fits": "Fits",
     "noFits": "Esta doutrina ainda não tem fits.",
     "addFit": "Adicionar um fit",
-    "addFitButton": "Adicionar fit"
+    "addFitButton": "Adicionar fit",
+    "group": "Grupo",
+    "groupOptional": "Grupo (opcional), ex.: Escudo, Blindagem",
+    "noGroup": "Sem grupo"
   },
   "fit": {
     "pasteHint": "Cole um fit do EVE (\"Copiar para a área de transferência\" na janela de fitting) ou do Pyfa (formato EFT).",
@@ -185,6 +188,7 @@
     "fit_recompute": "atualizou os níveis necessários de {{fit}} após uma atualização dos dados do jogo",
     "renamed": "antes {{before}}",
     "eftReplaced": "nova versão colada",
-    "roleChanged": "função {{before}} → {{after}}"
+    "roleChanged": "função {{before}} → {{after}}",
+    "groupChanged": "grupo {{before}} → {{after}}"
   }
 }

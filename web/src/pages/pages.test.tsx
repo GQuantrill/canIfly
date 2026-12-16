@@ -195,3 +195,31 @@ describe('doctrine roles', () => {
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ eft: '[Rifter, x]', role: 'Logi' }));
   });
 });
+
+describe('doctrine groups', () => {
+  const doc = (id: number, name: string, category: string | null) =>
+    ({ id, orgKind: 'corp', orgId: 1, name, description: '', category, fits: [] });
+
+  it('lists doctrines under group headings, ungrouped last, and offers the groups when creating', async () => {
+    mockApi({
+      '/api/doctrines': {
+        orgs: [{ kind: 'corp', id: 1, name: 'C', canManage: true }],
+        doctrines: [doc(1, 'Eagles', 'Armor'), doc(2, 'NANI', 'Shield'), doc(3, 'Ferox', 'Shield'), doc(4, 'Loose', null)],
+      },
+    });
+    const { container } = render(<MemoryRouter><Doctrines /></MemoryRouter>);
+    await screen.findByText('NANI');
+    expect(screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)).toEqual(['Armor', 'Shield', 'No group']);
+    const options = [...container.querySelectorAll('datalist option')].map((o) => o.getAttribute('value'));
+    expect(options).toEqual(['Armor', 'Shield']);
+  });
+
+  it('has no group headings when no doctrine has a group', async () => {
+    mockApi({
+      '/api/doctrines': { orgs: [{ kind: 'corp', id: 1, name: 'C', canManage: false }], doctrines: [doc(1, 'A', null), doc(2, 'B', null)] },
+    });
+    render(<MemoryRouter><Doctrines /></MemoryRouter>);
+    await screen.findByText('A');
+    expect(screen.queryAllByRole('heading', { level: 4 })).toHaveLength(0);
+  });
+});

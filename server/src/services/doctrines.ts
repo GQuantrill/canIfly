@@ -47,18 +47,20 @@ export interface DoctrineRow {
   orgId: number;
   name: string;
   description: string;
+  /** Optional group above doctrines (Shield, Armor...), null if none. */
+  category: string | null;
 }
 
 export async function getDoctrine(id: number): Promise<DoctrineRow | null> {
   const { rows } = await db.query<DoctrineRow>(
-    `SELECT id, org_kind AS "orgKind", org_id::float8 AS "orgId", name, description FROM doctrines WHERE id = $1`, [id]);
+    `SELECT id, org_kind AS "orgKind", org_id::float8 AS "orgId", name, description, category FROM doctrines WHERE id = $1`, [id]);
   return rows[0] ?? null;
 }
 
 /** The doctrine a fit belongs to, for access checks. */
 export async function getFitDoctrine(fitId: number): Promise<DoctrineRow | null> {
   const { rows } = await db.query<DoctrineRow>(
-    `SELECT d.id, d.org_kind AS "orgKind", d.org_id::float8 AS "orgId", d.name, d.description
+    `SELECT d.id, d.org_kind AS "orgKind", d.org_id::float8 AS "orgId", d.name, d.description, d.category
        FROM fits f JOIN doctrines d ON d.id = f.doctrine_id WHERE f.id = $1`, [fitId]);
   return rows[0] ?? null;
 }

@@ -13,6 +13,8 @@ export interface DoctrineSummary {
   orgId: number;
   name: string;
   description: string;
+  /** Optional group above doctrines (Shield, Armor...), null if none. */
+  category: string | null;
   fits: FitSummary[];
 }
 
@@ -49,8 +51,11 @@ export interface DoctrineDetail {
   description: string;
   canManage: boolean;
   fits: FitDetail[];
+  category: string | null;
   /** Roles used in the org's doctrines (managers only; else empty). */
   roleSuggestions: string[];
+  /** Doctrine groups used in the org (managers only; else empty). */
+  categorySuggestions: string[];
 }
 
 export type CloneState = 'alpha' | 'omega' | 'unknown';
@@ -96,7 +101,8 @@ export interface HistoryEntry {
   id: number;
   fitId: number | null;
   action: 'doctrine.create' | 'doctrine.update' | 'doctrine.delete' | 'fit.create' | 'fit.update' | 'fit.delete' | 'fit.levels' | 'fit.recompute';
-  detail: { name?: string; nameBefore?: string; role?: string | null; roleBefore?: string | null; fit?: string; ship?: string; eftReplaced?: boolean; descriptionChanged?: boolean; changes?: LevelChange[] };
+  detail: { name?: string; nameBefore?: string; role?: string | null; roleBefore?: string | null;
+    category?: string | null; categoryBefore?: string | null; fit?: string; ship?: string; eftReplaced?: boolean; descriptionChanged?: boolean; changes?: LevelChange[] };
   at: string;
   characterId: number | null;
   characterName: string | null;
