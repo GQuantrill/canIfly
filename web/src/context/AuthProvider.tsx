@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, ApiError, setUnauthorizedHandler } from '../api/client';
+import { rememberFittingsGrant } from '../lib/fittings';
 import { AuthContext, type AuthUser } from './AuthContext';
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -19,7 +20,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let attempt = 0;
     const check = () => {
       api<{ user: AuthUser | null }>('/auth/me')
-        .then((d) => { if (!cancelled) { setUser(d.user); setLoading(false); } })
+        .then((d) => { if (!cancelled) { rememberFittingsGrant(d.user?.scopes); setUser(d.user); setLoading(false); } })
         .catch((err) => {
           if (cancelled) return;
           if (err instanceof ApiError && err.status === 401) { setUser(null); setLoading(false); return; }

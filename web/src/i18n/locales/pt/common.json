@@ -19,7 +19,8 @@
     "blocked": "Este personagem foi bloqueado neste site.",
     "esi_unavailable": "Os servidores do EVE não responderam. Tente novamente em um minuto.",
     "sso_failed": "O login do EVE não foi concluído. Tente novamente.",
-    "too_many_characters": "Esta conta já tem o máximo de personagens."
+    "too_many_characters": "Esta conta já tem o máximo de personagens.",
+    "esi_rejected": "O EVE recusou o fitting (sua lista de fittings pode estar cheia)."
   },
   "doctrines": {
     "title": "Doutrinas",
@@ -214,6 +215,13 @@
       "copyMin": "Copiar plano (mínimo)",
       "copyRecommended": "Copiar plano (recomendado)",
       "hint": "Cole no EVE como plano de habilidades da área de transferência. Um nível por linha, pré-requisitos primeiro."
+    },
+    "saveToEve": {
+      "button": "Salvar no EVE",
+      "withOptional": "Incluir itens opcionais",
+      "done": "Salvo como \"{{name}}\" nos fittings de {{character}}.",
+      "granted": "Permissão concedida: agora você pode salvar fits no EVE.",
+      "grantHint": "O EVE vai pedir que você permita que o canIfly salve fittings para seu personagem."
     }
   },
   "apiErrors": {

@@ -5,7 +5,7 @@ import { config } from '../config.js';
 import { encryptToken } from '../utils/tokenCrypto.js';
 import { verifyEveAccessToken } from '../utils/eveJwt.js';
 import { esiFetch, ESI_BASE, EsiBackoffError } from '../utils/esi.js';
-import { LOGIN_SCOPES, scopesFromAccessToken } from '../utils/scopes.js';
+import { LOGIN_SCOPES, SCOPE, scopesFromAccessToken } from '../utils/scopes.js';
 import { createLogger } from '../utils/logger.js';
 import { chooseAccount, endSessions, isLoginPermitted, sessionAccount, MAX_CHARACTERS, type AccountContext } from '../services/access.js';
 import { withTx } from '../services/doctrines.js';
@@ -26,14 +26,22 @@ async function signedIn(req: Request): Promise<AccountContext | null> {
   return typeof ctx === 'object' ? ctx : null;
 }
 
-function toSso(req: Request, res: Response) {
+// The scopes for this sign-in: the login scopes, plus writing fittings when
+// the install allows it and the pilot asked (granting it, or a browser that
+// has granted it before: a sign-in replaces the scopes granted, so it must ask
+// again or lose it). Only ever this known scope; nothing from the request.
+function ssoScopes(withFittings: boolean): string[] {
+  return withFittings && config.saveFittings ? [...LOGIN_SCOPES, SCOPE.writeFittings] : [...LOGIN_SCOPES];
+}
+
+function toSso(req: Request, res: Response, withFittings = false) {
   const state = randomBytes(32).toString('hex');
   req.session.oauthState = state;
   const params = new URLSearchParams({
     response_type: 'code',
     redirect_uri:  config.eve.callbackUrl,
     client_id:     config.eve.clientId,
-    scope:         LOGIN_SCOPES.join(' '),
+    scope:         ssoScopes(withFittings).join(' '),
     state,
   });
   req.session.save((err) => {
@@ -46,7 +54,8 @@ function toSso(req: Request, res: Response) {
 authRouter.get('/login', (req, res) => {
   // A plain login never carries an add-character request from an old session.
   delete req.session.addToAccount;
-  toSso(req, res);
+  delete req.session.returnTo;
+  toSso(req, res, req.query.fittings === '1');
 });
 
 // GET /auth/add-character: sign in with another character to add it to this
@@ -55,7 +64,24 @@ authRouter.get('/add-character', async (req, res) => {
   const ctx = await signedIn(req);
   if (!ctx) { res.redirect(`${config.frontendUrl}/`); return; }
   req.session.addToAccount = ctx.accountId;
-  toSso(req, res);
+  delete req.session.returnTo;
+  toSso(req, res, req.query.fittings === '1');
+});
+
+// Only a fit page of this site: never an address from elsewhere (open redirect).
+const fitPath = (v: unknown) => (typeof v === 'string' && /^\/fits\/\d{1,9}$/.test(v) ? v : null);
+
+// GET /auth/grant-fittings?returnTo=/fits/<id>: ask EVE for permission to save
+// fittings. Runs as an add-character sign-in on the signed-in account, so the
+// character that comes back (normally the active one) has its token replaced
+// and the active character stays; then back to the fit page.
+authRouter.get('/grant-fittings', async (req, res) => {
+  const ctx = await signedIn(req);
+  if (!ctx || !config.saveFittings) { res.redirect(`${config.frontendUrl}/`); return; }
+  req.session.addToAccount = ctx.accountId;
+  const back = fitPath(req.query.returnTo);
+  if (back) req.session.returnTo = back; else delete req.session.returnTo;
+  toSso(req, res, true);
 });
 
 // GET /auth/callback: EVE SSO returns here.
@@ -70,6 +96,8 @@ authRouter.get('/callback', async (req: Request, res: Response) => {
   // Adding a character: only while still signed in to the account that asked.
   const addTo = req.session.addToAccount;
   delete req.session.addToAccount;
+  const returnTo = fitPath(req.session.returnTo);
+  delete req.session.returnTo;
   const adding = addTo !== undefined && (await signedIn(req))?.accountId === addTo ? addTo : null;
   const fail = (reason: string) => res.redirect(`${config.frontendUrl}/?${adding !== null ? 'add_error' : 'error'}=${reason}`);
 
@@ -177,7 +205,7 @@ authRouter.get('/callback', async (req: Request, res: Response) => {
       // Added: the signed-in character stays active. Fresh session id all the same.
       const keep = req.session.userId!;
       await signIn(req, keep);
-      res.redirect(`${config.frontendUrl}/?added=1`);
+      res.redirect(returnTo ? `${config.frontendUrl}${returnTo}?granted=1` : `${config.frontendUrl}/?added=1`);
       return;
     }
     await signIn(req, rows[0].id);
@@ -266,6 +294,8 @@ authRouter.get('/me', async (req, res) => {
       siteAdmin:     ctx.siteAdmin,
       managedOrgs:   ctx.managed.map((o) => ({ kind: o.kind, id: o.id })),
       scopes:        ctx.scopes,
+      /** Whether this install can save fits to EVE (EVE_SAVE_FITTINGS). */
+      canSaveFittings: config.saveFittings,
       characters:    ctx.characters.map((c) => ({ characterId: c.characterId, name: c.name, active: c === a, linked: c.linked })),
     },
   });

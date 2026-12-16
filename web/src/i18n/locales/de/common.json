@@ -19,7 +19,8 @@
     "blocked": "Dieser Charakter wurde für diese Seite gesperrt.",
     "esi_unavailable": "Die EVE-Server haben nicht geantwortet. Bitte versuche es in einer Minute erneut.",
     "sso_failed": "Die EVE-Anmeldung wurde nicht abgeschlossen. Bitte versuche es erneut.",
-    "too_many_characters": "Dieses Konto hat bereits die maximale Zahl an Charakteren."
+    "too_many_characters": "Dieses Konto hat bereits die maximale Zahl an Charakteren.",
+    "esi_rejected": "EVE hat das Fitting abgelehnt (deine Fitting-Liste ist vielleicht voll)."
   },
   "doctrines": {
     "title": "Doktrinen",
@@ -214,6 +215,13 @@
       "copyMin": "Skillplan kopieren (Minimum)",
       "copyRecommended": "Skillplan kopieren (empfohlen)",
       "hint": "In EVE als Skillplan aus der Zwischenablage einfügen. Jede Stufe ist eine Zeile, Voraussetzungen zuerst."
+    },
+    "saveToEve": {
+      "button": "In EVE speichern",
+      "withOptional": "Optionale Gegenstände einschließen",
+      "done": "Als „{{name}}“ in den Fittings von {{character}} gespeichert.",
+      "granted": "Berechtigung erteilt: du kannst Fits jetzt in EVE speichern.",
+      "grantHint": "EVE fragt, ob canIfly Fittings für deinen Charakter speichern darf."
     }
   },
   "apiErrors": {

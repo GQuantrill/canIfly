@@ -14,8 +14,11 @@ import { checkFits, checkFitsFor, skillLabels, skillNames, skillPlanFor } from '
 import { allSkillsAtFive, fitContents, fitStats, missingByType, type ModuleState, type StatsOptions } from '../services/fits/stats.js';
 import { orgNames } from '../services/orgNames.js';
 import { esiLimiter } from '../middleware/rateLimits.js';
-import { EsiBackoffError } from '../utils/esi.js';
-import { ScopeMissingError, TokenInvalidError } from '../utils/eveToken.js';
+import { EsiBackoffError, ESI_BASE, esiFetch } from '../utils/esi.js';
+import { config } from '../config.js';
+import { SCOPE } from '../utils/scopes.js';
+import { toEsiFitting } from '../services/fits/eveFitting.js';
+import { getValidToken, ScopeMissingError, TokenInvalidError } from '../utils/eveToken.js';
 import { createLogger } from '../utils/logger.js';
 
 const log = createLogger('doctrines');
@@ -642,6 +645,42 @@ doctrinesRouter.get('/check', esiLimiter, async (req, res) => {
     error: active.error,
     characters,
   });
+});
+
+// POST /api/doctrines/fits/:fitId/save-to-eve { optional?: boolean } -> the fit
+// saved to the ACTIVE character's in-game fittings (EVE_SAVE_FITTINGS only).
+// Needs the character to have granted esi-fittings.write_fittings: else 409
+// scope_missing, and the page sends them to /auth/grant-fittings.
+doctrinesRouter.post('/fits/:fitId(\\d+)/save-to-eve', esiLimiter, async (req, res) => {
+  if (!config.saveFittings) { res.status(404).json({ error: 'not_found' }); return; }
+  const f = await fitForRead(req, res);
+  if (!f) return;
+  const c = ctxOf(res);
+  const detail = await getFitDetail(f.fitId);
+  if (!detail) { res.status(404).json({ error: 'not_found' }); return; }
+  const fitting = toEsiFitting({ name: detail.name, shipTypeId: detail.ship.typeId, layout: detail.layout, items: detail.items },
+    f.d.name, req.body?.optional === true ? detail.optional.items : []);
+  try {
+    const token = await getValidToken(c.userId, [SCOPE.writeFittings]);
+    const r = await esiFetch(`${ESI_BASE}/latest/characters/${c.pilot.characterId}/fittings/`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(fitting),
+    });
+    if (r.status === 401 || r.status === 403) { res.status(409).json({ error: 'relogin_needed' }); return; }
+    if (!r.ok) {
+      // ESI refuses a fitting it can't take (a full fittings list, items the ship
+      // can't hold): say so rather than pretend it saved.
+      log.warn(`save to EVE refused: HTTP ${r.status}`, (await r.text().catch(() => '')).slice(0, 300));
+      res.status(502).json({ error: 'esi_rejected' });
+      return;
+    }
+    res.json({ saved: true, name: fitting.name, characterName: c.characters[0].name });
+  } catch (err) {
+    const failure = skillsFailure(err);
+    if (failure.retryAfter !== undefined) res.set('Retry-After', String(failure.retryAfter));
+    res.status(failure.status).json(failure.body);
+  }
 });
 
 // GET /api/doctrines/fits/:fitId/check -> full check with named gaps for the

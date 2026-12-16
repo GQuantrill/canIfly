@@ -19,7 +19,8 @@
     "blocked": "Dit character is geblokkeerd op deze site.",
     "esi_unavailable": "De EVE-servers gaven geen antwoord. Probeer het over een minuut opnieuw.",
     "sso_failed": "De EVE-login is niet voltooid. Probeer het opnieuw.",
-    "too_many_characters": "Dit account heeft al het maximale aantal personages."
+    "too_many_characters": "Dit account heeft al het maximale aantal personages.",
+    "esi_rejected": "EVE weigerde de fitting (je fittinglijst is misschien vol)."
   },
   "doctrines": {
     "title": "Doctrines",
@@ -214,6 +215,13 @@
       "copyMin": "Skillplan kopiëren (minimum)",
       "copyRecommended": "Skillplan kopiëren (aanbevolen)",
       "hint": "Plak het in EVE als skillplan vanaf het klembord. Elk niveau is een regel, vereisten eerst."
+    },
+    "saveToEve": {
+      "button": "Opslaan in EVE",
+      "withOptional": "Optionele items meenemen",
+      "done": "Opgeslagen als \"{{name}}\" in de fittings van {{character}}.",
+      "granted": "Toestemming gegeven: je kunt fits nu in EVE opslaan.",
+      "grantHint": "EVE vraagt of canIfly fittings voor je personage mag opslaan."
     }
   },
   "apiErrors": {

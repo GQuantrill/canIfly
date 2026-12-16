@@ -19,7 +19,8 @@
     "blocked": "该角色已被本站封禁。",
     "esi_unavailable": "EVE 服务器没有响应。请一分钟后再试。",
     "sso_failed": "EVE 登录未完成。请重试。",
-    "too_many_characters": "该账户的角色数量已达上限。"
+    "too_many_characters": "该账户的角色数量已达上限。",
+    "esi_rejected": "EVE 拒绝了该装配（你的装配列表可能已满）。"
   },
   "doctrines": {
     "title": "制式",
@@ -214,6 +215,13 @@
       "copyMin": "复制技能计划（最低）",
       "copyRecommended": "复制技能计划（推荐）",
       "hint": "在 EVE 中从剪贴板导入为技能计划。每个等级一行，前置技能在前。"
+    },
+    "saveToEve": {
+      "button": "保存到 EVE",
+      "withOptional": "包括可选物品",
+      "done": "已保存为“{{name}}”到 {{character}} 的装配。",
+      "granted": "已授权：现在可以将装配保存到 EVE。",
+      "grantHint": "EVE 会请你允许 canIfly 为你的角色保存装配。"
     }
   },
   "apiErrors": {

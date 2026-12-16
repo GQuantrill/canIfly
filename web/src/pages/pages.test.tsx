@@ -510,3 +510,29 @@ describe('editing levels', () => {
     expect(row('Small Projectile Turret').querySelectorAll('select')).toHaveLength(1);
   });
 });
+
+describe('save to EVE', () => {
+  it('is hidden unless the install allows it, asks for the permission first, then saves', async () => {
+    const { SaveToEve } = await import('../components/SaveToEve');
+    const { AuthContext } = await import('../context/AuthContext');
+    const user = (canSaveFittings: boolean, scopes: string[]) => ({ id: 1, characterId: 1, characterName: 'P', corpId: 1, allianceId: null,
+      siteAdmin: false, managedOrgs: [], scopes, characters: [], canSaveFittings });
+    const view = (u: ReturnType<typeof user>) => render(
+      <AuthContext.Provider value={{ user: u, loading: false, logout: async () => {} }}><SaveToEve fitId={7} hasOptional granted={false} /></AuthContext.Provider>);
+
+    const off = view(user(false, ['esi-fittings.write_fittings.v1']));
+    expect(screen.queryByText('Save to EVE')).toBeNull();
+    off.unmount();
+
+    const ask = view(user(true, ['esi-skills.read_skills.v1']));
+    expect(screen.getByText('Save to EVE').getAttribute('href')).toBe('/auth/grant-fittings?returnTo=%2Ffits%2F7');
+    ask.unmount();
+
+    const post = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ saved: true, name: 'F', characterName: 'P' }), { status: 200 }));
+    view(user(true, ['esi-fittings.write_fittings.v1']));
+    fireEvent.click(screen.getByLabelText(/Include optional items/));
+    fireEvent.click(screen.getByRole('button', { name: 'Save to EVE' }));
+    expect(await screen.findByText('Saved as "F" in P\'s fittings.')).toBeTruthy();
+    expect(post).toHaveBeenCalledWith('/api/doctrines/fits/7/save-to-eve', expect.objectContaining({ method: 'POST', body: JSON.stringify({ optional: true }) }));
+  });
+});

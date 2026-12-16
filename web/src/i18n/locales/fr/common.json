@@ -19,7 +19,8 @@
     "blocked": "Ce personnage a été bloqué sur ce site.",
     "esi_unavailable": "Les serveurs d'EVE n'ont pas répondu. Réessayez dans une minute.",
     "sso_failed": "La connexion EVE n'a pas abouti. Veuillez réessayer.",
-    "too_many_characters": "Ce compte a déjà le nombre maximal de personnages."
+    "too_many_characters": "Ce compte a déjà le nombre maximal de personnages.",
+    "esi_rejected": "EVE a refusé le fitting (votre liste de fittings est peut-être pleine)."
   },
   "doctrines": {
     "title": "Doctrines",
@@ -214,6 +215,13 @@
       "copyMin": "Copier le plan (minimum)",
       "copyRecommended": "Copier le plan (recommandé)",
       "hint": "Collez-le dans EVE comme plan de compétences depuis le presse-papiers. Un niveau par ligne, prérequis d'abord."
+    },
+    "saveToEve": {
+      "button": "Enregistrer dans EVE",
+      "withOptional": "Inclure les objets optionnels",
+      "done": "Enregistré sous « {{name}} » dans les fittings de {{character}}.",
+      "granted": "Autorisation accordée : vous pouvez enregistrer des fits dans EVE.",
+      "grantHint": "EVE vous demandera d'autoriser canIfly à enregistrer des fittings pour votre personnage."
     }
   },
   "apiErrors": {

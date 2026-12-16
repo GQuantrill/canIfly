@@ -20,6 +20,7 @@ import { LabelInput } from '../components/LabelInput';
 import { FittingRing } from '../components/FittingRing';
 import { FitStats } from '../components/FitStats';
 import { Panel } from '../components/Panel';
+import { SaveToEve } from '../components/SaveToEve';
 import { FoldButton } from '../components/FoldButton';
 import { usePanel } from '../lib/panels';
 
@@ -362,11 +363,14 @@ export function FitPage() {
             <CharacterDots characters={badgesFor(account.data, f.id)} onPick={(id) => { setError(null); switchCharacter(id).catch((err) => setError(errorCode(err))); }} />
           )}
         </div>
-        {canManage && mode === 'view' && (
+        {mode === 'view' && (
           <div className="row fit-title-actions">
-            <button className="btn" onClick={() => { setName(f.name); setRole(f.role ?? ''); setMode('rename'); }}>{t('common.edit')}</button>
-            <button className="btn" onClick={() => setMode('replace')}>{t('fit.replace')}</button>
-            <ConfirmButton label={t('fit.delete')} confirmLabel={t('fit.confirmDelete')} onConfirm={remove} />
+            <SaveToEve fitId={f.id} hasOptional={f.optional.items.length > 0} granted={params.get('granted') === '1'} />
+            {canManage && <>
+              <button className="btn" onClick={() => { setName(f.name); setRole(f.role ?? ''); setMode('rename'); }}>{t('common.edit')}</button>
+              <button className="btn" onClick={() => setMode('replace')}>{t('fit.replace')}</button>
+              <ConfirmButton label={t('fit.delete')} confirmLabel={t('fit.confirmDelete')} onConfirm={remove} />
+            </>}
           </div>
         )}
       </div>
