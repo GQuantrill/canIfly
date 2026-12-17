@@ -327,6 +327,14 @@ export const MIGRATIONS: { id: number; name: string; sql: string }[] = [
       ALTER TABLE fits ADD COLUMN optional_eft TEXT NOT NULL DEFAULT '';
     `,
   },
+  {
+    id: 13,
+    name: 'fit versions',
+    // v1 when a fit is created; every manager change to it adds one. Shown
+    // with the fit and put in the name of an EFT copy or a fitting saved to
+    // EVE, so pilots can tell an old copy from the current fit.
+    sql: `ALTER TABLE fits ADD COLUMN version INTEGER NOT NULL DEFAULT 1;`,
+  },
 ];
 
 const LOCK_KEY = 0x63_61_6e_31; // "can1"

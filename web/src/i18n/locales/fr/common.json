@@ -19,7 +19,8 @@
     "blocked": "Ce personnage a été bloqué sur ce site.",
     "esi_unavailable": "Les serveurs d'EVE n'ont pas répondu. Réessayez dans une minute.",
     "sso_failed": "La connexion EVE n'a pas abouti. Veuillez réessayer.",
-    "too_many_characters": "Ce compte a déjà le nombre maximal de personnages."
+    "too_many_characters": "Ce compte a déjà le nombre maximal de personnages.",
+    "esi_rejected": "EVE a refusé le fitting (votre liste de fittings est peut-être pleine)."
   },
   "doctrines": {
     "title": "Doctrines",
@@ -29,7 +30,11 @@
     "create": "Créer la doctrine",
     "fitCount": "Fittings : {{count}}",
     "corp": "Corporation",
-    "alliance": "Alliance"
+    "alliance": "Alliance",
+    "search": "Rechercher doctrines, vaisseaux, classes, rôles",
+    "noMatches": "Aucune doctrine ne correspond à votre recherche.",
+    "showFits": "Afficher les fits de {{name}}",
+    "canFlyCount": "Pilotable : {{flyable}} sur {{total}}"
   },
   "admin": {
     "title": "Admin",
@@ -178,9 +183,11 @@
     "section": {
       "fitting": "Fitting",
       "skills": "Compétences",
-      "items": "Objets et EFT",
+      "items": "Objets",
       "fittingSummary": "{{dps}} DPS · {{ehp}} PV eff.",
-      "itemsSummary": "Objets : {{count}}"
+      "itemsSummary": "Objets : {{count}}",
+      "eft": "Exporter",
+      "missing": "Compétences manquantes"
     },
     "optional": {
       "title": "Objets optionnels",
@@ -189,7 +196,34 @@
       "note": "Les objets optionnels ne comptent pas dans les compétences de ce fit.",
       "edit": "Modifier les objets optionnels"
     },
-    "copyWithOptional": "Copier avec les objets optionnels"
+    "copyWithOptional": "Copier avec les objets optionnels",
+    "itemGroup": {
+      "high": "Emplacements hauts",
+      "mid": "Emplacements moyens",
+      "low": "Emplacements bas",
+      "rig": "Rigs",
+      "subsystem": "Sous-systèmes",
+      "module": "Modules",
+      "charge": "Munitions",
+      "drone": "Drones",
+      "fighter": "Chasseurs",
+      "implant": "Implants et boosters",
+      "cargo": "Soute"
+    },
+    "nothingMissing": "Vous avez toutes les compétences de ce fit, aussi aux niveaux recommandés.",
+    "plan": {
+      "copyMin": "Copier le plan (minimum)",
+      "copyRecommended": "Copier le plan (recommandé)",
+      "hint": "Collez-le dans EVE comme plan de compétences depuis le presse-papiers. Un niveau par ligne, prérequis d'abord."
+    },
+    "saveToEve": {
+      "button": "Enregistrer dans le client EVE",
+      "withOptional": "Inclure les objets optionnels",
+      "done": "Enregistré sous « {{name}} » dans les fittings de {{character}}.",
+      "granted": "Autorisation accordée : vous pouvez enregistrer des fits dans EVE.",
+      "grantHint": "EVE vous demandera d'autoriser canIfly à enregistrer des fittings pour votre personnage.",
+      "grantFailed": "EVE n'a pas autorisé canIfly à enregistrer des fittings. Si vous l'avez accepté, l'application EVE de ce site ne le permet peut-être pas encore."
+    }
   },
   "apiErrors": {
     "scope_missing": "canIfly n'a pas l'autorisation de lire vos compétences. Déconnectez-vous puis reconnectez-vous pour l'accorder.",

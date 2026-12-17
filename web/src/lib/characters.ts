@@ -16,3 +16,16 @@ export function badgesFor(check: CheckResponse | null | undefined, fitId: number
     characterId: c.characterId, name: c.name, active: c.active, error: c.error, badge: c.fits[fitId] ?? null,
   }));
 }
+
+/**
+ * Whether any character on the account can fly the fit: true / false, or
+ * null when no character's skills could be read. Without per-character
+ * results (one character), the active character's badge decides.
+ */
+export function anyCanFly(check: CheckResponse | null | undefined, fitId: number): boolean | null {
+  if (!check) return null;
+  const read = check.characters.filter((c) => !c.error);
+  if (read.length > 0) return read.some((c) => c.fits[fitId]?.status === 'can_fly');
+  if (check.characters.length > 0 || check.error) return null;
+  return check.fits[fitId]?.status === 'can_fly';
+}

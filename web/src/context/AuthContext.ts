@@ -12,6 +12,8 @@ export interface AuthUser {
   /** Orgs whose doctrines this pilot manages. */
   managedOrgs: Org[];
   scopes: string[] | null;
+  /** Whether this install can save fits to EVE. */
+  canSaveFittings?: boolean;
   /** Every character on the account, the active one first. */
   characters: AccountCharacter[];
 }

@@ -10,12 +10,15 @@ import { getInstalledSde } from '../services/sde/update.js';
 import { EftError, MAX_EFT_CHARS } from '../services/fits/eft.js';
 import { FitError, resolveEft, resolveOptional, MAX_OPTIONAL_CHARS, type OptionalItems, type ResolvedFit } from '../services/fits/resolve.js';
 import { getPilotSkills, EsiError, type PilotSkills } from '../services/pilotSkills.js';
-import { checkFits, checkFitsFor, skillLabels, skillNames } from '../services/fitCheck.js';
+import { checkFits, checkFitsFor, skillLabels, skillNames, skillPlanFor } from '../services/fitCheck.js';
 import { allSkillsAtFive, fitContents, fitStats, missingByType, type ModuleState, type StatsOptions } from '../services/fits/stats.js';
 import { orgNames } from '../services/orgNames.js';
 import { esiLimiter } from '../middleware/rateLimits.js';
-import { EsiBackoffError } from '../utils/esi.js';
-import { ScopeMissingError, TokenInvalidError } from '../utils/eveToken.js';
+import { EsiBackoffError, ESI_BASE, esiFetch } from '../utils/esi.js';
+import { config } from '../config.js';
+import { SCOPE } from '../utils/scopes.js';
+import { toEsiFitting, versionedName } from '../services/fits/eveFitting.js';
+import { getValidToken, ScopeMissingError, TokenInvalidError } from '../utils/eveToken.js';
 import { createLogger } from '../utils/logger.js';
 
 const log = createLogger('doctrines');
@@ -145,12 +148,14 @@ doctrinesRouter.get('/', async (_req, res) => {
   const { rows } = await db.query(
     `SELECT d.id, d.org_kind AS "orgKind", d.org_id::float8 AS "orgId", d.name, d.description, d.category, d.updated_at AS "updatedAt",
             COALESCE(json_agg(json_build_object('id', f.id, 'name', f.name, 'role', f.role, 'shipTypeId', f.ship_type_id,
-                     'shipName', COALESCE(t.name, '#' || f.ship_type_id)) ORDER BY f.role NULLS LAST, f.name)
+                     'shipName', COALESCE(t.name, '#' || f.ship_type_id), 'shipGroup', COALESCE(g.name, ''))
+                     ORDER BY f.role NULLS LAST, f.name)
                      FILTER (WHERE f.id IS NOT NULL), '[]') AS fits
        FROM doctrines d
        JOIN unnest($1::text[], $2::bigint[]) AS o(kind, id) ON o.kind = d.org_kind AND o.id = d.org_id
        LEFT JOIN fits f ON f.doctrine_id = d.id
        LEFT JOIN sde_types t ON t.id = f.ship_type_id
+       LEFT JOIN sde_groups g ON g.id = t.group_id
       GROUP BY d.id ORDER BY d.category NULLS LAST, d.name`,
     [kinds, ids],
   );
@@ -401,6 +406,7 @@ doctrinesRouter.put('/fits/:fitId(\\d+)', async (req, res) => {
       Object.assign(detail, { eftReplaced: true, ship: r.ship.name, changes: levelChanges(before, after) });
     }
     if (Object.keys(detail).length > 0) {
+      await tx.query(`UPDATE fits SET version = version + 1 WHERE id = $1`, [f.fitId]);
       await recordHistory(tx, {
         orgKind: f.d.orgKind, orgId: f.d.orgId, doctrineId: f.d.id, fitId: f.fitId,
         userId: writer(ctxOf(res), f.d.orgKind, f.d.orgId), action: 'fit.update', detail: { fit: name ?? cur[0].name, ...detail },
@@ -441,7 +447,10 @@ doctrinesRouter.put('/fits/:fitId(\\d+)/skills', async (req, res) => {
       res.status(400).json({ error: 'bad_request' });
       return;
     }
-    changes.set(s.skillId, { min: s.min as number, recommended: (s.recommended as number | null | undefined) ?? null });
+    // A recommended level no higher than the minimum adds nothing: stored as none
+    // (lower is still refused below).
+    const rec = (s.recommended as number | null | undefined) ?? null;
+    changes.set(s.skillId, { min: s.min as number, recommended: rec !== null && rec === s.min ? null : rec });
   }
   // Only real skills can be added.
   const { rows: known } = await db.query<{ type_id: number }>(
@@ -463,7 +472,7 @@ doctrinesRouter.put('/fits/:fitId(\\d+)/skills', async (req, res) => {
     const diff = levelChanges(before, after);
     if (diff.length === 0) return null;
     await writeLevels(tx, f.fitId, after);
-    const { rows: fr } = await tx.query<{ name: string }>(`UPDATE fits SET updated_at = NOW() WHERE id = $1 RETURNING name`, [f.fitId]);
+    const { rows: fr } = await tx.query<{ name: string }>(`UPDATE fits SET updated_at = NOW(), version = version + 1 WHERE id = $1 RETURNING name`, [f.fitId]);
     await recordHistory(tx, {
       orgKind: f.d.orgKind, orgId: f.d.orgId, doctrineId: f.d.id, fitId: f.fitId,
       userId: writer(ctxOf(res), f.d.orgKind, f.d.orgId), action: 'fit.levels', detail: { fit: fr[0].name, changes: diff },
@@ -639,6 +648,42 @@ doctrinesRouter.get('/check', esiLimiter, async (req, res) => {
   });
 });
 
+// POST /api/doctrines/fits/:fitId/save-to-eve { optional?: boolean } -> the fit
+// saved to the ACTIVE character's in-game fittings (EVE_SAVE_FITTINGS only).
+// Needs the character to have granted esi-fittings.write_fittings: else 409
+// scope_missing, and the page sends them to /auth/grant-fittings.
+doctrinesRouter.post('/fits/:fitId(\\d+)/save-to-eve', esiLimiter, async (req, res) => {
+  if (!config.saveFittings) { res.status(404).json({ error: 'not_found' }); return; }
+  const f = await fitForRead(req, res);
+  if (!f) return;
+  const c = ctxOf(res);
+  const detail = await getFitDetail(f.fitId);
+  if (!detail) { res.status(404).json({ error: 'not_found' }); return; }
+  const fitting = toEsiFitting({ name: versionedName(detail.name, detail.version), shipTypeId: detail.ship.typeId, layout: detail.layout, items: detail.items },
+    f.d.name, req.body?.optional === true ? detail.optional.items : []);
+  try {
+    const token = await getValidToken(c.userId, [SCOPE.writeFittings]);
+    const r = await esiFetch(`${ESI_BASE}/latest/characters/${c.pilot.characterId}/fittings/`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(fitting),
+    });
+    if (r.status === 401 || r.status === 403) { res.status(409).json({ error: 'relogin_needed' }); return; }
+    if (!r.ok) {
+      // ESI refuses a fitting it can't take (a full fittings list, items the ship
+      // can't hold): say so rather than pretend it saved.
+      log.warn(`save to EVE refused: HTTP ${r.status}`, (await r.text().catch(() => '')).slice(0, 300));
+      res.status(502).json({ error: 'esi_rejected' });
+      return;
+    }
+    res.json({ saved: true, name: fitting.name, characterName: c.characters[0].name });
+  } catch (err) {
+    const failure = skillsFailure(err);
+    if (failure.retryAfter !== undefined) res.set('Retry-After', String(failure.retryAfter));
+    res.status(failure.status).json(failure.body);
+  }
+});
+
 // GET /api/doctrines/fits/:fitId/check -> full check with named gaps for the
 // active character (every character's badge: GET /check?fit=<id>)
 doctrinesRouter.get('/fits/:fitId(\\d+)/check', esiLimiter, async (req, res) => {
@@ -647,13 +692,20 @@ doctrinesRouter.get('/fits/:fitId(\\d+)/check', esiLimiter, async (req, res) => 
   const pilot = await activeSkillsOr(res);
   if (!pilot) return;
   const ch = (await checkFits([f.fitId], pilot)).get(f.fitId)!;
-  const labels = await skillLabels([...ch.missingMin, ...ch.missingRecommended].map((g) => g.skillId));
+  const [labels, planMin, planRecommended] = await Promise.all([
+    skillLabels([...ch.missingMin, ...ch.missingRecommended].map((g) => g.skillId)),
+    skillPlanFor(ch.missingMin, pilot),
+    skillPlanFor(ch.missingRecommended, pilot),
+  ]);
   const named = <T extends { skillId: number }>(gs: T[]) => gs.map((g) => ({
     ...g, name: labels.get(g.skillId)?.name ?? `#${g.skillId}`, group: labels.get(g.skillId)?.group ?? '' }));
   res.json({
     ...ch,
     missingMin: named(ch.missingMin),
     missingRecommended: named(ch.missingRecommended),
+    // EVE's skill plan import: one "<Skill name> <level>" line per level.
+    planMin,
+    planRecommended,
     hasQueueScope: pilot.hasQueueScope,
     fetchedAt: new Date(pilot.fetchedAt).toISOString(),
   });

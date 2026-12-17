@@ -19,7 +19,8 @@
     "blocked": "Dieser Charakter wurde für diese Seite gesperrt.",
     "esi_unavailable": "Die EVE-Server haben nicht geantwortet. Bitte versuche es in einer Minute erneut.",
     "sso_failed": "Die EVE-Anmeldung wurde nicht abgeschlossen. Bitte versuche es erneut.",
-    "too_many_characters": "Dieses Konto hat bereits die maximale Zahl an Charakteren."
+    "too_many_characters": "Dieses Konto hat bereits die maximale Zahl an Charakteren.",
+    "esi_rejected": "EVE hat das Fitting abgelehnt (deine Fitting-Liste ist vielleicht voll)."
   },
   "doctrines": {
     "title": "Doktrinen",
@@ -29,7 +30,11 @@
     "create": "Doktrin erstellen",
     "fitCount": "Fittings: {{count}}",
     "corp": "Corporation",
-    "alliance": "Allianz"
+    "alliance": "Allianz",
+    "search": "Doktrinen, Schiffe, Klassen, Rollen suchen",
+    "noMatches": "Keine Doktrin passt zu deiner Suche.",
+    "showFits": "Fits von {{name}} anzeigen",
+    "canFlyCount": "Fliegbar: {{flyable}} von {{total}}"
   },
   "admin": {
     "title": "Admin",
@@ -178,9 +183,11 @@
     "section": {
       "fitting": "Fitting",
       "skills": "Skills",
-      "items": "Gegenstände und EFT",
+      "items": "Gegenstände",
       "fittingSummary": "{{dps}} DPS · {{ehp}} EHP",
-      "itemsSummary": "Gegenstände: {{count}}"
+      "itemsSummary": "Gegenstände: {{count}}",
+      "eft": "Export",
+      "missing": "Fehlende Skills"
     },
     "optional": {
       "title": "Optionale Gegenstände",
@@ -189,7 +196,34 @@
       "note": "Optionale Gegenstände zählen nicht zu den Skills dieses Fits.",
       "edit": "Optionale Gegenstände bearbeiten"
     },
-    "copyWithOptional": "Mit optionalen Gegenständen kopieren"
+    "copyWithOptional": "Mit optionalen Gegenständen kopieren",
+    "itemGroup": {
+      "high": "High-Slots",
+      "mid": "Mid-Slots",
+      "low": "Low-Slots",
+      "rig": "Rigs",
+      "subsystem": "Subsysteme",
+      "module": "Module",
+      "charge": "Munition",
+      "drone": "Drohnen",
+      "fighter": "Jäger",
+      "implant": "Implantate und Booster",
+      "cargo": "Fracht"
+    },
+    "nothingMissing": "Du hast alle Skills für diesen Fit, auch auf den empfohlenen Stufen.",
+    "plan": {
+      "copyMin": "Skillplan kopieren (Minimum)",
+      "copyRecommended": "Skillplan kopieren (empfohlen)",
+      "hint": "In EVE als Skillplan aus der Zwischenablage einfügen. Jede Stufe ist eine Zeile, Voraussetzungen zuerst."
+    },
+    "saveToEve": {
+      "button": "Im EVE-Client speichern",
+      "withOptional": "Optionale Gegenstände einschließen",
+      "done": "Als „{{name}}“ in den Fittings von {{character}} gespeichert.",
+      "granted": "Berechtigung erteilt: du kannst Fits jetzt in EVE speichern.",
+      "grantHint": "EVE fragt, ob canIfly Fittings für deinen Charakter speichern darf.",
+      "grantFailed": "EVE hat canIfly keine Berechtigung zum Speichern von Fittings gegeben. Wenn du zugestimmt hast, unterstützt die EVE-Anwendung dieser Seite es vielleicht noch nicht."
+    }
   },
   "apiErrors": {
     "scope_missing": "canIfly darf deine Skills nicht lesen. Melde dich ab und wieder an, um es zu erlauben.",

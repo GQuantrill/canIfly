@@ -19,7 +19,8 @@
     "blocked": "Dit character is geblokkeerd op deze site.",
     "esi_unavailable": "De EVE-servers gaven geen antwoord. Probeer het over een minuut opnieuw.",
     "sso_failed": "De EVE-login is niet voltooid. Probeer het opnieuw.",
-    "too_many_characters": "Dit account heeft al het maximale aantal personages."
+    "too_many_characters": "Dit account heeft al het maximale aantal personages.",
+    "esi_rejected": "EVE weigerde de fitting (je fittinglijst is misschien vol)."
   },
   "doctrines": {
     "title": "Doctrines",
@@ -29,7 +30,11 @@
     "create": "Doctrine aanmaken",
     "fitCount": "Fits: {{count}}",
     "corp": "Corporation",
-    "alliance": "Alliance"
+    "alliance": "Alliance",
+    "search": "Zoek doctrines, schepen, klassen, rollen",
+    "noMatches": "Geen doctrines gevonden voor je zoekopdracht.",
+    "showFits": "Toon de fits van {{name}}",
+    "canFlyCount": "Kan {{flyable}} van {{total}} vliegen"
   },
   "admin": {
     "title": "Beheer",
@@ -178,9 +183,11 @@
     "section": {
       "fitting": "Fitting",
       "skills": "Skills",
-      "items": "Items en EFT",
+      "items": "Items",
       "fittingSummary": "{{dps}} DPS · {{ehp}} EHP",
-      "itemsSummary": "Items: {{count}}"
+      "itemsSummary": "Items: {{count}}",
+      "eft": "Exporteren",
+      "missing": "Ontbrekende skills"
     },
     "optional": {
       "title": "Optionele items",
@@ -189,7 +196,34 @@
       "note": "Optionele items tellen niet mee voor de skills van deze fit.",
       "edit": "Optionele items bewerken"
     },
-    "copyWithOptional": "Kopiëren met optionele items"
+    "copyWithOptional": "Kopiëren met optionele items",
+    "itemGroup": {
+      "high": "High slots",
+      "mid": "Mid slots",
+      "low": "Low slots",
+      "rig": "Rigs",
+      "subsystem": "Subsystemen",
+      "module": "Modules",
+      "charge": "Munitie",
+      "drone": "Drones",
+      "fighter": "Fighters",
+      "implant": "Implantaten en boosters",
+      "cargo": "Vracht"
+    },
+    "nothingMissing": "Je hebt alle skills voor deze fit, ook op de aanbevolen niveaus.",
+    "plan": {
+      "copyMin": "Skillplan kopiëren (minimum)",
+      "copyRecommended": "Skillplan kopiëren (aanbevolen)",
+      "hint": "Plak het in EVE als skillplan vanaf het klembord. Elk niveau is een regel, vereisten eerst."
+    },
+    "saveToEve": {
+      "button": "Opslaan in EVE-client",
+      "withOptional": "Optionele items meenemen",
+      "done": "Opgeslagen als \"{{name}}\" in de fittings van {{character}}.",
+      "granted": "Toestemming gegeven: je kunt fits nu in EVE opslaan.",
+      "grantHint": "EVE vraagt of canIfly fittings voor je personage mag opslaan.",
+      "grantFailed": "EVE gaf canIfly geen toestemming om fittings op te slaan. Als je het toestond, ondersteunt de EVE-applicatie van deze site het misschien nog niet."
+    }
   },
   "apiErrors": {
     "scope_missing": "canIfly heeft geen toestemming om je skills te lezen. Log uit en weer in om die te geven.",

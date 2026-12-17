@@ -19,7 +19,8 @@
     "blocked": "このキャラクターはこのサイトでブロックされています。",
     "esi_unavailable": "EVE のサーバーが応答しませんでした。1 分後にもう一度お試しください。",
     "sso_failed": "EVE のログインが完了しませんでした。もう一度お試しください。",
-    "too_many_characters": "このアカウントのキャラクター数は上限に達しています。"
+    "too_many_characters": "このアカウントのキャラクター数は上限に達しています。",
+    "esi_rejected": "EVE がフィッティングを拒否しました（フィッティング一覧が満杯かもしれません）。"
   },
   "doctrines": {
     "title": "ドクトリン",
@@ -29,7 +30,11 @@
     "create": "ドクトリンを作成",
     "fitCount": "フィッティング: {{count}}",
     "corp": "コーポレーション",
-    "alliance": "アライアンス"
+    "alliance": "アライアンス",
+    "search": "ドクトリン、艦船、艦種、ロールを検索",
+    "noMatches": "検索に一致するドクトリンはありません。",
+    "showFits": "{{name}} のフィットを表示",
+    "canFlyCount": "搭乗可能 {{flyable}} / {{total}}"
   },
   "admin": {
     "title": "管理",
@@ -178,9 +183,11 @@
     "section": {
       "fitting": "フィッティング",
       "skills": "スキル",
-      "items": "アイテムと EFT",
+      "items": "アイテム",
       "fittingSummary": "{{dps}} DPS · {{ehp}} 有効 HP",
-      "itemsSummary": "アイテム: {{count}}"
+      "itemsSummary": "アイテム: {{count}}",
+      "eft": "エクスポート",
+      "missing": "不足スキル"
     },
     "optional": {
       "title": "任意アイテム",
@@ -189,7 +196,34 @@
       "note": "任意アイテムはこのフィットのスキル要件に含まれません。",
       "edit": "任意アイテムを編集"
     },
-    "copyWithOptional": "任意アイテム込みでコピー"
+    "copyWithOptional": "任意アイテム込みでコピー",
+    "itemGroup": {
+      "high": "ハイスロット",
+      "mid": "ミッドスロット",
+      "low": "ロースロット",
+      "rig": "リグ",
+      "subsystem": "サブシステム",
+      "module": "モジュール",
+      "charge": "弾薬",
+      "drone": "ドローン",
+      "fighter": "艦載戦闘機",
+      "implant": "インプラントとブースター",
+      "cargo": "カーゴ"
+    },
+    "nothingMissing": "このフィットに必要なスキルは推奨レベルまですべて習得済みです。",
+    "plan": {
+      "copyMin": "スキルプランをコピー（最低）",
+      "copyRecommended": "スキルプランをコピー（推奨）",
+      "hint": "EVE でクリップボードからスキルプランとしてインポートしてください。レベルごとに 1 行、前提スキルが先です。"
+    },
+    "saveToEve": {
+      "button": "EVE クライアントに保存",
+      "withOptional": "任意アイテムを含める",
+      "done": "{{character}} のフィッティングに「{{name}}」として保存しました。",
+      "granted": "許可されました：フィットを EVE に保存できます。",
+      "grantHint": "EVE で canIfly にキャラクターのフィッティング保存を許可するよう求められます。",
+      "grantFailed": "EVE は canIfly にフィッティング保存の許可を与えませんでした。許可した場合は、このサイトの EVE アプリケーションがまだ対応していない可能性があります。"
+    }
   },
   "apiErrors": {
     "scope_missing": "canIfly にスキルを読む権限がありません。ログアウトして再度ログインし、許可してください。",

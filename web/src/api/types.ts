@@ -5,7 +5,11 @@ export type FitStatus = 'can_fly' | 'min_only' | 'missing';
 
 export interface OrgInfo { kind: OrgKind; id: number; name: string | null; canManage: boolean }
 
-export interface FitSummary { id: number; name: string; role: string | null; shipTypeId: number; shipName: string }
+export interface FitSummary {
+  id: number; name: string; role: string | null; shipTypeId: number; shipName: string;
+  /** The ship's class (Heavy Assault Cruiser...), '' if unknown. Only in the doctrine list. */
+  shipGroup?: string;
+}
 
 export interface DoctrineSummary {
   id: number;
@@ -61,6 +65,8 @@ export interface FitDetail {
   /** Slot layout for the fitting view; null without SDE slot data. */
   layout: FitLayout | null;
   skills: SkillLevel[];
+  /** 1 at creation, +1 for every manager change. */
+  version: number;
   updatedAt: string;
   /** Items the fit may also carry; their skills don't count. */
   optional: { eft: string; items: FitItem[] };
@@ -113,9 +119,14 @@ export interface Gap {
 export interface FitCheck extends FitBadge {
   missingMin: Gap[];
   missingRecommended: Gap[];
+  /** The gaps as an EVE skill plan: a step per level, prerequisites first. */
+  planMin: PlanStep[];
+  planRecommended: PlanStep[];
   hasQueueScope: boolean;
   fetchedAt: string;
 }
+
+export interface PlanStep { skillId: number; level: number; name: string }
 
 /** One character's result: badge null with an error code when its skills couldn't be read. */
 export interface CharacterBadge { characterId: number; name: string; active: boolean; error: string | null; badge: FitBadge | null }

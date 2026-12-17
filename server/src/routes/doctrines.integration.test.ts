@@ -86,7 +86,7 @@ describe.skipIf(!dbReady)('doctrine routes (integration)', () => {
 
     const list = await as(member).get('/api/doctrines');
     expect(list.body.doctrines.map((d: { name: string }) => d.name)).toEqual(['Alliance Rifters', 'Corp Rifters']);
-    expect(list.body.doctrines[1].fits).toEqual([{ id: expect.any(Number), name: 'Fleet Rifter', role: null, shipTypeId: 587, shipName: 'Rifter' }]);
+    expect(list.body.doctrines[1].fits).toEqual([{ id: expect.any(Number), name: 'Fleet Rifter', role: null, shipTypeId: 587, shipName: 'Rifter', shipGroup: 'Frigate' }]);
     expect(list.body.orgs.every((o: { canManage: boolean }) => !o.canManage)).toBe(true);
     expect(list.body.orgs.map((o: { name: string }) => o.name).sort()).toEqual([`Org ${CORP}`, `Org ${ALLIANCE}`]);
 
@@ -190,9 +190,28 @@ describe.skipIf(!dbReady)('doctrine routes (integration)', () => {
     expect(by['Small Projectile Turret']).toMatchObject({ required: 2, min: 4, recommended: 5 });
     expect(by.Cybernetics).toMatchObject({ required: 0, min: 0, recommended: 3 });
 
+    // A recommended level equal to the minimum (V and V) is stored as none.
+    const five = await put([{ skillId: 3301, min: 5, recommended: 5 }]);
+    expect(five.body.skills.find((s: { name: string }) => s.name === 'Small Projectile Turret')).toMatchObject({ min: 5, recommended: null });
+
     // Removing the hand-added skill.
     const removed = await put([{ skillId: 3411, min: 0, recommended: null }]);
     expect(removed.body.skills.some((s: { name: string }) => s.name === 'Cybernetics')).toBe(false);
+  });
+
+  it('starts fits at v1 and adds one for every change, not for an unchanged save', async () => {
+    const doc = await makeDoctrine();
+    const fit = await makeFit(doc);
+    const version = async () => (await as(manager).get(`/api/doctrines/fits/${fit}`)).body.version;
+    expect(await version()).toBe(1);
+    await as(manager).put(`/api/doctrines/fits/${fit}`).send({ name: 'Renamed' });
+    expect(await version()).toBe(2);
+    await as(manager).put(`/api/doctrines/fits/${fit}`).send({ name: 'Renamed' });
+    expect(await version()).toBe(2);
+    await as(manager).put(`/api/doctrines/fits/${fit}/skills`).send({ skills: [{ skillId: 3301, min: 4 }] });
+    expect(await version()).toBe(3);
+    await as(manager).put(`/api/doctrines/fits/${fit}`).send({ role: 'DPS', optional: 'Hail S x100' });
+    expect(await version()).toBe(4);
   });
 
   it('re-computes on a new EFT and keeps the manager\'s levels', async () => {

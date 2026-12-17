@@ -3,6 +3,8 @@
 export const SCOPE = {
   skills:     'esi-skills.read_skills.v1',
   skillQueue: 'esi-skills.read_skillqueue.v1',
+  /** Only with EVE_SAVE_FITTINGS, and only for pilots who asked for it. */
+  writeFittings: 'esi-fittings.write_fittings.v1',
 } as const;
 
 export const LOGIN_SCOPES: readonly string[] = [SCOPE.skills, SCOPE.skillQueue];

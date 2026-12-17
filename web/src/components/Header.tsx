@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth, type AuthUser } from '../context/AuthContext';
-import { api, apiUrl } from '../api/client';
+import { api } from '../api/client';
 import { portrait, switchCharacter } from '../lib/characters';
 import { ConfirmButton } from './ConfirmButton';
 import { ApiMessage } from './ApiMessage';
 import { errorCode } from '../lib/useApi';
 import { ssoErrorKey } from '../lib/sso';
+import { signInUrl } from '../lib/fittings';
 import { ensureLanguage, LANGUAGE_NAMES, SUPPORTED_LANGUAGES } from '../i18n';
 
 export function LanguagePicker() {
@@ -67,7 +68,7 @@ function CharacterMenu({ user }: { user: AuthUser }) {
                 <>
                   {c.linked
                     ? <button className="btn" disabled={busy} onClick={() => run(switchCharacter(c.characterId))}>{t('characters.switch')}</button>
-                    : <a className="btn" href={apiUrl('/auth/add-character')} title={t('characters.unlinkedHint')}>{t('characters.signInAgain')}</a>}
+                    : <a className="btn" href={signInUrl('/auth/add-character')} title={t('characters.unlinkedHint')}>{t('characters.signInAgain')}</a>}
                   <ConfirmButton label={t('characters.remove')} confirmLabel={t('characters.confirmRemove')} onConfirm={() => remove(c.characterId)} />
                 </>
               )}
@@ -75,7 +76,7 @@ function CharacterMenu({ user }: { user: AuthUser }) {
           ))}
         </ul>
         <ApiMessage code={error} />
-        <a className="btn" href={apiUrl('/auth/add-character')}>{t('characters.add')}</a>
+        <a className="btn" href={signInUrl('/auth/add-character')}>{t('characters.add')}</a>
         <p className="muted small">{t('characters.hint')}</p>
       </div>
     </details>

@@ -19,7 +19,8 @@
     "blocked": "이 캐릭터는 이 사이트에서 차단되었습니다.",
     "esi_unavailable": "EVE 서버가 응답하지 않았습니다. 1분 후에 다시 시도하세요.",
     "sso_failed": "EVE 로그인이 완료되지 않았습니다. 다시 시도하세요.",
-    "too_many_characters": "이 계정은 이미 최대 캐릭터 수에 도달했습니다."
+    "too_many_characters": "이 계정은 이미 최대 캐릭터 수에 도달했습니다.",
+    "esi_rejected": "EVE가 피팅을 거부했습니다(피팅 목록이 가득 찼을 수 있습니다)."
   },
   "doctrines": {
     "title": "독트린",
@@ -29,7 +30,11 @@
     "create": "독트린 만들기",
     "fitCount": "피팅: {{count}}",
     "corp": "코퍼레이션",
-    "alliance": "얼라이언스"
+    "alliance": "얼라이언스",
+    "search": "독트린, 함선, 함급, 역할 검색",
+    "noMatches": "검색과 일치하는 독트린이 없습니다.",
+    "showFits": "{{name}}의 피팅 보기",
+    "canFlyCount": "탑승 가능 {{flyable}} / {{total}}"
   },
   "admin": {
     "title": "관리",
@@ -178,9 +183,11 @@
     "section": {
       "fitting": "피팅",
       "skills": "스킬",
-      "items": "아이템 및 EFT",
+      "items": "아이템",
       "fittingSummary": "{{dps}} DPS · {{ehp}} 유효 HP",
-      "itemsSummary": "아이템: {{count}}"
+      "itemsSummary": "아이템: {{count}}",
+      "eft": "내보내기",
+      "missing": "부족한 스킬"
     },
     "optional": {
       "title": "선택 아이템",
@@ -189,7 +196,34 @@
       "note": "선택 아이템은 이 피팅의 스킬 요구에 포함되지 않습니다.",
       "edit": "선택 아이템 편집"
     },
-    "copyWithOptional": "선택 아이템 포함 복사"
+    "copyWithOptional": "선택 아이템 포함 복사",
+    "itemGroup": {
+      "high": "상단 슬롯",
+      "mid": "중단 슬롯",
+      "low": "하단 슬롯",
+      "rig": "리그",
+      "subsystem": "서브시스템",
+      "module": "모듈",
+      "charge": "탄약",
+      "drone": "드론",
+      "fighter": "전투기",
+      "implant": "임플란트 및 부스터",
+      "cargo": "화물"
+    },
+    "nothingMissing": "이 피팅에 필요한 모든 스킬을 권장 레벨까지 갖추었습니다.",
+    "plan": {
+      "copyMin": "스킬 플랜 복사 (최소)",
+      "copyRecommended": "스킬 플랜 복사 (권장)",
+      "hint": "EVE에서 클립보드의 스킬 플랜으로 가져오세요. 레벨마다 한 줄이며 선행 스킬이 먼저입니다."
+    },
+    "saveToEve": {
+      "button": "EVE 클라이언트에 저장",
+      "withOptional": "선택 아이템 포함",
+      "done": "{{character}}의 피팅에 \"{{name}}\"(으)로 저장했습니다.",
+      "granted": "권한 허용됨: 이제 피팅을 EVE에 저장할 수 있습니다.",
+      "grantHint": "EVE에서 canIfly가 캐릭터의 피팅을 저장하도록 허용할지 묻습니다.",
+      "grantFailed": "EVE가 canIfly에 피팅 저장 권한을 주지 않았습니다. 허용했다면 이 사이트의 EVE 애플리케이션이 아직 지원하지 않을 수 있습니다."
+    }
   },
   "apiErrors": {
     "scope_missing": "canIfly에 스킬 읽기 권한이 없습니다. 로그아웃 후 다시 로그인해 권한을 허용하세요.",

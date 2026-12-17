@@ -19,7 +19,8 @@
     "blocked": "This character has been blocked from this site.",
     "esi_unavailable": "EVE's servers didn't answer. Please try again in a minute.",
     "sso_failed": "The EVE login didn't complete. Please try again.",
-    "too_many_characters": "This account already has the most characters allowed."
+    "too_many_characters": "This account already has the most characters allowed.",
+    "esi_rejected": "EVE refused the fitting (your fittings list may be full)."
   },
   "doctrines": {
     "title": "Doctrines",
@@ -29,7 +30,11 @@
     "create": "Create doctrine",
     "fitCount": "Fits: {{count}}",
     "corp": "Corporation",
-    "alliance": "Alliance"
+    "alliance": "Alliance",
+    "search": "Search doctrines, ships, classes, roles",
+    "noMatches": "No doctrines match your search.",
+    "showFits": "Show the fits of {{name}}",
+    "canFlyCount": "Can fly {{flyable}} of {{total}}"
   },
   "admin": {
     "title": "Admin",
@@ -178,9 +183,11 @@
     "section": {
       "fitting": "Fitting",
       "skills": "Skills",
-      "items": "Items and EFT",
+      "items": "Items",
       "fittingSummary": "{{dps}} DPS · {{ehp}} EHP",
-      "itemsSummary": "Items: {{count}}"
+      "itemsSummary": "Items: {{count}}",
+      "eft": "Export",
+      "missing": "Missing skills"
     },
     "optional": {
       "title": "Optional items",
@@ -189,7 +196,34 @@
       "note": "Optional items don't count towards the skills for this fit.",
       "edit": "Edit optional items"
     },
-    "copyWithOptional": "Copy with optional items"
+    "copyWithOptional": "Copy with optional items",
+    "itemGroup": {
+      "high": "High slots",
+      "mid": "Mid slots",
+      "low": "Low slots",
+      "rig": "Rigs",
+      "subsystem": "Subsystems",
+      "module": "Modules",
+      "charge": "Charges",
+      "drone": "Drones",
+      "fighter": "Fighters",
+      "implant": "Implants and boosters",
+      "cargo": "Cargo"
+    },
+    "nothingMissing": "You have every skill this fit needs, at the recommended levels too.",
+    "plan": {
+      "copyMin": "Copy skill plan (minimum)",
+      "copyRecommended": "Copy skill plan (recommended)",
+      "hint": "Paste it into EVE as a skill plan from the clipboard. Each level is a line, prerequisites first."
+    },
+    "saveToEve": {
+      "button": "Save to EVE Client",
+      "withOptional": "Include optional items",
+      "done": "Saved as \"{{name}}\" in {{character}}'s fittings.",
+      "granted": "Permission granted: you can save fits to EVE now.",
+      "grantHint": "EVE will ask you to let canIfly save fittings for your character.",
+      "grantFailed": "EVE didn't give canIfly permission to save fittings. If you allowed it, this site's EVE application may not support it yet."
+    }
   },
   "apiErrors": {
     "scope_missing": "canIfly doesn't have permission to read your skills. Log out and log in again to grant it.",

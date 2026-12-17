@@ -4,8 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../api/client';
 import { nextState, defaultState, statsQuery, readFitParams, writeFitParams, validStates } from '../lib/fitting';
 import type { CheckResponse } from '../api/types';
-import type { FitCheck, FitDetail, Gap, SkillLevel, FitStatsResponse, BoostChoice, FitLayout, ModuleState, UnknownLine } from '../api/types';
+import type { FitCheck, FitDetail, Gap, PlanStep, SkillLevel, FitStatsResponse, BoostChoice, FitLayout, ModuleState, UnknownLine } from '../api/types';
 import { groupSkills, useCollapsed } from '../lib/skills';
+import { groupItems } from '../lib/items';
 import { useApi, errorCode, type ApiState } from '../lib/useApi';
 import { formatDuration, levelLabel, shipRender, typeIcon } from '../lib/format';
 import { StatusBadge } from '../components/StatusBadge';
@@ -19,6 +20,10 @@ import { LabelInput } from '../components/LabelInput';
 import { FittingRing } from '../components/FittingRing';
 import { FitStats } from '../components/FitStats';
 import { Panel } from '../components/Panel';
+import { eftWithVersion } from '../lib/eft';
+import { SaveToEve } from '../components/SaveToEve';
+import { FoldButton } from '../components/FoldButton';
+import { usePanel } from '../lib/panels';
 
 function GapTable({ gaps, alpha }: { gaps: Gap[]; alpha: boolean }) {
   const { t, i18n } = useTranslation();
@@ -51,6 +56,9 @@ function GapTable({ gaps, alpha }: { gaps: Gap[]; alpha: boolean }) {
 
 function PilotStatus({ check }: { check: ApiState<FitCheck> }) {
   const { t } = useTranslation();
+  // Each gap section folds; remembered in this browser like the panels.
+  const [minOpen, toggleMin] = usePanel('gaps-min', true);
+  const [recOpen, toggleRec] = usePanel('gaps-rec', true);
   if (check.error) return <ApiMessage code={check.error} />;
   if (!check.data) return <p className="muted">{t('status.checking')}</p>;
   const c = check.data;
@@ -59,14 +67,28 @@ function PilotStatus({ check }: { check: ApiState<FitCheck> }) {
     <section>
       {c.status === 'missing' && (
         <>
-          <h4>{t('fit.missingMin', { time: formatDuration(t, c.minTrainSeconds) })}</h4>
-          <GapTable gaps={c.missingMin} alpha={c.clone === 'alpha'} />
+          <h4 className="gap-head gap-head-min">
+            <FoldButton open={minOpen} onToggle={toggleMin}>{t('fit.missingMin', { time: formatDuration(t, c.minTrainSeconds) })}</FoldButton>
+          </h4>
+          {minOpen && <GapTable gaps={c.missingMin} alpha={c.clone === 'alpha'} />}
         </>
       )}
       {beyondMin.length > 0 && (
         <>
-          <h4>{t('fit.missingRecommended', { time: formatDuration(t, c.recommendedTrainSeconds) })}</h4>
-          <GapTable gaps={beyondMin} alpha={c.clone === 'alpha'} />
+          <h4 className="gap-head gap-head-rec">
+            <FoldButton open={recOpen} onToggle={toggleRec}>{t('fit.missingRecommended', { time: formatDuration(t, c.recommendedTrainSeconds) })}</FoldButton>
+          </h4>
+          {recOpen && <GapTable gaps={beyondMin} alpha={c.clone === 'alpha'} />}
+        </>
+      )}
+      {c.status === 'can_fly' && <p className="muted">{t('fit.nothingMissing')}</p>}
+      {c.planRecommended.length > 0 && (
+        <>
+          <div className="row">
+            {c.planMin.length > 0 && <CopyButton text={planText(c.planMin)} label={t('fit.plan.copyMin')} />}
+            {c.planRecommended.length > c.planMin.length && <CopyButton text={planText(c.planRecommended)} label={t('fit.plan.copyRecommended')} />}
+          </div>
+          <p className="muted small">{t('fit.plan.hint')}</p>
         </>
       )}
       {!c.hasQueueScope && <p className="muted small">{t('fit.noQueueScope')}</p>}
@@ -75,13 +97,16 @@ function PilotStatus({ check }: { check: ApiState<FitCheck> }) {
   );
 }
 
+/** A skill plan as EVE imports it from the clipboard: one "<Skill name> <level>" per line. */
+const planText = (steps: PlanStep[]) => `${steps.map((s) => `${s.name} ${s.level}`).join('\n')}\n`;
+
 type Draft = Record<number, { min: number; recommended: number | null }>;
 
 
-function SkillTable({ fit, canManage, onSaved, unmet }: {
+function SkillTable({ fit, canManage, onSaved, gaps }: {
   fit: FitDetail; canManage: boolean; onSaved: () => void;
-  /** Skills below the minimum for this pilot; null while unknown (no trained counts then). */
-  unmet: Set<number> | null;
+  /** The pilot's gaps by skill (below minimum, below recommended); null while unknown (no trained counts or highlights then). */
+  gaps: { min: Map<number, Gap>; recommended: Map<number, Gap> } | null;
 }) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -97,7 +122,8 @@ function SkillTable({ fit, canManage, onSaved, unmet }: {
   const set = (s: SkillLevel, v: Partial<{ min: number; recommended: number | null }>) =>
     setDraft((d) => {
       const next = { ...value(s), ...v };
-      if (next.recommended !== null && next.recommended < next.min) next.recommended = null;
+      // Recommended is above the minimum or none (so none at all once the minimum is V).
+      if (next.recommended !== null && next.recommended <= next.min) next.recommended = null;
       return { ...d, [s.skillId]: next };
     });
 
@@ -131,12 +157,18 @@ function SkillTable({ fit, canManage, onSaved, unmet }: {
           return (
             <tbody key={group}>
               <SkillGroupHeader group={group} count={skills.length} open={open} columns={3} onToggle={() => toggle(group)}
-                trained={unmet ? skills.filter((s) => !unmet.has(s.skillId)).length : undefined} />
+                trained={gaps ? skills.filter((s) => !gaps.min.has(s.skillId)).length : undefined} />
               {open && skills.map((s) => {
                 const v = value(s);
+                // Below the minimum: red; below only the recommended level: amber.
+                const gap = gaps?.min.get(s.skillId) ?? gaps?.recommended.get(s.skillId);
+                const rowClass = gaps?.min.has(s.skillId) ? 'skill-unmet' : gap ? 'skill-below-rec' : undefined;
                 return (
-                  <tr key={s.skillId}>
-                    <td>{s.name}{s.required === 0 && <span className="muted small"> ({t('fit.addedByManager')})</span>}</td>
+                  <tr key={s.skillId} className={rowClass}>
+                    <td>
+                      {s.name}{s.required === 0 && <span className="muted small"> ({t('fit.addedByManager')})</span>}
+                      {gap && <span className="small skill-have"> ({gap.injected ? t('fit.youHave', { level: levelLabel(gap.have) }) : t('fit.notInjected')})</span>}
+                    </td>
                     <td>
                       {draft ? (
                         <select className="select" aria-label={t('fit.minimum')} value={v.min}
@@ -146,13 +178,13 @@ function SkillTable({ fit, canManage, onSaved, unmet }: {
                       ) : v.min > 0 ? levelLabel(v.min) : ''}
                     </td>
                     <td>
-                      {draft ? (
+                      {draft ? (v.min < 5 && (
                         <select className="select" aria-label={t('fit.recommended')} value={v.recommended ?? ''}
                           onChange={(e) => set(s, { recommended: e.target.value === '' ? null : Number(e.target.value) })}>
                           <option value="">-</option>
-                          {levels(Math.max(1, v.min)).map((n) => <option key={n} value={n}>{levelLabel(n)}</option>)}
+                          {levels(v.min + 1).map((n) => <option key={n} value={n}>{levelLabel(n)}</option>)}
                         </select>
-                      ) : v.recommended ? levelLabel(v.recommended) : ''}
+                      )) : v.recommended ? levelLabel(v.recommended) : ''}
                     </td>
                   </tr>
                 );
@@ -184,22 +216,29 @@ function SkillTable({ fit, canManage, onSaved, unmet }: {
   );
 }
 
-/** Items in two columns; ones in cannotUse are marked. */
-function ItemList({ items, cannotUse }: { items: FitDetail['items']; cannotUse?: Set<number> }) {
+/** Items grouped by kind (racks, charges, drones...), in two columns; ones in cannotUse are marked. */
+function ItemList({ items, layout, cannotUse }: { items: FitDetail['items']; layout: FitLayout | null; cannotUse?: Set<number> }) {
   const { t } = useTranslation();
   return (
-    <ul className="item-list item-cols">
-      {items.map((i) => {
-        const blocked = cannotUse?.has(i.typeId) ?? false;
-        return (
-          <li key={i.typeId} className={blocked ? 'item-blocked' : undefined}>
-            <img className="type-icon" alt="" loading="lazy" src={typeIcon(i.typeId)} />
-            {i.name}{i.qty > 1 && <span className="muted"> x{i.qty}</span>}
-            {blocked && <span className="badge badge-missing">{t('fit.cannotUse')}</span>}
-          </li>
-        );
-      })}
-    </ul>
+    <div className="item-cols">
+      {groupItems(items, layout).map(([group, list]) => (
+        <div key={group} className="item-group">
+          <h5 className="item-group-head">{t(`fit.itemGroup.${group}`)}</h5>
+          <ul className="item-list">
+            {list.map((i) => {
+              const blocked = cannotUse?.has(i.typeId) ?? false;
+              return (
+                <li key={i.typeId} className={blocked ? 'item-blocked' : undefined}>
+                  <img className="type-icon" alt="" loading="lazy" src={typeIcon(i.typeId)} />
+                  {i.name}{i.qty > 1 && <span className="muted"> x{i.qty}</span>}
+                  {blocked && <span className="badge badge-missing">{t('fit.cannotUse')}</span>}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -315,7 +354,7 @@ export function FitPage() {
               <button className="btn" disabled={!name.trim()}>{t('common.save')}</button>
               <button type="button" className="btn" onClick={() => setMode('view')}>{t('common.cancel')}</button>
             </form>
-          ) : <h2>{f.name}</h2>}
+          ) : <h2>{f.name} <span className="fit-version">v{f.version}</span></h2>}
           <p className="muted">{f.ship.name}{f.role && <> &middot; {f.role}</>}</p>
         </div>
         <div className="fit-title-status">
@@ -325,11 +364,13 @@ export function FitPage() {
             <CharacterDots characters={badgesFor(account.data, f.id)} onPick={(id) => { setError(null); switchCharacter(id).catch((err) => setError(errorCode(err))); }} />
           )}
         </div>
-        {canManage && mode === 'view' && (
+        {mode === 'view' && (
           <div className="row fit-title-actions">
-            <button className="btn" onClick={() => { setName(f.name); setRole(f.role ?? ''); setMode('rename'); }}>{t('common.edit')}</button>
-            <button className="btn" onClick={() => setMode('replace')}>{t('fit.replace')}</button>
-            <ConfirmButton label={t('fit.delete')} confirmLabel={t('fit.confirmDelete')} onConfirm={remove} />
+            {canManage && <>
+              <button className="btn" onClick={() => { setName(f.name); setRole(f.role ?? ''); setMode('rename'); }}>{t('common.edit')}</button>
+              <button className="btn" onClick={() => setMode('replace')}>{t('fit.replace')}</button>
+              <ConfirmButton label={t('fit.delete')} confirmLabel={t('fit.confirmDelete')} onConfirm={remove} />
+            </>}
           </div>
         )}
       </div>
@@ -360,37 +401,49 @@ export function FitPage() {
       </div>
       </Panel>
 
+      <Panel id="missing" title={t('fit.section.missing')}
+        summary={check.data && (check.data.status === 'missing'
+          ? <span className="group-short">{formatDuration(t, check.data.minTrainSeconds)}</span>
+          : t(`status.${check.data.status}`))}>
+        <PilotStatus check={check} />
+      </Panel>
+
       <Panel id="skills" title={t('fit.section.skills')}
         summary={check.data && f.skills.length > 0 && t('fit.trainedOf', {
           trained: f.skills.filter((s) => !check.data!.missingMin.some((g) => g.skillId === s.skillId)).length,
           total: f.skills.length,
         })}>
-        <PilotStatus check={check} />
         <h4>{t('fit.skills')}</h4>
         {f.skills.length === 0 && !canManage ? <p className="muted">{t('fit.noSkills')}</p>
           : <SkillTable key={f.updatedAt} fit={f} canManage={canManage} onSaved={refresh}
-            unmet={check.data ? new Set(check.data.missingMin.map((g) => g.skillId)) : null} />}
+            gaps={check.data ? {
+              min: new Map(check.data.missingMin.map((g) => [g.skillId, g])),
+              recommended: new Map(check.data.missingRecommended.map((g) => [g.skillId, g])),
+            } : null} />}
       </Panel>
 
       <Panel id="items" title={t('fit.section.items')} defaultOpen={false} summary={t('fit.section.itemsSummary', { count: items.length })}>
-      <ItemList items={items} />
+      <ItemList items={items} layout={f.layout} />
 
       {(f.optional.items.length > 0 || canManage) && (
         <>
           <h4>{t('fit.optional.title')}</h4>
           {f.optional.items.length > 0
-            ? <ItemList items={f.optional.items} cannotUse={new Set(Object.keys(stats.data?.missing ?? {}).map(Number))} />
+            ? <ItemList items={f.optional.items} layout={null} cannotUse={new Set(Object.keys(stats.data?.missing ?? {}).map(Number))} />
             : <p className="muted small">{t('fit.optional.none')}</p>}
           <p className="muted small">{t('fit.optional.note')}</p>
           {canManage && <OptionalEditor fitId={f.id} value={f.optional.eft} onSaved={refresh} />}
         </>
       )}
 
-      <h4>{t('fit.eft')}</h4>
-      <pre className="eft-view">{f.eft}</pre>
+      </Panel>
+
+      <Panel id="eft" title={t('fit.section.eft')} defaultOpen={false} openNow={params.has('granted') || params.has('grant_error')}>
+      <pre className="eft-view">{eftWithVersion(f.eft, f.name, f.version)}</pre>
       <div className="row">
-        <CopyButton text={f.eft} />
-        {f.optional.eft.trim() && <CopyButton text={`${f.eft.trimEnd()}\n\n${f.optional.eft.trim()}\n`} label={t('fit.copyWithOptional')} />}
+        <CopyButton text={eftWithVersion(f.eft, f.name, f.version)} />
+        {f.optional.eft.trim() && <CopyButton text={`${eftWithVersion(f.eft, f.name, f.version).trimEnd()}\n\n${f.optional.eft.trim()}\n`} label={t('fit.copyWithOptional')} />}
+        <SaveToEve fitId={f.id} hasOptional={f.optional.items.length > 0} granted={params.get('granted') === '1'} grantFailed={params.get('grant_error') === '1'} />
       </div>
       </Panel>
     </main>

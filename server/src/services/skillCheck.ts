@@ -128,3 +128,52 @@ export function checkFit(
     clone,
   };
 }
+
+/** One line of a skill plan: train this skill to this level. */
+export interface PlanStep { skillId: number; level: number }
+
+/**
+ * The gaps as a skill plan in an order the game accepts: every level from the
+ * one trained up to the one needed (EVE's import adds one line per level), and
+ * each skill only after the levels of its prerequisites. `prereqs` = each
+ * skill's DIRECT requirements (SDE). Prerequisites that aren't gaps are taken
+ * as trained. Cheaper skills first among those free to go.
+ */
+export function skillPlan(gaps: Gap[], prereqs: Map<number, { skillId: number; level: number }[]>): PlanStep[] {
+  const gapOf = new Map(gaps.map((g) => [g.skillId, g]));
+  const done = new Map<number, number>(); // skill -> highest level already in the plan
+  const out: PlanStep[] = [];
+  const visiting = new Set<string>();
+  const visit = (skillId: number, level: number) => {
+    const g = gapOf.get(skillId);
+    if (!g || level <= Math.max(g.have, done.get(skillId) ?? 0)) return;
+    const key = `${skillId}:${level}`;
+    if (visiting.has(key)) return; // a loop in the data: don't recurse forever
+    visiting.add(key);
+    if (level > 1) visit(skillId, level - 1);
+    for (const p of prereqs.get(skillId) ?? []) visit(p.skillId, p.level);
+    visiting.delete(key);
+    if (level > (done.get(skillId) ?? 0)) { done.set(skillId, level); out.push({ skillId, level }); }
+  };
+  for (const g of [...gaps].sort((a, b) => a.trainSeconds - b.trainSeconds || a.skillId - b.skillId)) visit(g.skillId, g.need);
+  return out;
+}
+
+/**
+ * The gaps plus every prerequisite the pilot hasn't trained, for a skill
+ * plan: `required` = all prerequisites of the gap skills, any depth, at the
+ * highest level any of them needs. A fit's own requirements already hold
+ * these, but a skill a manager added by hand may need more. A gap whose level
+ * a prerequisite needs higher is raised.
+ */
+export function withPrerequisites(gaps: Gap[], required: Map<number, number>, pilot: Map<number, PilotSkill>): Gap[] {
+  const out = new Map(gaps.map((g) => [g.skillId, { ...g }]));
+  for (const [skillId, level] of required) {
+    const have = pilot.get(skillId)?.active ?? 0;
+    if (have >= level) continue;
+    const g = out.get(skillId);
+    if (g) g.need = Math.max(g.need, level);
+    else out.set(skillId, { skillId, have, need: level, injected: pilot.has(skillId), trainSeconds: 0, queuedFinish: null, needsOmega: false });
+  }
+  return [...out.values()];
+}

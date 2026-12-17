@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeAll } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import i18n from '../i18n';
@@ -12,6 +12,11 @@ const rm = (typeId: number, name: string) => ({ typeId, name, key: `${typeId}.0`
 
 
 beforeAll(async () => { await i18n.changeLanguage('en'); });
+// Folds are remembered in localStorage: every test starts from the defaults.
+beforeEach(() => { localStorage.clear(); });
+
+// Doctrine cards on the list start folded: open one by its name.
+const openDoctrine = async (name: string) => fireEvent.click(await screen.findByRole('button', { name: `Show the fits of ${name}` }));
 
 // Answers fetch() from a path -> body table, as the server would.
 function mockApi(routes: Record<string, unknown>) {
@@ -80,6 +85,9 @@ describe('Doctrines page', () => {
     render(<MemoryRouter><Routes><Route path="/" element={<Doctrines />} /></Routes></MemoryRouter>);
     expect(await screen.findByText('Test Corp')).toBeTruthy();
     expect(screen.getByText('Alliance 99000001')).toBeTruthy(); // no name from ESI
+    expect(screen.queryByText('Fleet Rifter')).toBeNull(); // folded: name and counts only
+    expect(await screen.findByText('Can fly 1 of 1')).toBeTruthy();
+    await openDoctrine('Rifters');
     expect(screen.getByText('Fleet Rifter').getAttribute('href')).toBe('/fits/7');
     expect(await screen.findByText('Can fly')).toBeTruthy();
     expect(screen.getAllByPlaceholderText('New doctrine name')).toHaveLength(1); // only the managed org
@@ -93,6 +101,34 @@ describe('Doctrines page', () => {
     render(<MemoryRouter><Doctrines /></MemoryRouter>);
     expect(await screen.findByText(/permission to read your skills/)).toBeTruthy();
     expect(screen.queryByText('Unknown')).toBeNull();
+  });
+});
+
+describe('doctrine search', () => {
+  it('finds fits by ship class across doctrines, opened, and says when nothing matches', async () => {
+    const fit = (id: number, name: string, shipName: string, shipGroup: string) => ({ id, name, role: null, shipTypeId: 587, shipName, shipGroup });
+    mockApi({
+      '/api/doctrines': {
+        orgs: [{ kind: 'corp', id: 1, name: 'C', canManage: false }],
+        doctrines: [
+          { id: 1, orgKind: 'corp', orgId: 1, name: 'Ferox Fleet', description: '', category: null,
+            fits: [fit(1, 'Mainline', 'Ferox', 'Combat Battlecruiser'), fit(2, 'Scimi', 'Scimitar', 'Logistics')] },
+          { id: 2, orgKind: 'corp', orgId: 1, name: 'Nani', description: '', category: null, fits: [fit(3, 'Huggin', 'Huginn', 'Recon Ship')] },
+        ],
+      },
+      '/api/doctrines/check': { fits: {}, fetchedAt: 'x', error: null, characters: [] },
+    });
+    render(<MemoryRouter><Doctrines /></MemoryRouter>);
+    const box = await screen.findByLabelText('Search doctrines, ships, classes, roles');
+    fireEvent.change(box, { target: { value: 'logistics' } });
+    expect(screen.getByText('Scimi')).toBeTruthy();
+    expect(screen.queryByText('Mainline')).toBeNull();
+    expect(screen.queryByText('Nani')).toBeNull();
+    fireEvent.change(box, { target: { value: 'nothing like it' } });
+    expect(screen.getByText('No doctrines match your search.')).toBeTruthy();
+    fireEvent.change(box, { target: { value: '' } });
+    expect(screen.getByText('Nani')).toBeTruthy();
+    expect(screen.queryByText('Scimi')).toBeNull(); // folded again
   });
 });
 
@@ -127,17 +163,31 @@ describe('grouped skills', () => {
       '/api/doctrines/1': { id: 1, orgKind: 'corp', orgId: 1, orgName: 'C', name: 'D', description: '', canManage: false, fits: [] },
       '/api/doctrines/fits/7/check': { status: 'missing', minTrainSeconds: 120, recommendedTrainSeconds: 120, minNeedsOmega: false, clone: 'omega',
         missingMin: [gap(1, 'Light Drone Operation', 'Drones'), gap(2, 'Drones', 'Drones'), gap(3, 'Gunnery', 'Gunnery')],
-        missingRecommended: [], hasQueueScope: true, fetchedAt: 'x', error: null, characters: [] },
+        missingRecommended: [], hasQueueScope: true, fetchedAt: 'x', error: null, characters: [],
+        planMin: [{ skillId: 2, level: 1, name: 'Drones' }, { skillId: 1, level: 1, name: 'Light Drone Operation' }, { skillId: 3, level: 1, name: 'Gunnery' }],
+        planRecommended: [{ skillId: 2, level: 1, name: 'Drones' }, { skillId: 1, level: 1, name: 'Light Drone Operation' }, { skillId: 3, level: 1, name: 'Gunnery' }] },
     });
     const { FitPage } = await import('./FitPage');
     render(<R initialEntries={['/fits/7']}><Routes><Route path="/fits/:fitId" element={<FitPage />} /></Routes></R>);
     const drones = await screen.findByRole('button', { name: /Drones/ });
+    // The skill plan, as EVE imports it; no second button when the recommended plan adds nothing.
+    const write = vi.fn(() => Promise.resolve());
+    Object.assign(navigator, { clipboard: { writeText: write } });
+    fireEvent.click(screen.getByRole('button', { name: 'Copy skill plan (minimum)' }));
+    expect(write).toHaveBeenCalledWith('Drones 1\nLight Drone Operation 1\nGunnery 1\n');
+    expect(screen.queryByRole('button', { name: 'Copy skill plan (recommended)' })).toBeNull();
     expect(screen.getByText('Light Drone Operation')).toBeTruthy();
     fireEvent.click(drones);
     expect(drones.getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryByText('Light Drone Operation')).toBeNull();
     expect(screen.getByText('Gunnery', { selector: 'td' })).toBeTruthy();
     expect(JSON.parse(localStorage.getItem('canifly.foldedSkillGroups')!)).toEqual({ gaps: ['Drones'] });
+    // The section folds away, and stays folded in this browser.
+    const head = screen.getByRole('button', { name: /Missing for the minimum/ });
+    fireEvent.click(head);
+    expect(head.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('Gunnery', { selector: 'td' })).toBeNull();
+    expect(JSON.parse(localStorage.getItem('canifly.panels')!)['gaps-min']).toBe(false);
   });
 });
 
@@ -171,6 +221,7 @@ describe('doctrine roles', () => {
       '/api/doctrines/check': { fits: {}, fetchedAt: 'x', error: null, characters: [] },
     });
     render(<MemoryRouter><Doctrines /></MemoryRouter>);
+    await openDoctrine('NANI');
     await screen.findByText('Naga');
     expect(screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)).toEqual(['\u25be DPS (1)', '\u25be Logi (1)', '\u25be No role (1)']);
   });
@@ -185,6 +236,7 @@ describe('doctrine roles', () => {
       '/api/doctrines/check': { fits: {}, fetchedAt: 'x', error: null, characters: [] },
     });
     render(<MemoryRouter><Doctrines /></MemoryRouter>);
+    await openDoctrine('D');
     await screen.findByText('F');
     expect(screen.queryAllByRole('heading', { level: 4 })).toHaveLength(0);
   });
@@ -375,16 +427,16 @@ describe('Panel', () => {
 describe('characters', () => {
   it('rings each character by status, and only the others can be picked', async () => {
     const { CharacterDots } = await import('../components/CharacterDots');
-    const badge = (status: 'can_fly' | 'missing') => ({ status, minTrainSeconds: 0, recommendedTrainSeconds: 0, minNeedsOmega: false, clone: 'omega' as const });
+    const badge = (status: 'can_fly' | 'missing') => ({ status, minTrainSeconds: status === 'missing' ? 2 * 86400 + 3600 : 0, recommendedTrainSeconds: 0, minNeedsOmega: false, clone: 'omega' as const });
     const onPick = vi.fn();
     render(<CharacterDots onPick={onPick} characters={[
       { characterId: 1, name: 'Main', active: true, error: null, badge: badge('can_fly') },
       { characterId: 2, name: 'Alt', active: false, error: null, badge: badge('missing') },
       { characterId: 3, name: 'Old', active: false, error: 'relogin_needed', badge: null },
     ]} />);
-    expect(screen.getByLabelText('Main: Can fly (Active)').className).toContain('char-can_fly');
+    expect(screen.getByLabelText('Main (Active): Can fly').className).toContain('char-can_fly');
     expect(screen.queryByRole('button', { name: /Main/ })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: "Alt: Can't fly yet" }));
+    fireEvent.click(screen.getByRole('button', { name: "Alt: Can't fly yet · 2d 1h" }));
     expect(onPick).toHaveBeenCalledWith(2);
     expect(screen.getByRole('button', { name: 'Old: skills not readable' }).className).toContain('char-unknown');
   });
@@ -393,14 +445,14 @@ describe('characters', () => {
 describe('optional items', () => {
   it('lists them apart, marks what the pilot cannot use, and copies with or without them', async () => {
     const { MemoryRouter: R } = await import('react-router-dom');
-    localStorage.setItem('canifly.panels', JSON.stringify({ items: true }));
+    localStorage.setItem('canifly.panels', JSON.stringify({ items: true, eft: true }));
     const item = (typeId: number, name: string, qty = 1) => ({ typeId, name, categoryId: 7, qty, countsForSkills: false });
     mockApi({
       '/api/doctrines/fits/7': { id: 7, doctrineId: 1, name: 'F', ship: rm(587, 'Rifter'), eft: '[Rifter, F]\nDamage Control II', items: [item(2046, 'Damage Control II')],
-        skills: [], updatedAt: 'x', optional: { eft: 'Warrior II x2\nNanofiber', items: [item(2488, 'Warrior II', 2), item(5, 'Nanofiber')] } },
+        skills: [], updatedAt: 'x', version: 2, optional: { eft: 'Warrior II x2\nNanofiber', items: [item(2488, 'Warrior II', 2), item(5, 'Nanofiber')] } },
       '/api/doctrines/1': { id: 1, orgKind: 'corp', orgId: 1, orgName: 'C', name: 'D', description: '', canManage: false, fits: [] },
       '/api/doctrines/fits/7/check': { status: 'can_fly', minTrainSeconds: 0, recommendedTrainSeconds: 0, minNeedsOmega: false, clone: 'omega',
-        missingMin: [], missingRecommended: [], hasQueueScope: true, fetchedAt: 'x', error: null, characters: [] },
+        missingMin: [], missingRecommended: [], planMin: [], planRecommended: [], hasQueueScope: true, fetchedAt: 'x', error: null, characters: [] },
       '/api/doctrines/fits/7/stats?skills=pilot': { skills: 'pilot', pilotAvailable: true, stats: null, missing: { 2488: [{ skillId: 3436, name: 'Drones', level: 1, have: 0 }] } },
     });
     const { FitPage } = await import('./FitPage');
@@ -408,11 +460,13 @@ describe('optional items', () => {
     expect(await screen.findByText('Optional items')).toBeTruthy();
     await waitFor(() => expect(screen.getByText('Warrior II').closest('li')!.className).toBe('item-blocked'));
     expect(screen.getByText('Nanofiber').closest('li')!.className).toBe('');
-    expect(screen.getByText('Damage Control II').closest('ul')!.className).toBe('item-list item-cols');
+    // Grouped by kind, in two columns (no slot layout here: "Modules").
+    expect(screen.getByText('Damage Control II').closest('.item-cols')).toBeTruthy();
+    expect(screen.getByText('Damage Control II').closest('.item-group')!.querySelector('h5')!.textContent).toBe('Modules');
     const write = vi.fn(() => Promise.resolve());
     Object.assign(navigator, { clipboard: { writeText: write } });
     fireEvent.click(screen.getByRole('button', { name: 'Copy with optional items' }));
-    expect(write).toHaveBeenCalledWith('[Rifter, F]\nDamage Control II\n\nWarrior II x2\nNanofiber\n');
+    expect(write).toHaveBeenCalledWith('[Rifter, F v2]\nDamage Control II\n\nWarrior II x2\nNanofiber\n');
   });
 });
 
@@ -428,7 +482,57 @@ describe('fit list with a dead active token', () => {
         { characterId: 2, name: 'Alt', active: false, error: null, fits: { 7: badge } },
       ] }} /></R>);
     expect(screen.getByLabelText('Alt: Can fly')).toBeTruthy();
-    expect(screen.getByLabelText('Main: skills not readable (Active)')).toBeTruthy();
+    expect(screen.getByLabelText('Main (Active): skills not readable')).toBeTruthy();
     expect(screen.queryByText('Unknown')).toBeNull();
+  });
+});
+
+describe('editing levels', () => {
+  it('offers recommended levels above the minimum only, and none for a skill at V', async () => {
+    const { MemoryRouter: R } = await import('react-router-dom');
+    localStorage.setItem('canifly.panels', JSON.stringify({ skills: true }));
+    const lvl = (skillId: number, name: string, min: number) => ({ skillId, name, group: 'Gunnery', required: min, min, recommended: null });
+    mockApi({
+      '/api/doctrines/fits/7': { id: 7, doctrineId: 1, name: 'F', ship: rm(587, 'Rifter'), eft: '[Rifter, F]', items: [], updatedAt: 'x',
+        skills: [lvl(1, 'Gunnery', 5), lvl(2, 'Small Projectile Turret', 3)], optional: { eft: '', items: [] },
+        doctrine: { name: 'D', canManage: true, roleSuggestions: [] } },
+    });
+    const { FitPage } = await import('./FitPage');
+    render(<R initialEntries={['/fits/7']}><Routes><Route path="/fits/:fitId" element={<FitPage />} /></Routes></R>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit levels' }));
+    const row = (name: string) => screen.getByText(name, { selector: 'td' }).closest('tr')!;
+    expect(row('Gunnery').querySelectorAll('select')).toHaveLength(1); // minimum only
+    const rec = row('Small Projectile Turret').querySelectorAll('select')[1];
+    expect([...rec.options].map((o) => o.textContent)).toEqual(['-', 'IV', 'V']);
+    // Raising the minimum to V takes the recommended level away.
+    fireEvent.change(rec, { target: { value: '4' } });
+    fireEvent.change(row('Small Projectile Turret').querySelectorAll('select')[0], { target: { value: '5' } });
+    expect(row('Small Projectile Turret').querySelectorAll('select')).toHaveLength(1);
+  });
+});
+
+describe('save to EVE', () => {
+  it('is hidden unless the install allows it, asks for the permission first, then saves', async () => {
+    const { SaveToEve } = await import('../components/SaveToEve');
+    const { AuthContext } = await import('../context/AuthContext');
+    const user = (canSaveFittings: boolean, scopes: string[]) => ({ id: 1, characterId: 1, characterName: 'P', corpId: 1, allianceId: null,
+      siteAdmin: false, managedOrgs: [], scopes, characters: [], canSaveFittings });
+    const view = (u: ReturnType<typeof user>) => render(
+      <AuthContext.Provider value={{ user: u, loading: false, logout: async () => {} }}><SaveToEve fitId={7} hasOptional granted={false} /></AuthContext.Provider>);
+
+    const off = view(user(false, ['esi-fittings.write_fittings.v1']));
+    expect(screen.queryByText('Save to EVE Client')).toBeNull();
+    off.unmount();
+
+    const ask = view(user(true, ['esi-skills.read_skills.v1']));
+    expect(screen.getByText('Save to EVE Client').getAttribute('href')).toBe('/auth/grant-fittings?returnTo=%2Ffits%2F7');
+    ask.unmount();
+
+    const post = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ saved: true, name: 'F', characterName: 'P' }), { status: 200 }));
+    view(user(true, ['esi-fittings.write_fittings.v1']));
+    fireEvent.click(screen.getByLabelText(/Include optional items/));
+    fireEvent.click(screen.getByRole('button', { name: 'Save to EVE Client' }));
+    expect(await screen.findByText('Saved as "F" in P\'s fittings.')).toBeTruthy();
+    expect(post).toHaveBeenCalledWith('/api/doctrines/fits/7/save-to-eve', expect.objectContaining({ method: 'POST', body: JSON.stringify({ optional: true }) }));
   });
 });

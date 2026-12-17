@@ -48,6 +48,7 @@ services:
       - ADMIN_CHAR_ID
       - ACCESS_CORP_IDS
       - ACCESS_ALLIANCE_IDS
+      - EVE_SAVE_FITTINGS
       - SDE_AUTO_UPDATE
       - SDE_CHECK_UTC
       - FORCE_SDE_IMPORT

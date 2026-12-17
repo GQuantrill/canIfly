@@ -16,7 +16,7 @@ export function SkillGroupHeader({ group, count, trained, open, columns, onToggl
           {group || t('fit.otherSkills')}
           {trained === undefined
             ? <span className="muted small"> ({count})</span>
-            : <span className={`small ${trained >= count ? 'group-done' : 'muted'}`}> ({t('fit.trainedOf', { trained, total: count })})</span>}
+            : <span className={`small ${trained >= count ? 'group-done' : 'group-short'}`}> ({t('fit.trainedOf', { trained, total: count })})</span>}
         </FoldButton>
       </th>
     </tr>

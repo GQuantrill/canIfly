@@ -19,7 +19,8 @@
     "blocked": "Este personagem foi bloqueado neste site.",
     "esi_unavailable": "Os servidores do EVE não responderam. Tente novamente em um minuto.",
     "sso_failed": "O login do EVE não foi concluído. Tente novamente.",
-    "too_many_characters": "Esta conta já tem o máximo de personagens."
+    "too_many_characters": "Esta conta já tem o máximo de personagens.",
+    "esi_rejected": "O EVE recusou o fitting (sua lista de fittings pode estar cheia)."
   },
   "doctrines": {
     "title": "Doutrinas",
@@ -29,7 +30,11 @@
     "create": "Criar doutrina",
     "fitCount": "Fits: {{count}}",
     "corp": "Corporação",
-    "alliance": "Aliança"
+    "alliance": "Aliança",
+    "search": "Pesquisar doutrinas, naves, classes, funções",
+    "noMatches": "Nenhuma doutrina corresponde à sua pesquisa.",
+    "showFits": "Mostrar os fits de {{name}}",
+    "canFlyCount": "Pode pilotar {{flyable}} de {{total}}"
   },
   "admin": {
     "title": "Admin",
@@ -178,9 +183,11 @@
     "section": {
       "fitting": "Fitting",
       "skills": "Habilidades",
-      "items": "Itens e EFT",
+      "items": "Itens",
       "fittingSummary": "{{dps}} DPS · {{ehp}} PV ef.",
-      "itemsSummary": "Itens: {{count}}"
+      "itemsSummary": "Itens: {{count}}",
+      "eft": "Exportar",
+      "missing": "Habilidades em falta"
     },
     "optional": {
       "title": "Itens opcionais",
@@ -189,7 +196,34 @@
       "note": "Itens opcionais não contam para as habilidades deste fit.",
       "edit": "Editar itens opcionais"
     },
-    "copyWithOptional": "Copiar com itens opcionais"
+    "copyWithOptional": "Copiar com itens opcionais",
+    "itemGroup": {
+      "high": "Slots altos",
+      "mid": "Slots médios",
+      "low": "Slots baixos",
+      "rig": "Rigs",
+      "subsystem": "Subsistemas",
+      "module": "Módulos",
+      "charge": "Munição",
+      "drone": "Drones",
+      "fighter": "Caças",
+      "implant": "Implantes e boosters",
+      "cargo": "Carga"
+    },
+    "nothingMissing": "Você tem todas as habilidades deste fit, também nos níveis recomendados.",
+    "plan": {
+      "copyMin": "Copiar plano (mínimo)",
+      "copyRecommended": "Copiar plano (recomendado)",
+      "hint": "Cole no EVE como plano de habilidades da área de transferência. Um nível por linha, pré-requisitos primeiro."
+    },
+    "saveToEve": {
+      "button": "Salvar no cliente do EVE",
+      "withOptional": "Incluir itens opcionais",
+      "done": "Salvo como \"{{name}}\" nos fittings de {{character}}.",
+      "granted": "Permissão concedida: agora você pode salvar fits no EVE.",
+      "grantHint": "O EVE vai pedir que você permita que o canIfly salve fittings para seu personagem.",
+      "grantFailed": "O EVE não deu permissão ao canIfly para salvar fittings. Se você permitiu, a aplicação EVE deste site talvez ainda não suporte isso."
+    }
   },
   "apiErrors": {
     "scope_missing": "O canIfly não tem permissão para ler suas habilidades. Saia e entre novamente para concedê-la.",

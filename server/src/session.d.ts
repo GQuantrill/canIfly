@@ -12,5 +12,7 @@ declare module 'express-session' {
     addToAccount: number;
     /** The account signed in to: the session ends if the character moves to another. */
     accountId: number;
+    /** Set by /auth/grant-fittings: the fit page to return to (a checked /fits/<id> path). */
+    returnTo: string;
   }
 }

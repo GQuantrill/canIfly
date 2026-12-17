@@ -1,5 +1,6 @@
 import { db } from '../db.js';
-import { checkFit, detectClone, type FitCheck, type Requirement, type SkillInfo } from './skillCheck.js';
+import { checkFit, detectClone, skillPlan, withPrerequisites, type FitCheck, type Gap, type Requirement, type SkillInfo } from './skillCheck.js';
+import { resolveRequiredSkills } from './sde/requirements.js';
 import type { PilotSkills } from './pilotSkills.js';
 
 let alphaCapsCache: Promise<Map<number, number> | undefined> | null = null;
@@ -68,4 +69,23 @@ export async function skillLabels(ids: number[]): Promise<Map<number, { name: st
        FROM sde_types t LEFT JOIN sde_groups g ON g.id = t.group_id
       WHERE t.id = ANY($1::int[])`, [[...new Set(ids)]]);
   return new Map(rows.map((r) => [r.id, { name: r.name, group: r.group }]));
+}
+
+/**
+ * The gaps as an EVE skill plan, named: every prerequisite the pilot lacks is
+ * filled in (at any depth, whether or not the fit lists it), and each skill
+ * comes after its prerequisites, one step per level.
+ */
+export async function skillPlanFor(gaps: Gap[], pilot: PilotSkills): Promise<{ skillId: number; level: number; name: string }[]> {
+  if (gaps.length === 0) return [];
+  const all = withPrerequisites(gaps, await resolveRequiredSkills(gaps.map((g) => g.skillId)), pilot.skills);
+  const ids = all.map((g) => g.skillId);
+  const [{ rows }, names] = await Promise.all([
+    db.query<{ type_id: number; skill_id: number; level: number }>(
+      `SELECT type_id, skill_id, level FROM sde_type_skills WHERE type_id = ANY($1::int[])`, [ids]),
+    skillNames(ids),
+  ]);
+  const prereqs = new Map<number, { skillId: number; level: number }[]>();
+  for (const r of rows) prereqs.set(r.type_id, [...(prereqs.get(r.type_id) ?? []), { skillId: r.skill_id, level: r.level }]);
+  return skillPlan(all, prereqs).map((p) => ({ ...p, name: names.get(p.skillId) ?? `#${p.skillId}` }));
 }

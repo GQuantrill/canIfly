@@ -9,6 +9,7 @@ import { clearPilotSkillsCache } from '../services/pilotSkills.js';
 import { resetEsiBackoff } from '../utils/esi.js';
 import { SCOPE } from '../utils/scopes.js';
 import { clearDogmaCache } from '../services/fits/stats.js';
+import { config } from '../config.js';
 
 const dbReady = await ensureIntegrationDb();
 
@@ -281,6 +282,17 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
     expect(r.body.hasQueueScope).toBe(true);
   });
 
+  it('fills a skill plan with prerequisites the fit doesn\'t list (a skill added by hand)', async () => {
+    // Test data: Drones needs Cybernetics 2, at two levels deep from nothing the fit lists.
+    await db.query(`INSERT INTO sde_type_skills VALUES (3436, 3411, 2)`);
+    sessionUserId = mgr;
+    expect((await request(app).put(`/api/doctrines/fits/${fitId}/skills`).send({ skills: [{ skillId: 3436, min: 1, recommended: null }] })).status).toBe(200);
+    sessionUserId = pilot;
+    const r = await request(app).get(`/api/doctrines/fits/${fitId}/check`);
+    expect(r.body.missingMin.map((g: { name: string }) => g.name)).toEqual(['Drones']); // the gap list stays the fit's own
+    expect(r.body.planMin.map((p: { name: string; level: number }) => `${p.name} ${p.level}`)).toEqual(['Cybernetics 1', 'Cybernetics 2', 'Drones 1']);
+  });
+
   it('is missing when a minimum is not met, and skips the queue without its scope', async () => {
     await giveToken(pilot, [SCOPE.skills]);
     esi['/characters/3002/skills/'] = { body: { skills: [] } };
@@ -289,6 +301,13 @@ describe.skipIf(!dbReady)('pilot skill checks (integration)', () => {
     expect(r.body.status).toBe('missing');
     expect(r.body.missingMin.map((g: { name: string }) => g.name).sort()).toEqual(
       ['Gunnery', 'Minmatar Frigate', 'Small Projectile Turret', 'Spaceship Command']);
+    // The skill plan: a line per level, each skill after its prerequisites.
+    const lines: string[] = r.body.planMin.map((p: { name: string; level: number }) => `${p.name} ${p.level}`);
+    expect(lines.indexOf('Spaceship Command 1')).toBeLessThan(lines.indexOf('Minmatar Frigate 1'));
+    expect(lines.indexOf('Gunnery 1')).toBeLessThan(lines.indexOf('Small Projectile Turret 1'));
+    expect(lines).toContain('Small Projectile Turret 2');
+    expect(lines.indexOf('Small Projectile Turret 1')).toBeLessThan(lines.indexOf('Small Projectile Turret 2'));
+    expect(r.body.planRecommended.length).toBeGreaterThanOrEqual(lines.length);
     expect(r.body.hasQueueScope).toBe(false);
     expect(calls.some((u) => u.includes('skillqueue'))).toBe(false);
   });
@@ -358,5 +377,80 @@ describe.skipIf(!dbReady)('alpha clones (integration)', () => {
     const r = await request(app).get(`/api/doctrines/fits/${fit}/check`);
     expect(r.body).toMatchObject({ status: 'missing', clone: 'alpha', minNeedsOmega: true });
     expect(r.body.missingMin.find((g: { skillId: number }) => g.skillId === 3301)).toMatchObject({ have: 1, need: 2, needsOmega: true, trainSeconds: 0 });
+  });
+});
+
+describe.skipIf(!dbReady)('save to EVE (integration)', () => {
+  let app: express.Express;
+  let pilot: number, fitId: number;
+  let sent: { url: string; init?: RequestInit }[];
+  let esiStatus: number;
+  const cfg = config as { saveFittings: boolean };
+
+  beforeEach(async () => {
+    await truncateAll();
+    resetEsiBackoff();
+    await seedMiniSde();
+    const mgr = await seedUser({ characterId: 3001, corpId: CORP });
+    pilot = await seedUser({ characterId: 3002, corpId: CORP });
+    await db.query(`INSERT INTO org_managers VALUES ('corp', $1, 3001)`, [CORP]);
+    app = makeApp();
+    sessionUserId = mgr;
+    const doc = (await request(app).post('/api/doctrines').send({ orgKind: 'corp', orgId: CORP, name: 'Rifters' })).body.id;
+    fitId = (await request(app).post(`/api/doctrines/${doc}/fits`).send({ eft: `${RIFTER}\n\nWarrior II x2` })).body.id;
+    sessionUserId = pilot;
+    cfg.saveFittings = true;
+    sent = [];
+    esiStatus = 201;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: string | URL | Request, init?: RequestInit) => {
+      sent.push({ url: String(input), init });
+      return new Response(JSON.stringify({ fitting_id: 1 }), { status: esiStatus,
+        headers: { 'content-type': 'application/json', 'x-esi-error-limit-remain': '100', 'x-esi-error-limit-reset': '30' } });
+    });
+  });
+  afterEach(() => { vi.restoreAllMocks(); cfg.saveFittings = false; });
+
+  const save = (body: unknown = {}) => request(app).post(`/api/doctrines/fits/${fitId}/save-to-eve`).send(body);
+
+  it('saves the fit to the active character\'s fittings, slots, bays and cargo', async () => {
+    await giveToken(pilot, [SCOPE.skills, SCOPE.writeFittings]);
+    const r = await save();
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ saved: true, name: 'Fleet Rifter v1' });
+    expect(sent).toHaveLength(1);
+    expect(sent[0].url).toMatch(/\/characters\/3002\/fittings\/$/);
+    expect(sent[0].init?.method).toBe('POST');
+    expect((sent[0].init?.headers as Record<string, string>).Authorization).toBe('Bearer access');
+    const body = JSON.parse(String(sent[0].init?.body));
+    expect(body).toMatchObject({ name: 'Fleet Rifter v1', description: 'canIfly: Rifters', ship_type_id: 587 });
+    expect(body.items).toEqual(expect.arrayContaining([
+      { type_id: 2046, flag: 'LoSlot0', quantity: 1 }, { type_id: 2873, flag: 'HiSlot0', quantity: 1 },
+      { type_id: 12608, flag: 'Cargo', quantity: 1 }, { type_id: 2488, flag: 'DroneBay', quantity: 2 },
+    ]));
+  });
+
+  it('asks for the permission first, and never calls EVE without it', async () => {
+    await giveToken(pilot, [SCOPE.skills]);
+    const r = await save();
+    expect(r.status).toBe(409);
+    expect(r.body.error).toBe('scope_missing');
+    expect(sent).toHaveLength(0);
+  });
+
+  it('says so when EVE refuses the fitting', async () => {
+    await giveToken(pilot, [SCOPE.writeFittings]);
+    esiStatus = 400;
+    expect((await save()).body.error).toBe('esi_rejected');
+  });
+
+  it('is off unless the install turns it on, and hides other orgs\' fits', async () => {
+    await giveToken(pilot, [SCOPE.writeFittings]);
+    cfg.saveFittings = false;
+    expect((await save()).status).toBe(404);
+    cfg.saveFittings = true;
+    sessionUserId = await seedUser({ characterId: 3009, corpId: 1234 });
+    await giveToken(sessionUserId, [SCOPE.writeFittings]);
+    expect((await save()).status).toBe(404);
+    expect(sent).toHaveLength(0);
   });
 });

@@ -19,7 +19,8 @@
     "blocked": "该角色已被本站封禁。",
     "esi_unavailable": "EVE 服务器没有响应。请一分钟后再试。",
     "sso_failed": "EVE 登录未完成。请重试。",
-    "too_many_characters": "该账户的角色数量已达上限。"
+    "too_many_characters": "该账户的角色数量已达上限。",
+    "esi_rejected": "EVE 拒绝了该装配（你的装配列表可能已满）。"
   },
   "doctrines": {
     "title": "制式",
@@ -29,7 +30,11 @@
     "create": "创建制式",
     "fitCount": "装配：{{count}}",
     "corp": "军团",
-    "alliance": "联盟"
+    "alliance": "联盟",
+    "search": "搜索舰队配置、舰船、舰级、职责",
+    "noMatches": "没有符合搜索条件的配置。",
+    "showFits": "显示 {{name}} 的装配",
+    "canFlyCount": "可驾驶 {{flyable}} / {{total}}"
   },
   "admin": {
     "title": "管理",
@@ -178,9 +183,11 @@
     "section": {
       "fitting": "装配",
       "skills": "技能",
-      "items": "物品和 EFT",
+      "items": "物品",
       "fittingSummary": "{{dps}} DPS · {{ehp}} 有效 HP",
-      "itemsSummary": "物品：{{count}}"
+      "itemsSummary": "物品：{{count}}",
+      "eft": "导出",
+      "missing": "缺少的技能"
     },
     "optional": {
       "title": "可选物品",
@@ -189,7 +196,34 @@
       "note": "可选物品不计入该装配的技能要求。",
       "edit": "编辑可选物品"
     },
-    "copyWithOptional": "连同可选物品复制"
+    "copyWithOptional": "连同可选物品复制",
+    "itemGroup": {
+      "high": "高能量槽",
+      "mid": "中能量槽",
+      "low": "低能量槽",
+      "rig": "改装件",
+      "subsystem": "子系统",
+      "module": "装备",
+      "charge": "弹药",
+      "drone": "无人机",
+      "fighter": "铁骑舰载机",
+      "implant": "植入体和增效剂",
+      "cargo": "货柜"
+    },
+    "nothingMissing": "你已拥有此装配所需的全部技能，包括推荐等级。",
+    "plan": {
+      "copyMin": "复制技能计划（最低）",
+      "copyRecommended": "复制技能计划（推荐）",
+      "hint": "在 EVE 中从剪贴板导入为技能计划。每个等级一行，前置技能在前。"
+    },
+    "saveToEve": {
+      "button": "保存到 EVE 客户端",
+      "withOptional": "包括可选物品",
+      "done": "已保存为“{{name}}”到 {{character}} 的装配。",
+      "granted": "已授权：现在可以将装配保存到 EVE。",
+      "grantHint": "EVE 会请你允许 canIfly 为你的角色保存装配。",
+      "grantFailed": "EVE 未授予 canIfly 保存装配的权限。如果你已同意，可能是本站的 EVE 应用尚不支持。"
+    }
   },
   "apiErrors": {
     "scope_missing": "canIfly 没有读取你技能的权限。请退出后重新登录以授权。",
