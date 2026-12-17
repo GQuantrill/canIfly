@@ -449,7 +449,7 @@ describe('optional items', () => {
     const item = (typeId: number, name: string, qty = 1) => ({ typeId, name, categoryId: 7, qty, countsForSkills: false });
     mockApi({
       '/api/doctrines/fits/7': { id: 7, doctrineId: 1, name: 'F', ship: rm(587, 'Rifter'), eft: '[Rifter, F]\nDamage Control II', items: [item(2046, 'Damage Control II')],
-        skills: [], updatedAt: 'x', optional: { eft: 'Warrior II x2\nNanofiber', items: [item(2488, 'Warrior II', 2), item(5, 'Nanofiber')] } },
+        skills: [], updatedAt: 'x', version: 2, optional: { eft: 'Warrior II x2\nNanofiber', items: [item(2488, 'Warrior II', 2), item(5, 'Nanofiber')] } },
       '/api/doctrines/1': { id: 1, orgKind: 'corp', orgId: 1, orgName: 'C', name: 'D', description: '', canManage: false, fits: [] },
       '/api/doctrines/fits/7/check': { status: 'can_fly', minTrainSeconds: 0, recommendedTrainSeconds: 0, minNeedsOmega: false, clone: 'omega',
         missingMin: [], missingRecommended: [], planMin: [], planRecommended: [], hasQueueScope: true, fetchedAt: 'x', error: null, characters: [] },
@@ -466,7 +466,7 @@ describe('optional items', () => {
     const write = vi.fn(() => Promise.resolve());
     Object.assign(navigator, { clipboard: { writeText: write } });
     fireEvent.click(screen.getByRole('button', { name: 'Copy with optional items' }));
-    expect(write).toHaveBeenCalledWith('[Rifter, F]\nDamage Control II\n\nWarrior II x2\nNanofiber\n');
+    expect(write).toHaveBeenCalledWith('[Rifter, F v2]\nDamage Control II\n\nWarrior II x2\nNanofiber\n');
   });
 });
 

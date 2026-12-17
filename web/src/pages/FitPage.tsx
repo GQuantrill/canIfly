@@ -20,6 +20,7 @@ import { LabelInput } from '../components/LabelInput';
 import { FittingRing } from '../components/FittingRing';
 import { FitStats } from '../components/FitStats';
 import { Panel } from '../components/Panel';
+import { eftWithVersion } from '../lib/eft';
 import { SaveToEve } from '../components/SaveToEve';
 import { FoldButton } from '../components/FoldButton';
 import { usePanel } from '../lib/panels';
@@ -353,7 +354,7 @@ export function FitPage() {
               <button className="btn" disabled={!name.trim()}>{t('common.save')}</button>
               <button type="button" className="btn" onClick={() => setMode('view')}>{t('common.cancel')}</button>
             </form>
-          ) : <h2>{f.name}</h2>}
+          ) : <h2>{f.name} <span className="fit-version">v{f.version}</span></h2>}
           <p className="muted">{f.ship.name}{f.role && <> &middot; {f.role}</>}</p>
         </div>
         <div className="fit-title-status">
@@ -439,10 +440,10 @@ export function FitPage() {
       </Panel>
 
       <Panel id="eft" title={t('fit.section.eft')} defaultOpen={false}>
-      <pre className="eft-view">{f.eft}</pre>
+      <pre className="eft-view">{eftWithVersion(f.eft, f.name, f.version)}</pre>
       <div className="row">
-        <CopyButton text={f.eft} />
-        {f.optional.eft.trim() && <CopyButton text={`${f.eft.trimEnd()}\n\n${f.optional.eft.trim()}\n`} label={t('fit.copyWithOptional')} />}
+        <CopyButton text={eftWithVersion(f.eft, f.name, f.version)} />
+        {f.optional.eft.trim() && <CopyButton text={`${eftWithVersion(f.eft, f.name, f.version).trimEnd()}\n\n${f.optional.eft.trim()}\n`} label={t('fit.copyWithOptional')} />}
       </div>
       </Panel>
     </main>

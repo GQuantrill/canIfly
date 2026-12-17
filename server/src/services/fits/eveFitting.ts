@@ -25,6 +25,16 @@ export const MAX_FITTING_DESCRIPTION = 500;
  * `optional`, the optional items go in too (drones and fighters to their bays,
  * the rest to cargo).
  */
+/**
+ * A fit's name with its version, "Fleet Rifter v3", as copies and saved
+ * fittings carry it. Kept within EVE's 50 characters by shortening the name,
+ * never the version.
+ */
+export function versionedName(name: string, version: number, max = MAX_FITTING_NAME): string {
+  const tag = ` v${version}`;
+  return `${name.trim().slice(0, Math.max(1, max - tag.length)).trimEnd()}${tag}`;
+}
+
 export function toEsiFitting(fit: { name: string; shipTypeId: number; layout: FitLayout | null; items: FitItem[] },
   doctrineName: string, optional: FitItem[] = []): EsiFitting {
   const out = new Map<string, { type_id: number; flag: string; quantity: number }>();

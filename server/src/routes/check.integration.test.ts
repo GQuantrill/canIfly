@@ -416,13 +416,13 @@ describe.skipIf(!dbReady)('save to EVE (integration)', () => {
     await giveToken(pilot, [SCOPE.skills, SCOPE.writeFittings]);
     const r = await save();
     expect(r.status).toBe(200);
-    expect(r.body).toMatchObject({ saved: true, name: 'Fleet Rifter' });
+    expect(r.body).toMatchObject({ saved: true, name: 'Fleet Rifter v1' });
     expect(sent).toHaveLength(1);
     expect(sent[0].url).toMatch(/\/characters\/3002\/fittings\/$/);
     expect(sent[0].init?.method).toBe('POST');
     expect((sent[0].init?.headers as Record<string, string>).Authorization).toBe('Bearer access');
     const body = JSON.parse(String(sent[0].init?.body));
-    expect(body).toMatchObject({ name: 'Fleet Rifter', description: 'canIfly: Rifters', ship_type_id: 587 });
+    expect(body).toMatchObject({ name: 'Fleet Rifter v1', description: 'canIfly: Rifters', ship_type_id: 587 });
     expect(body.items).toEqual(expect.arrayContaining([
       { type_id: 2046, flag: 'LoSlot0', quantity: 1 }, { type_id: 2873, flag: 'HiSlot0', quantity: 1 },
       { type_id: 12608, flag: 'Cargo', quantity: 1 }, { type_id: 2488, flag: 'DroneBay', quantity: 2 },

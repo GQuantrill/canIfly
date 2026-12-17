@@ -113,6 +113,8 @@ export interface FitDetail {
   /** group: the skill's SDE group (Drones, Gunnery...), '' if unknown. */
   skills: (LevelRow & { name: string; group: string })[];
   updatedAt: string;
+  /** 1 at creation, +1 for every manager change. */
+  version: number;
   /** Items the fit may also carry (pasted text and what it names); their skills don't count. */
   optional: { eft: string; items: FitItem[] };
 }
@@ -132,9 +134,9 @@ export async function optionalItems(shipName: string | null, text: string): Prom
 export async function getFitDetail(fitId: number): Promise<FitDetail | null> {
   const { rows } = await db.query<{
     id: number; doctrine_id: number; name: string; ship_type_id: number; ship_name: string | null;
-    eft_text: string; items: FitItem[]; role: string | null; updated_at: string; optional_eft: string;
+    eft_text: string; items: FitItem[]; role: string | null; updated_at: string; optional_eft: string; version: number;
   }>(
-    `SELECT f.id, f.doctrine_id, f.name, f.ship_type_id, t.name AS ship_name, f.eft_text, f.items, f.role, f.updated_at, f.optional_eft
+    `SELECT f.id, f.doctrine_id, f.name, f.ship_type_id, t.name AS ship_name, f.eft_text, f.items, f.role, f.updated_at, f.optional_eft, f.version
        FROM fits f LEFT JOIN sde_types t ON t.id = f.ship_type_id WHERE f.id = $1`, [fitId]);
   const f = rows[0];
   if (!f) return null;
@@ -148,7 +150,7 @@ export async function getFitDetail(fitId: number): Promise<FitDetail | null> {
   return {
     id: f.id, doctrineId: f.doctrine_id, name: f.name,
     ship: { typeId: f.ship_type_id, name: f.ship_name ?? `#${f.ship_type_id}` },
-    eft: f.eft_text, items: f.items, role: f.role, layout: await fitLayout(f.ship_type_id, f.eft_text), skills, updatedAt: f.updated_at,
+    eft: f.eft_text, items: f.items, role: f.role, layout: await fitLayout(f.ship_type_id, f.eft_text), skills, updatedAt: f.updated_at, version: f.version,
     optional: { eft: f.optional_eft, items: await optionalItems(f.ship_name, f.optional_eft) },
   };
 }

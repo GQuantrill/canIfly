@@ -65,6 +65,8 @@ export interface FitDetail {
   /** Slot layout for the fitting view; null without SDE slot data. */
   layout: FitLayout | null;
   skills: SkillLevel[];
+  /** 1 at creation, +1 for every manager change. */
+  version: number;
   updatedAt: string;
   /** Items the fit may also carry; their skills don't count. */
   optional: { eft: string; items: FitItem[] };

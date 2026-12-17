@@ -237,3 +237,4 @@ button.char-dot { cursor: pointer; }
 .gap-head-min { border-left-color: var(--danger); }
 .gap-head-rec { border-left-color: var(--warning); }
 .save-to-eve { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fit-version { color: var(--text-muted); font-weight: normal; font-size: 0.7em; }

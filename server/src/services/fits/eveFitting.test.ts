@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { toEsiFitting } from './eveFitting.js';
+import { versionedName, toEsiFitting } from './eveFitting.js';
 import type { FitItem } from './resolve.js';
 
 const item = (typeId: number, categoryId: number, qty: number, fitted = 0): FitItem =>
@@ -31,5 +31,14 @@ describe('toEsiFitting', () => {
     const f = toEsiFitting({ name: 'x'.repeat(80), shipTypeId: 1, layout: null, items: [item(10, 7, 2, 2)] }, 'D');
     expect(f.name).toHaveLength(50);
     expect(f.items).toEqual([{ type_id: 10, flag: 'Cargo', quantity: 2 }]);
+  });
+});
+
+describe('versionedName', () => {
+  it('adds the version, shortening the name and never the version to fit 50', () => {
+    expect(versionedName(' Fleet Rifter ', 3)).toBe('Fleet Rifter v3');
+    const long = versionedName('x'.repeat(60), 12);
+    expect(long).toHaveLength(50);
+    expect(long.endsWith(' v12')).toBe(true);
   });
 });

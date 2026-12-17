@@ -199,6 +199,21 @@ describe.skipIf(!dbReady)('doctrine routes (integration)', () => {
     expect(removed.body.skills.some((s: { name: string }) => s.name === 'Cybernetics')).toBe(false);
   });
 
+  it('starts fits at v1 and adds one for every change, not for an unchanged save', async () => {
+    const doc = await makeDoctrine();
+    const fit = await makeFit(doc);
+    const version = async () => (await as(manager).get(`/api/doctrines/fits/${fit}`)).body.version;
+    expect(await version()).toBe(1);
+    await as(manager).put(`/api/doctrines/fits/${fit}`).send({ name: 'Renamed' });
+    expect(await version()).toBe(2);
+    await as(manager).put(`/api/doctrines/fits/${fit}`).send({ name: 'Renamed' });
+    expect(await version()).toBe(2);
+    await as(manager).put(`/api/doctrines/fits/${fit}/skills`).send({ skills: [{ skillId: 3301, min: 4 }] });
+    expect(await version()).toBe(3);
+    await as(manager).put(`/api/doctrines/fits/${fit}`).send({ role: 'DPS', optional: 'Hail S x100' });
+    expect(await version()).toBe(4);
+  });
+
   it('re-computes on a new EFT and keeps the manager\'s levels', async () => {
     const doc = await makeDoctrine();
     const fit = await makeFit(doc);

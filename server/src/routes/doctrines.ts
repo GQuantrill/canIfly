@@ -17,7 +17,7 @@ import { esiLimiter } from '../middleware/rateLimits.js';
 import { EsiBackoffError, ESI_BASE, esiFetch } from '../utils/esi.js';
 import { config } from '../config.js';
 import { SCOPE } from '../utils/scopes.js';
-import { toEsiFitting } from '../services/fits/eveFitting.js';
+import { toEsiFitting, versionedName } from '../services/fits/eveFitting.js';
 import { getValidToken, ScopeMissingError, TokenInvalidError } from '../utils/eveToken.js';
 import { createLogger } from '../utils/logger.js';
 
@@ -406,6 +406,7 @@ doctrinesRouter.put('/fits/:fitId(\\d+)', async (req, res) => {
       Object.assign(detail, { eftReplaced: true, ship: r.ship.name, changes: levelChanges(before, after) });
     }
     if (Object.keys(detail).length > 0) {
+      await tx.query(`UPDATE fits SET version = version + 1 WHERE id = $1`, [f.fitId]);
       await recordHistory(tx, {
         orgKind: f.d.orgKind, orgId: f.d.orgId, doctrineId: f.d.id, fitId: f.fitId,
         userId: writer(ctxOf(res), f.d.orgKind, f.d.orgId), action: 'fit.update', detail: { fit: name ?? cur[0].name, ...detail },
@@ -471,7 +472,7 @@ doctrinesRouter.put('/fits/:fitId(\\d+)/skills', async (req, res) => {
     const diff = levelChanges(before, after);
     if (diff.length === 0) return null;
     await writeLevels(tx, f.fitId, after);
-    const { rows: fr } = await tx.query<{ name: string }>(`UPDATE fits SET updated_at = NOW() WHERE id = $1 RETURNING name`, [f.fitId]);
+    const { rows: fr } = await tx.query<{ name: string }>(`UPDATE fits SET updated_at = NOW(), version = version + 1 WHERE id = $1 RETURNING name`, [f.fitId]);
     await recordHistory(tx, {
       orgKind: f.d.orgKind, orgId: f.d.orgId, doctrineId: f.d.id, fitId: f.fitId,
       userId: writer(ctxOf(res), f.d.orgKind, f.d.orgId), action: 'fit.levels', detail: { fit: fr[0].name, changes: diff },
@@ -658,7 +659,7 @@ doctrinesRouter.post('/fits/:fitId(\\d+)/save-to-eve', esiLimiter, async (req, r
   const c = ctxOf(res);
   const detail = await getFitDetail(f.fitId);
   if (!detail) { res.status(404).json({ error: 'not_found' }); return; }
-  const fitting = toEsiFitting({ name: detail.name, shipTypeId: detail.ship.typeId, layout: detail.layout, items: detail.items },
+  const fitting = toEsiFitting({ name: versionedName(detail.name, detail.version), shipTypeId: detail.ship.typeId, layout: detail.layout, items: detail.items },
     f.d.name, req.body?.optional === true ? detail.optional.items : []);
   try {
     const token = await getValidToken(c.userId, [SCOPE.writeFittings]);
