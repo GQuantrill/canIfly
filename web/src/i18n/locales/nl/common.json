@@ -186,7 +186,7 @@
       "items": "Items",
       "fittingSummary": "{{dps}} DPS · {{ehp}} EHP",
       "itemsSummary": "Items: {{count}}",
-      "eft": "EFT",
+      "eft": "Exporteren",
       "missing": "Ontbrekende skills"
     },
     "optional": {
@@ -217,7 +217,7 @@
       "hint": "Plak het in EVE als skillplan vanaf het klembord. Elk niveau is een regel, vereisten eerst."
     },
     "saveToEve": {
-      "button": "Opslaan in EVE",
+      "button": "Opslaan in EVE-client",
       "withOptional": "Optionele items meenemen",
       "done": "Opgeslagen als \"{{name}}\" in de fittings van {{character}}.",
       "granted": "Toestemming gegeven: je kunt fits nu in EVE opslaan.",

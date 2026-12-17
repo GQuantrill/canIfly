@@ -186,7 +186,7 @@
       "items": "アイテム",
       "fittingSummary": "{{dps}} DPS · {{ehp}} 有効 HP",
       "itemsSummary": "アイテム: {{count}}",
-      "eft": "EFT",
+      "eft": "エクスポート",
       "missing": "不足スキル"
     },
     "optional": {
@@ -217,7 +217,7 @@
       "hint": "EVE でクリップボードからスキルプランとしてインポートしてください。レベルごとに 1 行、前提スキルが先です。"
     },
     "saveToEve": {
-      "button": "EVE に保存",
+      "button": "EVE クライアントに保存",
       "withOptional": "任意アイテムを含める",
       "done": "{{character}} のフィッティングに「{{name}}」として保存しました。",
       "granted": "許可されました：フィットを EVE に保存できます。",

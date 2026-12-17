@@ -186,7 +186,7 @@
       "items": "Items",
       "fittingSummary": "{{dps}} DPS · {{ehp}} EHP",
       "itemsSummary": "Items: {{count}}",
-      "eft": "EFT",
+      "eft": "Export",
       "missing": "Missing skills"
     },
     "optional": {
@@ -217,7 +217,7 @@
       "hint": "Paste it into EVE as a skill plan from the clipboard. Each level is a line, prerequisites first."
     },
     "saveToEve": {
-      "button": "Save to EVE",
+      "button": "Save to EVE Client",
       "withOptional": "Include optional items",
       "done": "Saved as \"{{name}}\" in {{character}}'s fittings.",
       "granted": "Permission granted: you can save fits to EVE now.",

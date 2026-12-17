@@ -186,7 +186,7 @@
       "items": "Objets",
       "fittingSummary": "{{dps}} DPS · {{ehp}} PV eff.",
       "itemsSummary": "Objets : {{count}}",
-      "eft": "EFT",
+      "eft": "Exporter",
       "missing": "Compétences manquantes"
     },
     "optional": {
@@ -217,7 +217,7 @@
       "hint": "Collez-le dans EVE comme plan de compétences depuis le presse-papiers. Un niveau par ligne, prérequis d'abord."
     },
     "saveToEve": {
-      "button": "Enregistrer dans EVE",
+      "button": "Enregistrer dans le client EVE",
       "withOptional": "Inclure les objets optionnels",
       "done": "Enregistré sous « {{name}} » dans les fittings de {{character}}.",
       "granted": "Autorisation accordée : vous pouvez enregistrer des fits dans EVE.",

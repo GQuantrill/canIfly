@@ -366,7 +366,6 @@ export function FitPage() {
         </div>
         {mode === 'view' && (
           <div className="row fit-title-actions">
-            <SaveToEve fitId={f.id} hasOptional={f.optional.items.length > 0} granted={params.get('granted') === '1'} grantFailed={params.get('grant_error') === '1'} />
             {canManage && <>
               <button className="btn" onClick={() => { setName(f.name); setRole(f.role ?? ''); setMode('rename'); }}>{t('common.edit')}</button>
               <button className="btn" onClick={() => setMode('replace')}>{t('fit.replace')}</button>
@@ -439,11 +438,12 @@ export function FitPage() {
 
       </Panel>
 
-      <Panel id="eft" title={t('fit.section.eft')} defaultOpen={false}>
+      <Panel id="eft" title={t('fit.section.eft')} defaultOpen={false} openNow={params.has('granted') || params.has('grant_error')}>
       <pre className="eft-view">{eftWithVersion(f.eft, f.name, f.version)}</pre>
       <div className="row">
         <CopyButton text={eftWithVersion(f.eft, f.name, f.version)} />
         {f.optional.eft.trim() && <CopyButton text={`${eftWithVersion(f.eft, f.name, f.version).trimEnd()}\n\n${f.optional.eft.trim()}\n`} label={t('fit.copyWithOptional')} />}
+        <SaveToEve fitId={f.id} hasOptional={f.optional.items.length > 0} granted={params.get('granted') === '1'} grantFailed={params.get('grant_error') === '1'} />
       </div>
       </Panel>
     </main>

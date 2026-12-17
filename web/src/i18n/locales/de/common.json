@@ -186,7 +186,7 @@
       "items": "Gegenstände",
       "fittingSummary": "{{dps}} DPS · {{ehp}} EHP",
       "itemsSummary": "Gegenstände: {{count}}",
-      "eft": "EFT",
+      "eft": "Export",
       "missing": "Fehlende Skills"
     },
     "optional": {
@@ -217,7 +217,7 @@
       "hint": "In EVE als Skillplan aus der Zwischenablage einfügen. Jede Stufe ist eine Zeile, Voraussetzungen zuerst."
     },
     "saveToEve": {
-      "button": "In EVE speichern",
+      "button": "Im EVE-Client speichern",
       "withOptional": "Optionale Gegenstände einschließen",
       "done": "Als „{{name}}“ in den Fittings von {{character}} gespeichert.",
       "granted": "Berechtigung erteilt: du kannst Fits jetzt in EVE speichern.",

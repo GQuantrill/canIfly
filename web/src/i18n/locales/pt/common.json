@@ -186,7 +186,7 @@
       "items": "Itens",
       "fittingSummary": "{{dps}} DPS · {{ehp}} PV ef.",
       "itemsSummary": "Itens: {{count}}",
-      "eft": "EFT",
+      "eft": "Exportar",
       "missing": "Habilidades em falta"
     },
     "optional": {
@@ -217,7 +217,7 @@
       "hint": "Cole no EVE como plano de habilidades da área de transferência. Um nível por linha, pré-requisitos primeiro."
     },
     "saveToEve": {
-      "button": "Salvar no EVE",
+      "button": "Salvar no cliente do EVE",
       "withOptional": "Incluir itens opcionais",
       "done": "Salvo como \"{{name}}\" nos fittings de {{character}}.",
       "granted": "Permissão concedida: agora você pode salvar fits no EVE.",

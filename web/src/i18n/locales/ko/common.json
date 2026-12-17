@@ -186,7 +186,7 @@
       "items": "아이템",
       "fittingSummary": "{{dps}} DPS · {{ehp}} 유효 HP",
       "itemsSummary": "아이템: {{count}}",
-      "eft": "EFT",
+      "eft": "내보내기",
       "missing": "부족한 스킬"
     },
     "optional": {
@@ -217,7 +217,7 @@
       "hint": "EVE에서 클립보드의 스킬 플랜으로 가져오세요. 레벨마다 한 줄이며 선행 스킬이 먼저입니다."
     },
     "saveToEve": {
-      "button": "EVE에 저장",
+      "button": "EVE 클라이언트에 저장",
       "withOptional": "선택 아이템 포함",
       "done": "{{character}}의 피팅에 \"{{name}}\"(으)로 저장했습니다.",
       "granted": "권한 허용됨: 이제 피팅을 EVE에 저장할 수 있습니다.",

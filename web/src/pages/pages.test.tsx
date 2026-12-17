@@ -521,17 +521,17 @@ describe('save to EVE', () => {
       <AuthContext.Provider value={{ user: u, loading: false, logout: async () => {} }}><SaveToEve fitId={7} hasOptional granted={false} /></AuthContext.Provider>);
 
     const off = view(user(false, ['esi-fittings.write_fittings.v1']));
-    expect(screen.queryByText('Save to EVE')).toBeNull();
+    expect(screen.queryByText('Save to EVE Client')).toBeNull();
     off.unmount();
 
     const ask = view(user(true, ['esi-skills.read_skills.v1']));
-    expect(screen.getByText('Save to EVE').getAttribute('href')).toBe('/auth/grant-fittings?returnTo=%2Ffits%2F7');
+    expect(screen.getByText('Save to EVE Client').getAttribute('href')).toBe('/auth/grant-fittings?returnTo=%2Ffits%2F7');
     ask.unmount();
 
     const post = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ saved: true, name: 'F', characterName: 'P' }), { status: 200 }));
     view(user(true, ['esi-fittings.write_fittings.v1']));
     fireEvent.click(screen.getByLabelText(/Include optional items/));
-    fireEvent.click(screen.getByRole('button', { name: 'Save to EVE' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save to EVE Client' }));
     expect(await screen.findByText('Saved as "F" in P\'s fittings.')).toBeTruthy();
     expect(post).toHaveBeenCalledWith('/api/doctrines/fits/7/save-to-eve', expect.objectContaining({ method: 'POST', body: JSON.stringify({ optional: true }) }));
   });

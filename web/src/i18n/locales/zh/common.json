@@ -186,7 +186,7 @@
       "items": "物品",
       "fittingSummary": "{{dps}} DPS · {{ehp}} 有效 HP",
       "itemsSummary": "物品：{{count}}",
-      "eft": "EFT",
+      "eft": "导出",
       "missing": "缺少的技能"
     },
     "optional": {
@@ -217,7 +217,7 @@
       "hint": "在 EVE 中从剪贴板导入为技能计划。每个等级一行，前置技能在前。"
     },
     "saveToEve": {
-      "button": "保存到 EVE",
+      "button": "保存到 EVE 客户端",
       "withOptional": "包括可选物品",
       "done": "已保存为“{{name}}”到 {{character}} 的装配。",
       "granted": "已授权：现在可以将装配保存到 EVE。",

@@ -186,7 +186,7 @@
       "items": "Objetos",
       "fittingSummary": "{{dps}} DPS · {{ehp}} PV ef.",
       "itemsSummary": "Objetos: {{count}}",
-      "eft": "EFT",
+      "eft": "Exportar",
       "missing": "Habilidades que faltan"
     },
     "optional": {
@@ -217,7 +217,7 @@
       "hint": "Pégalo en EVE como plan de habilidades desde el portapapeles. Un nivel por línea, requisitos primero."
     },
     "saveToEve": {
-      "button": "Guardar en EVE",
+      "button": "Guardar en el cliente de EVE",
       "withOptional": "Incluir objetos opcionales",
       "done": "Guardado como \"{{name}}\" en los fittings de {{character}}.",
       "granted": "Permiso concedido: ya puedes guardar fits en EVE.",
